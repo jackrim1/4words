@@ -7,7 +7,7 @@
  */
 
 import { FourWordsCodec } from '/core/codec.js';
-import { DELTA_LAT_DEG, N_LAT, latLonToRowCol, nLon } from '/core/grid.js';
+import { DELTA_LAT_DEG, N_LAT, haversineMeters, latLonToRowCol, nLon } from '/core/grid.js';
 import { TierMask } from '/core/mask.js';
 import { NeuralFourTemplatePacker } from '/core/packer.js';
 import { normalizeTokens, parsePhrase, stripSpokenArticles } from '/core/parser.js';
@@ -37,6 +37,7 @@ const metaCoord = document.getElementById('meta-coord');
 const metaSize = document.getElementById('meta-size');
 const metaGrid = document.getElementById('meta-grid');
 const copyBtn = document.getElementById('copy-btn');
+const directionsBtn = document.getElementById('directions-btn');
 const shareBtn = document.getElementById('share-btn');
 const zoomCellBtn = document.getElementById('zoom-cell-btn');
 const illustrateBtn = document.getElementById('illustrate-btn');
@@ -44,6 +45,26 @@ const failoverToast = document.getElementById('failover-toast');
 const layersFab = document.getElementById('layers-fab');
 const layerSwitcher = document.getElementById('layer-switcher');
 const locateBtn = document.getElementById('locate-btn');
+
+// Directions UI refs
+const openDirBarBtn = document.getElementById('open-dir-bar-btn');
+const directionsCard = document.getElementById('directions-card');
+const directionsForm = document.getElementById('directions-form');
+const dirCloseBtn = document.getElementById('dir-close-btn');
+const dirOriginInput = document.getElementById('dir-origin');
+const dirDestInput = document.getElementById('dir-dest');
+const dirUseGpsBtn = document.getElementById('dir-use-gps');
+const dirSwapBtn = document.getElementById('dir-swap-btn');
+const dirStatus = document.getElementById('dir-status');
+const dirSummary = document.getElementById('dir-summary');
+const dirMetrics = document.getElementById('dir-metrics');
+const dirEta = document.getElementById('dir-eta');
+const dirDist = document.getElementById('dir-dist');
+const dirProvider = document.getElementById('dir-provider');
+const dirGmapsLink = document.getElementById('dir-gmaps-link');
+const dirStepsToggle = document.getElementById('dir-steps-toggle');
+const dirStepsList = document.getElementById('dir-steps-list');
+const dirModeBtns = document.querySelectorAll('.dir-mode-btn');
 
 // Local-dev opt-in experimental AI illustration refs
 const isLocalDev = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
@@ -78,6 +99,53 @@ let userPosition = null; // { lat, lon, accuracy, timestamp }
 let geoWatchId = null;
 let userInteracted = false;
 let locateInFlight = false;
+
+// Directions state
+let directionsOpen = false;
+let dirMode = 'driving'; // 'driving' | 'walking' | 'cycling'
+let dirOrigin = null; // { lat, lon, label, isGps? }
+let dirDest = null; // { lat, lon, label, isGps? }
+let dirRoute = null; // Normalized route payload from /api/route
+let dirActiveField = null; // 'origin' | 'dest' | null
+let dirAbort = null;
+let dirRequestSeq = 0;
+
+function tierShortLabel(tier) {
+  return tier === 1 ? 'Populated' : tier === 2 ? 'Rural' : 'Wilderness';
+}
+
+function buildGoogleMapsUrl({ origin = null, destination = null, mode = 'driving' }) {
+  if (!destination || !Number.isFinite(destination.lat) || !Number.isFinite(destination.lon)) {
+    return 'https://www.google.com/maps';
+  }
+  const gMode = mode === 'cycling' ? 'bicycling' : mode === 'walking' ? 'walking' : 'driving';
+  const params = new URLSearchParams({
+    api: '1',
+    destination: `${destination.lat.toFixed(6)},${destination.lon.toFixed(6)}`,
+    travelmode: gMode,
+  });
+  if (origin && Number.isFinite(origin.lat) && Number.isFinite(origin.lon)) {
+    params.set('origin', `${origin.lat.toFixed(6)},${origin.lon.toFixed(6)}`);
+  }
+  return `https://www.google.com/maps/dir/?${params.toString()}`;
+}
+
+function formatDuration(seconds) {
+  const s = Math.max(0, Math.round(Number(seconds) || 0));
+  if (s < 60) return '1 min';
+  const mins = Math.round(s / 60);
+  if (mins < 60) return `${mins} min`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m > 0 ? `${h} hr ${m} min` : `${h} hr`;
+}
+
+function formatDistance(meters) {
+  const m = Math.max(0, Number(meters) || 0);
+  if (m < 1000) return `${Math.round(m)} m`;
+  if (m < 10000) return `${(m / 1000).toFixed(1)} km`;
+  return `${Math.round(m / 1000)} km`;
+}
 
 const EMPTY_FC = { type: 'FeatureCollection', features: [] };
 
@@ -350,6 +418,41 @@ function buildUserLocationGeoJson(pos) {
   return { dot, ring };
 }
 
+function buildRouteGeoJson() {
+  const lineFeatures = [];
+  if (dirRoute?.geometry?.coordinates?.length >= 2) {
+    lineFeatures.push({
+      type: 'Feature',
+      properties: {
+        mode: dirRoute.mode || dirMode,
+        degraded: Boolean(dirRoute.degraded),
+      },
+      geometry: dirRoute.geometry,
+    });
+  }
+
+  const endpointFeatures = [];
+  if (dirOrigin && Number.isFinite(dirOrigin.lat) && Number.isFinite(dirOrigin.lon)) {
+    endpointFeatures.push({
+      type: 'Feature',
+      properties: { role: 'origin' },
+      geometry: { type: 'Point', coordinates: [dirOrigin.lon, dirOrigin.lat] },
+    });
+  }
+  if (dirDest && Number.isFinite(dirDest.lat) && Number.isFinite(dirDest.lon)) {
+    endpointFeatures.push({
+      type: 'Feature',
+      properties: { role: 'dest' },
+      geometry: { type: 'Point', coordinates: [dirDest.lon, dirDest.lat] },
+    });
+  }
+
+  return {
+    line: { type: 'FeatureCollection', features: lineFeatures },
+    endpoints: { type: 'FeatureCollection', features: endpointFeatures },
+  };
+}
+
 /**
  * Attach (or re-attach after a basemap style switch/failover) the WebGL 4m grid,
  * selected cell, and live GPS blue-dot layers.
@@ -402,6 +505,61 @@ function ensureOverlayLayers() {
           'circle-color': '#ea4335',
           'circle-stroke-color': '#ffffff',
           'circle-stroke-width': 2,
+        },
+      });
+    }
+
+    // Directions route polyline + A/B endpoint markers
+    const routeData = buildRouteGeoJson();
+    if (!map.getSource('fourword-route-line')) {
+      map.addSource('fourword-route-line', { type: 'geojson', data: routeData.line });
+      map.addLayer({
+        id: 'fourword-route-casing',
+        type: 'line',
+        source: 'fourword-route-line',
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': '#ffffff',
+          'line-width': 8,
+          'line-opacity': 0.92,
+        },
+      });
+      map.addLayer({
+        id: 'fourword-route-solid',
+        type: 'line',
+        source: 'fourword-route-line',
+        filter: ['all', ['!=', ['get', 'mode'], 'walking'], ['!=', ['get', 'degraded'], true]],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ['match', ['get', 'mode'], 'cycling', '#0f9d58', '#1a73e8'],
+          'line-width': 5,
+        },
+      });
+      map.addLayer({
+        id: 'fourword-route-dashed',
+        type: 'line',
+        source: 'fourword-route-line',
+        filter: ['any', ['==', ['get', 'mode'], 'walking'], ['==', ['get', 'degraded'], true]],
+        layout: { 'line-cap': 'round', 'line-join': 'round' },
+        paint: {
+          'line-color': ['case', ['==', ['get', 'degraded'], true], '#5f6368', '#1a73e8'],
+          'line-width': 4.5,
+          'line-dasharray': [1.6, 1.4],
+        },
+      });
+    }
+
+    if (!map.getSource('fourword-route-endpoints')) {
+      map.addSource('fourword-route-endpoints', { type: 'geojson', data: routeData.endpoints });
+      map.addLayer({
+        id: 'fourword-route-endpoint-circles',
+        type: 'circle',
+        source: 'fourword-route-endpoints',
+        paint: {
+          'circle-radius': 7,
+          'circle-color': ['match', ['get', 'role'], 'origin', '#188038', '#d93025'],
+          'circle-stroke-color': '#ffffff',
+          'circle-stroke-width': 2.5,
         },
       });
     }
@@ -495,6 +653,14 @@ function refreshUserLocationSources() {
   const loc = buildUserLocationGeoJson(userPosition);
   map.getSource('fourword-user-ring')?.setData(loc.ring);
   map.getSource('fourword-user-dot')?.setData(loc.dot);
+}
+
+function refreshRouteSources() {
+  if (!map) return;
+  if (!map.getSource('fourword-route-line')) ensureOverlayLayers();
+  const routeData = buildRouteGeoJson();
+  map.getSource('fourword-route-line')?.setData(routeData.line);
+  map.getSource('fourword-route-endpoints')?.setData(routeData.endpoints);
 }
 
 function resetExperimentalIcon() {
@@ -949,7 +1115,7 @@ function renderSearchResults(mode, statusLabel, items, originalQuery) {
     li.innerHTML = `
       <div class="result-top">
         <span class="result-title">${escapeHtml(item.title)}</span>
-        <span class="tier-pill t${addr.tier}">${addr.tier === 1 ? 'Habited' : 'Non-inhabited'}</span>
+        <span class="tier-pill t${addr.tier}">${tierShortLabel(addr.tier)}</span>
       </div>
       ${item.subtitle ? `<div class="result-subtitle">${escapeHtml(item.subtitle)}</div>` : ''}
       <div class="result-phrase">${escapeHtml(addr.phrase)}</div>
@@ -1035,9 +1201,14 @@ document.querySelectorAll('.pill-btn').forEach((btn) => {
     const addr = codec.randomInTier(tier);
     clearSearch();
     showSelectedCell(addr, {
-      caption: tier === 1 ? 'Random habited square' : 'Random non-inhabited square',
+      caption:
+        tier === 1
+          ? 'Random populated square'
+          : tier === 2
+            ? 'Random rural square'
+            : 'Random wilderness square',
       pan: true,
-      zoom: tier === 1 ? 13 : 6,
+      zoom: tier === 1 ? 14 : tier === 2 ? 11 : 6,
     });
   });
 });
@@ -1115,7 +1286,7 @@ inspector.addEventListener(
   { passive: true }
 );
 
-// Copy, Native Share & Zoom 4m
+// Copy, Directions, Native Share & Zoom 4m
 copyBtn.addEventListener('click', async () => {
   if (!currentAddress) return;
   try {
@@ -1151,6 +1322,510 @@ zoomCellBtn.addEventListener('click', () => {
     padding: getFlyToPadding(),
     duration: 500,
   });
+});
+
+// ============================================================================
+// Directions (Keyless OSM-DE / OSRM routing + 1-click Google Maps deep link)
+// ============================================================================
+
+function setDirStatus(message = '', { isError = false } = {}) {
+  if (!message) {
+    dirStatus.textContent = '';
+    dirStatus.classList.add('hidden');
+    dirStatus.classList.remove('error');
+    return;
+  }
+  dirStatus.textContent = message;
+  dirStatus.classList.toggle('error', isError);
+  dirStatus.classList.remove('hidden');
+}
+
+function updateDirGmapsLink() {
+  if (!dirDest) {
+    dirSummary.classList.add('hidden');
+    return;
+  }
+  const url = buildGoogleMapsUrl({ origin: dirOrigin, destination: dirDest, mode: dirMode });
+  dirGmapsLink.href = url;
+  dirGmapsLink.title = dirOrigin
+    ? 'Open these directions in Google Maps'
+    : 'Open directions from your current location in Google Maps';
+  dirSummary.classList.remove('hidden');
+}
+
+function setDirFieldValue(which, endpoint) {
+  const input = which === 'origin' ? dirOriginInput : dirDestInput;
+  if (which === 'origin') dirOrigin = endpoint;
+  else dirDest = endpoint;
+
+  if (endpoint) {
+    input.value = endpoint.label;
+    input.dataset.resolvedText = endpoint.label;
+  } else {
+    input.value = '';
+    delete input.dataset.resolvedText;
+  }
+  updateDirGmapsLink();
+  refreshRouteSources();
+}
+
+function getFreshUserPosition(timeoutMs = 12000) {
+  if (userPosition && Date.now() - userPosition.timestamp < 20000) {
+    return Promise.resolve(userPosition);
+  }
+  if (!('geolocation' in navigator)) {
+    return Promise.reject(new Error('Geolocation is not supported by this browser'));
+  }
+  return new Promise((resolve, reject) => {
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        userPosition = {
+          lat: pos.coords.latitude,
+          lon: pos.coords.longitude,
+          accuracy: pos.coords.accuracy,
+          timestamp: Date.now(),
+        };
+        locateBtn.classList.add('active');
+        refreshUserLocationSources();
+        startPassiveLocationWatch();
+        resolve(userPosition);
+      },
+      (err) => {
+        if (err?.code === 1) reject(new Error('Location access denied — type a start or tap the map'));
+        else reject(new Error('Could not get GPS fix — type a start or tap the map'));
+      },
+      { enableHighAccuracy: true, timeout: timeoutMs, maximumAge: 15000 }
+    );
+  });
+}
+
+async function resolveEndpointInput(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return null;
+
+  // 1. Current GPS location keyword
+  if (/^(?:my|current|your)\s+location$/i.test(text)) {
+    const pos = await getFreshUserPosition();
+    return { lat: pos.lat, lon: pos.lon, label: 'My location', isGps: true };
+  }
+
+  // 2. Direct lat, lon
+  const coord = tryParseLatLon(text);
+  if (coord) {
+    const label = codec ? codec.encode(coord.lat, coord.lon).phrase : `${coord.lat.toFixed(5)}, ${coord.lon.toFixed(5)}`;
+    return { lat: coord.lat, lon: coord.lon, label };
+  }
+
+  // 3. Offline 4words phrase (full Stage 5 spoken/transposition/typo recovery)
+  const center = map ? map.getCenter() : { lat: 51.5007, lng: -0.1246 };
+  const focus = { lat: center.lat, lon: center.lng };
+  const { explicit, cleaned } = extractExplicitFourWordInput(text);
+  if (codec) {
+    const parsed = parsePhrase(codec, cleaned, focus);
+    if (parsed.primary) {
+      return {
+        lat: parsed.primary.bbox.centerLat,
+        lon: parsed.primary.bbox.centerLon,
+        label: parsed.primary.phrase,
+        address: parsed.primary,
+      };
+    }
+    if (explicit) {
+      throw new Error(`"${text}" is not a mapped 4words address`);
+    }
+  }
+
+  // 4. Place lookup via /api/search with offline landmark fallback
+  let matches = [];
+  try {
+    const params = new URLSearchParams({ q: text, lat: focus.lat.toFixed(1), lon: focus.lon.toFixed(1) });
+    const resp = await fetch(`/api/search?${params}`, { signal: AbortSignal.timeout(8000) });
+    if (resp.ok) {
+      const data = await resp.json();
+      if (Array.isArray(data.results)) matches = data.results;
+    }
+  } catch {
+    // Fall back to offline landmarks below
+  }
+  if (matches.length === 0) {
+    matches = searchOfflineLandmarks(text);
+  }
+  if (matches.length === 0) {
+    throw new Error(`Could not find "${text}"`);
+  }
+  const top = matches[0];
+  return {
+    lat: Number(top.lat),
+    lon: Number(top.lon),
+    label: top.title || text,
+  };
+}
+
+function fitMapToRoute(coords) {
+  if (!map || !Array.isArray(coords) || coords.length < 2) return;
+  let minLon = Infinity;
+  let minLat = Infinity;
+  let maxLon = -Infinity;
+  let maxLat = -Infinity;
+  for (const [lon, lat] of coords) {
+    if (lon < minLon) minLon = lon;
+    if (lon > maxLon) maxLon = lon;
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
+  }
+  if (!Number.isFinite(minLon)) return;
+
+  let padding;
+  if (isMobileViewport()) {
+    const cardH = Math.ceil(directionsCard.getBoundingClientRect().height) || 180;
+    const sheetH = inspector.classList.contains('hidden')
+      ? 24
+      : Math.ceil(inspector.getBoundingClientRect().height);
+    padding = {
+      top: Math.min(cardH + 24, Math.floor(window.innerHeight * 0.44)),
+      bottom: Math.min(sheetH + 24, Math.floor(window.innerHeight * 0.3)),
+      left: 34,
+      right: 34,
+    };
+  } else {
+    padding = {
+      top: 64,
+      bottom: 72,
+      left: Math.min(430, Math.floor(window.innerWidth * 0.42)),
+      right: 64,
+    };
+  }
+
+  map.fitBounds(
+    [
+      [minLon, minLat],
+      [maxLon, maxLat],
+    ],
+    { padding, maxZoom: 18, duration: 650 }
+  );
+}
+
+function renderDirRoute(route) {
+  dirRoute = route;
+  refreshRouteSources();
+  updateDirGmapsLink();
+
+  dirEta.textContent = route.degraded ? `~${formatDuration(route.durationS)}` : formatDuration(route.durationS);
+  dirDist.textContent = formatDistance(route.distanceM);
+  dirProvider.textContent = route.degraded ? 'Direct line' : 'via OSM';
+  dirMetrics.classList.remove('hidden');
+
+  const steps = Array.isArray(route.steps) ? route.steps : [];
+  dirStepsList.innerHTML = '';
+  dirStepsList.classList.add('hidden');
+  dirStepsToggle.setAttribute('aria-expanded', 'false');
+
+  if (steps.length > 0 && !route.degraded) {
+    dirStepsToggle.textContent = `Steps (${steps.length})`;
+    dirStepsToggle.classList.remove('hidden');
+    for (const s of steps) {
+      const li = document.createElement('li');
+      li.className = 'dir-step-item';
+      li.innerHTML =
+        `<span>${escapeHtml(s.instruction)}</span>` +
+        (s.distanceM > 0 ? `<span class="dir-step-dist">${escapeHtml(formatDistance(s.distanceM))}</span>` : '');
+      dirStepsList.appendChild(li);
+    }
+  } else {
+    dirStepsToggle.classList.add('hidden');
+  }
+
+  if (route.degraded) {
+    setDirStatus('No road route available — showing straight-line distance. Open in Google Maps for full navigation.');
+  } else {
+    setDirStatus('');
+  }
+
+  if (isMobileViewport()) setSheetCollapsed(true);
+  fitMapToRoute(route.geometry?.coordinates);
+}
+
+async function computeAndRenderRoute() {
+  if (!dirOrigin || !dirDest) {
+    dirRoute = null;
+    dirMetrics.classList.add('hidden');
+    dirStepsToggle.classList.add('hidden');
+    dirStepsList.classList.add('hidden');
+    refreshRouteSources();
+    updateDirGmapsLink();
+    return;
+  }
+
+  if (dirAbort) dirAbort.abort();
+  const controller = new AbortController();
+  dirAbort = controller;
+  const seq = ++dirRequestSeq;
+
+  setDirStatus('Finding route…');
+  dirMetrics.classList.add('hidden');
+  dirStepsToggle.classList.add('hidden');
+  dirStepsList.classList.add('hidden');
+  updateDirGmapsLink();
+
+  try {
+    const params = new URLSearchParams({
+      fromLat: dirOrigin.lat.toFixed(6),
+      fromLon: dirOrigin.lon.toFixed(6),
+      toLat: dirDest.lat.toFixed(6),
+      toLon: dirDest.lon.toFixed(6),
+      mode: dirMode,
+    });
+    const resp = await fetch(`/api/route?${params}`, { signal: controller.signal });
+    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const data = await resp.json();
+    if (seq !== dirRequestSeq) return;
+    renderDirRoute(data);
+  } catch (err) {
+    if (err?.name === 'AbortError' || seq !== dirRequestSeq) return;
+    // Offline straight-line fallback directly in browser
+    const distanceM = Math.round(haversineMeters(dirOrigin.lat, dirOrigin.lon, dirDest.lat, dirDest.lon));
+    const speedMs = dirMode === 'walking' ? 1.35 : dirMode === 'cycling' ? 4.2 : 14.0;
+    renderDirRoute({
+      provider: 'straight-line',
+      mode: dirMode,
+      degraded: true,
+      distanceM,
+      durationS: Math.round(distanceM / speedMs),
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [dirOrigin.lon, dirOrigin.lat],
+          [dirDest.lon, dirDest.lat],
+        ],
+      },
+      steps: [],
+    });
+  }
+}
+
+function openDirections({ destAddress = null } = {}) {
+  userInteracted = true;
+  directionsOpen = true;
+  closeLayerPopover();
+  clearSearchMarkers();
+  resultsCard.classList.add('hidden');
+  searchForm.classList.add('hidden');
+  directionsCard.classList.remove('hidden');
+  document.body.classList.add('directions-open');
+
+  if (destAddress?.bbox) {
+    setDirFieldValue('dest', {
+      lat: destAddress.bbox.centerLat,
+      lon: destAddress.bbox.centerLon,
+      label: destAddress.phrase,
+      address: destAddress,
+    });
+  }
+
+  // Auto-fill origin with live GPS if we already have it
+  if (!dirOrigin && userPosition) {
+    setDirFieldValue('origin', {
+      lat: userPosition.lat,
+      lon: userPosition.lon,
+      label: 'My location',
+      isGps: true,
+    });
+  }
+
+  if (dirOrigin && dirDest) {
+    computeAndRenderRoute();
+  } else if (dirDest) {
+    dirMetrics.classList.add('hidden');
+    dirStepsToggle.classList.add('hidden');
+    dirStepsList.classList.add('hidden');
+    setDirStatus('Tap GPS, type a start, or click the map — or open directly in Google Maps.');
+    dirOriginInput.focus();
+  } else {
+    setDirStatus('Enter a start and destination (4words, place, or tap map).');
+    dirDestInput.focus();
+  }
+}
+
+function closeDirections() {
+  if (dirAbort) {
+    dirAbort.abort();
+    dirAbort = null;
+  }
+  dirRequestSeq++;
+  directionsOpen = false;
+  dirActiveField = null;
+  dirRoute = null;
+  dirOrigin = null;
+  dirDest = null;
+  dirOriginInput.value = '';
+  dirDestInput.value = '';
+  delete dirOriginInput.dataset.resolvedText;
+  delete dirDestInput.dataset.resolvedText;
+  dirMetrics.classList.add('hidden');
+  dirStepsToggle.classList.add('hidden');
+  dirStepsList.classList.add('hidden');
+  dirSummary.classList.add('hidden');
+  setDirStatus('');
+
+  directionsCard.classList.add('hidden');
+  searchForm.classList.remove('hidden');
+  document.body.classList.remove('directions-open');
+  refreshRouteSources();
+}
+
+directionsBtn.addEventListener('click', () => {
+  openDirections({ destAddress: currentAddress });
+});
+
+openDirBarBtn.addEventListener('click', () => {
+  openDirections({ destAddress: currentAddress });
+});
+
+dirCloseBtn.addEventListener('click', closeDirections);
+
+dirOriginInput.addEventListener('focus', () => {
+  dirActiveField = 'origin';
+});
+dirDestInput.addEventListener('focus', () => {
+  dirActiveField = 'dest';
+});
+dirOriginInput.addEventListener('input', () => {
+  if (!dirOriginInput.value.trim() && dirOrigin) {
+    dirOrigin = null;
+    delete dirOriginInput.dataset.resolvedText;
+    dirRoute = null;
+    dirMetrics.classList.add('hidden');
+    dirStepsToggle.classList.add('hidden');
+    dirStepsList.classList.add('hidden');
+    refreshRouteSources();
+    updateDirGmapsLink();
+  }
+});
+dirDestInput.addEventListener('input', () => {
+  if (!dirDestInput.value.trim() && dirDest) {
+    dirDest = null;
+    delete dirDestInput.dataset.resolvedText;
+    dirRoute = null;
+    dirMetrics.classList.add('hidden');
+    dirStepsToggle.classList.add('hidden');
+    dirStepsList.classList.add('hidden');
+    refreshRouteSources();
+    updateDirGmapsLink();
+  }
+});
+
+dirModeBtns.forEach((btn) => {
+  btn.addEventListener('click', () => {
+    const next = btn.dataset.dirMode;
+    if (!next || next === dirMode) return;
+    dirMode = next;
+    dirModeBtns.forEach((b) => {
+      const active = b.dataset.dirMode === dirMode;
+      b.classList.toggle('active', active);
+      b.setAttribute('aria-pressed', String(active));
+    });
+    updateDirGmapsLink();
+    if (dirOrigin && dirDest) {
+      computeAndRenderRoute();
+    }
+  });
+});
+
+dirUseGpsBtn.addEventListener('click', async () => {
+  setDirStatus('Getting your location…');
+  try {
+    const pos = await getFreshUserPosition();
+    setDirFieldValue('origin', { lat: pos.lat, lon: pos.lon, label: 'My location', isGps: true });
+    dirActiveField = null;
+    if (dirDest) {
+      computeAndRenderRoute();
+    } else {
+      setDirStatus('Now enter a destination or tap the map.');
+      dirDestInput.focus();
+    }
+  } catch (err) {
+    setDirStatus(err.message, { isError: true });
+  }
+});
+
+dirSwapBtn.addEventListener('click', () => {
+  const prevOrigin = dirOrigin;
+  const prevDest = dirDest;
+  const prevOriginText = dirOriginInput.value;
+  const prevDestText = dirDestInput.value;
+  const prevOriginResolved = dirOriginInput.dataset.resolvedText;
+  const prevDestResolved = dirDestInput.dataset.resolvedText;
+
+  dirOrigin = prevDest;
+  dirDest = prevOrigin;
+  dirOriginInput.value = prevDestText;
+  dirDestInput.value = prevOriginText;
+  if (prevDestResolved !== undefined) dirOriginInput.dataset.resolvedText = prevDestResolved;
+  else delete dirOriginInput.dataset.resolvedText;
+  if (prevOriginResolved !== undefined) dirDestInput.dataset.resolvedText = prevOriginResolved;
+  else delete dirDestInput.dataset.resolvedText;
+
+  refreshRouteSources();
+  updateDirGmapsLink();
+  if (dirOrigin && dirDest) {
+    computeAndRenderRoute();
+  }
+});
+
+dirStepsToggle.addEventListener('click', () => {
+  const willOpen = dirStepsList.classList.contains('hidden');
+  dirStepsList.classList.toggle('hidden', !willOpen);
+  dirStepsToggle.setAttribute('aria-expanded', String(willOpen));
+});
+
+directionsForm.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  if (isMobileViewport()) {
+    dirOriginInput.blur();
+    dirDestInput.blur();
+  }
+  dirActiveField = null;
+
+  const originText = dirOriginInput.value.trim();
+  const destText = dirDestInput.value.trim();
+
+  if (!destText) {
+    setDirStatus('Please enter a destination or tap the map.', { isError: true });
+    dirDestInput.focus();
+    return;
+  }
+
+  setDirStatus('Resolving locations…');
+  try {
+    if (!dirDest || dirDestInput.dataset.resolvedText !== destText) {
+      const resolvedDest = await resolveEndpointInput(destText);
+      setDirFieldValue('dest', resolvedDest);
+    }
+    if (originText) {
+      if (!dirOrigin || dirOriginInput.dataset.resolvedText !== originText) {
+        const resolvedOrigin = await resolveEndpointInput(originText);
+        setDirFieldValue('origin', resolvedOrigin);
+      }
+    } else {
+      setDirFieldValue('origin', null);
+    }
+  } catch (err) {
+    setDirStatus(err.message, { isError: true });
+    return;
+  }
+
+  if (dirOrigin && dirDest) {
+    computeAndRenderRoute();
+  } else if (dirDest) {
+    setDirStatus('Enter a start point to preview route here — or open directly in Google Maps.');
+    updateDirGmapsLink();
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && directionsOpen) {
+    closeDirections();
+  }
 });
 
 // [LOCAL EXPERIMENTAL TEST] Opt-in AI scene illustration
@@ -1260,6 +1935,7 @@ async function init() {
     ensureOverlayLayers();
     refreshGridSource(true);
     refreshSelectedSources();
+    refreshRouteSources();
     refreshUserLocationSources();
   });
 
@@ -1267,6 +1943,7 @@ async function init() {
     ensureOverlayLayers();
     refreshGridSource(true);
     refreshSelectedSources();
+    refreshRouteSources();
     refreshUserLocationSources();
   });
 
@@ -1291,6 +1968,25 @@ async function init() {
       searchInput.blur();
     }
     const addr = codec.encode(e.lngLat.lat, e.lngLat.lng);
+
+    if (directionsOpen && (dirActiveField === 'origin' || dirActiveField === 'dest' || !dirOrigin || !dirDest)) {
+      const targetField = dirActiveField || (!dirOrigin ? 'origin' : 'dest');
+      setDirFieldValue(targetField, {
+        lat: addr.bbox.centerLat,
+        lon: addr.bbox.centerLon,
+        label: addr.phrase,
+        address: addr,
+      });
+      dirActiveField = null;
+      showSelectedCell(addr, { pan: false, expandSheet: !isMobileViewport() });
+      if (dirOrigin && dirDest) {
+        computeAndRenderRoute();
+      } else {
+        setDirStatus(targetField === 'origin' ? 'Now enter a destination or tap the map.' : 'Now pick a start point or open in Google Maps.');
+      }
+      return;
+    }
+
     showSelectedCell(addr, { pan: false });
   });
 

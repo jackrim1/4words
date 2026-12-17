@@ -19,6 +19,7 @@ import { TierMask } from './src/core/mask.js';
 import { NeuralFourTemplatePacker } from './src/core/packer.js';
 import { parsePhrase } from './src/core/parser.js';
 import { failsafeGeocode } from './src/search_failsafe.js';
+import { failsafeRoute, normalizeMode } from './src/route_failsafe.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GEN_DIR = path.join(__dirname, 'data/generated');
@@ -267,8 +268,16 @@ async function generateIllustrationDefault(words, variant = 0) {
   }
 }
 
-// In-memory geocode cache mirroring Cloudflare Edge Cache behavior locally
+// In-memory geocode & route caches mirroring Cloudflare Edge Cache behavior locally
 const geocodeCache = new Map();
+const routeCache = new Map();
+
+function parseCoordParam(raw, min, max) {
+  if (raw === null || raw === '') return null;
+  const n = Number(raw);
+  if (!Number.isFinite(n) || n < min || n > max) return null;
+  return n;
+}
 
 async function searchPlacesLocal(query, opts = {}) {
   const key = `${query.toLowerCase().trim()}|${opts.lat ?? ''}|${opts.lon ?? ''}`;
@@ -281,9 +290,25 @@ async function searchPlacesLocal(query, opts = {}) {
   return { ...res, cacheHit: false };
 }
 
+async function routeLocal(from, to, mode = 'driving') {
+  const norm = normalizeMode(mode);
+  const key = `${from.lat.toFixed(4)},${from.lon.toFixed(4)}|${to.lat.toFixed(4)},${to.lon.toFixed(4)}|${norm}`;
+  if (routeCache.has(key)) return { ...routeCache.get(key), cacheHit: true };
+  const res = await failsafeRoute(from, to, norm);
+  if (!res.degraded) {
+    if (routeCache.size > 300) routeCache.clear();
+    routeCache.set(key, res);
+  }
+  return { ...res, cacheHit: false };
+}
+
 export function createAppServer(
   codec,
-  { fetchPlaces = searchPlacesLocal, generateIllustration = generateIllustrationDefault } = {}
+  {
+    fetchPlaces = searchPlacesLocal,
+    fetchRoute = routeLocal,
+    generateIllustration = generateIllustrationDefault,
+  } = {}
 ) {
   return http.createServer(async (req, res) => {
     try {
@@ -420,6 +445,21 @@ export function createAppServer(
         }
 
         return sendJson(res, 200, { tooWide: false, latLines, rowBands });
+      }
+
+      if (pathname === '/api/route') {
+        const fromLat = parseCoordParam(reqUrl.searchParams.get('fromLat'), -90, 90);
+        const fromLon = parseCoordParam(reqUrl.searchParams.get('fromLon'), -180, 180);
+        const toLat = parseCoordParam(reqUrl.searchParams.get('toLat'), -90, 90);
+        const toLon = parseCoordParam(reqUrl.searchParams.get('toLon'), -180, 180);
+        const mode = normalizeMode(reqUrl.searchParams.get('mode'));
+
+        if (fromLat === null || fromLon === null || toLat === null || toLon === null) {
+          return sendJson(res, 400, { error: 'Invalid fromLat/fromLon/toLat/toLon parameters' });
+        }
+
+        const route = await fetchRoute({ lat: fromLat, lon: fromLon }, { lat: toLat, lon: toLon }, mode);
+        return sendJson(res, 200, route);
       }
 
       if (pathname === '/api/search') {
@@ -571,7 +611,7 @@ if (isMain) {
   const server = createAppServer(codec);
   server.listen(PORT, '127.0.0.1', () => {
     const ms = (performance.now() - t0).toFixed(0);
-    console.log(`4words Testnet v0.1-alpha map server ready in ${ms}ms`);
+    console.log(`4words Testnet v0.2-alpha map server ready in ${ms}ms`);
     console.log(`  Open: http://127.0.0.1:${PORT}`);
   });
 }

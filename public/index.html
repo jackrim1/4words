@@ -25,7 +25,7 @@
   <!-- Top Search Container (Google Maps style, responsive full-width pill on mobile) -->
   <div class="search-container">
     <form id="search-form" class="search-bar" autocomplete="off">
-      <div class="brand" title="4words · Testnet v0.1 (100% client-side engine)">
+      <div class="brand" title="4words · Testnet v0.2 (100% client-side engine)">
         <svg class="brand-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path fill="#1a73e8" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>
         </svg>
@@ -49,7 +49,112 @@
           <path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.47 6.47 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/>
         </svg>
       </button>
+      <span class="search-divider"></span>
+      <button type="button" id="open-dir-bar-btn" class="icon-only-btn dir-trigger-icon" aria-label="Directions" title="Directions">
+        <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true">
+          <path fill="currentColor" d="M21.71 11.29l-9-9a1 1 0 0 0-1.42 0l-9 9a1 1 0 0 0 0 1.42l9 9a1 1 0 0 0 1.42 0l9-9a1 1 0 0 0 0-1.42zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/>
+        </svg>
+      </button>
     </form>
+
+    <!-- Simple Keyless Directions Card (replaces search bar while active) -->
+    <section id="directions-card" class="directions-card hidden" aria-label="Directions">
+      <div class="dir-header">
+        <div class="dir-modes" role="group" aria-label="Travel mode">
+          <button type="button" class="dir-mode-btn active" data-dir-mode="driving" aria-pressed="true" title="Driving">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M18.92 6.01C18.72 5.42 18.16 5 17.5 5h-11c-.66 0-1.21.42-1.42 1.01L3 12v8c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-1h12v1c0 .55.45 1 1 1h1c.55 0 1-.45 1-1v-8l-2.08-5.99zM6.5 16c-.83 0-1.5-.67-1.5-1.5S5.67 13 6.5 13s1.5.67 1.5 1.5S7.33 16 6.5 16zm11 0c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zM5 11l1.5-4.5h11L19 11H5z"/></svg>
+            <span>Drive</span>
+          </button>
+          <button type="button" class="dir-mode-btn" data-dir-mode="walking" aria-pressed="false" title="Walking">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M13.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM9.8 8.9L7 23h2.1l1.8-8 2.1 2v6h2v-7.5l-2.1-2 .6-3C14.8 12 16.8 13 19 13v-2c-1.9 0-3.5-1-4.3-2.4l-1-1.6c-.4-.6-1-1-1.7-1-.3 0-.5.1-.8.1L6 8.3V13h2V9.6l1.8-.7"/></svg>
+            <span>Walk</span>
+          </button>
+          <button type="button" class="dir-mode-btn" data-dir-mode="cycling" aria-pressed="false" title="Cycling">
+            <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M15.5 5.5c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zM5 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5zm5.8-10l2.4-2.4.8.8c1.3 1.3 3 2.1 5.1 2.1V9c-1.5 0-2.7-.6-3.6-1.5l-1.9-1.9c-.5-.4-1-.6-1.6-.6s-1.1.2-1.4.6L7.8 8.4c-.4.4-.6.9-.6 1.4 0 .6.2 1.1.6 1.4L11 14v5h2v-6.2l-2.2-2.3zM19 12c-2.8 0-5 2.2-5 5s2.2 5 5 5 5-2.2 5-5-2.2-5-5-5zm0 8.5c-1.9 0-3.5-1.6-3.5-3.5s1.6-3.5 3.5-3.5 3.5 1.6 3.5 3.5-1.6 3.5-3.5 3.5z"/></svg>
+            <span>Bike</span>
+          </button>
+        </div>
+        <button type="button" id="dir-close-btn" class="icon-only-btn" aria-label="Close directions" title="Close directions">✕</button>
+      </div>
+
+      <form id="directions-form" class="dir-form" autocomplete="off">
+        <div class="dir-track" aria-hidden="true">
+          <span class="dir-dot origin"></span>
+          <span class="dir-line"></span>
+          <span class="dir-dot dest"></span>
+        </div>
+
+        <div class="dir-inputs">
+          <div class="dir-field">
+            <input
+              id="dir-origin"
+              type="text"
+              enterkeyhint="go"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="Start: My location, 4words, or place"
+              aria-label="Starting point"
+            />
+            <button type="button" id="dir-use-gps" class="dir-inline-btn" aria-label="Use my current location" title="Use my current location">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path fill="currentColor" d="M12 8c-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4-1.79-4-4-4zm8.94 3A8.994 8.994 0 0 0 13 3.06V1h-2v2.06A8.994 8.994 0 0 0 3.06 11H1v2h2.06A8.994 8.994 0 0 0 11 20.94V23h2v-2.06A8.994 8.994 0 0 0 20.94 13H23v-2h-2.06zM12 19c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/>
+              </svg>
+            </button>
+          </div>
+          <div class="dir-field">
+            <input
+              id="dir-dest"
+              type="text"
+              enterkeyhint="go"
+              autocapitalize="off"
+              autocorrect="off"
+              spellcheck="false"
+              placeholder="Destination: 4words, place, or tap map"
+              aria-label="Destination"
+            />
+            <button type="submit" id="dir-go-btn" class="dir-inline-btn primary" aria-label="Get directions" title="Get directions">
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
+                <path fill="currentColor" d="M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" id="dir-swap-btn" class="dir-swap-btn" aria-label="Swap start and destination" title="Swap start &amp; destination">
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+            <path fill="currentColor" d="M16 17.01V10h-2v7.01h-3L15 21l4-3.99h-3zM9 3L5 6.99h3V14h2V6.99h3L9 3z"/>
+          </svg>
+        </button>
+      </form>
+
+      <div id="dir-status" class="dir-status hidden"></div>
+
+      <div id="dir-summary" class="dir-summary hidden">
+        <div id="dir-metrics" class="dir-metrics hidden">
+          <span id="dir-eta" class="dir-eta"></span>
+          <span id="dir-dist" class="dir-dist"></span>
+          <span id="dir-provider" class="dir-provider"></span>
+        </div>
+        <div class="dir-actions">
+          <a
+            id="dir-gmaps-link"
+            class="action-btn primary gmaps-btn"
+            href="https://www.google.com/maps"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span>Open in Google Maps</span>
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+              <path fill="currentColor" d="M19 19H5V5h7V3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>
+            </svg>
+          </a>
+          <button type="button" id="dir-steps-toggle" class="action-btn hidden" aria-expanded="false">Steps</button>
+        </div>
+      </div>
+
+      <ol id="dir-steps-list" class="dir-steps-list hidden"></ol>
+    </section>
 
     <div id="results-card" class="results-card hidden">
       <div id="search-status" class="search-status"></div>
@@ -60,8 +165,9 @@
 
   <!-- Explore Pills (beside search bar on desktop; horizontal chip strip under search on mobile) -->
   <div class="explore-pills">
-    <button type="button" class="pill-btn" data-tier="1" title="Jump to a random Habited square">Random habited</button>
-    <button type="button" class="pill-btn" data-tier="2" title="Jump to a random Non-inhabited square">Random non-inhabited</button>
+    <button type="button" class="pill-btn" data-tier="1" title="Jump to a random Populated square">Random populated</button>
+    <button type="button" class="pill-btn" data-tier="2" title="Jump to a random Rural square">Random rural</button>
+    <button type="button" class="pill-btn" data-tier="3" title="Jump to a random Wilderness/Ocean square">Random wilderness</button>
   </div>
 
   <!-- Basemap Switcher (top-right segmented bar on desktop; popover via Layers FAB on mobile) -->
@@ -124,6 +230,12 @@
 
         <div class="action-row">
           <button type="button" id="copy-btn" class="action-btn primary">Copy</button>
+          <button type="button" id="directions-btn" class="action-btn dir-btn" title="Get directions to this square">
+            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+              <path fill="currentColor" d="M21.71 11.29l-9-9a1 1 0 0 0-1.42 0l-9 9a1 1 0 0 0 0 1.42l9 9a1 1 0 0 0 1.42 0l9-9a1 1 0 0 0 0-1.42zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/>
+            </svg>
+            <span>Directions</span>
+          </button>
           <button type="button" id="share-btn" class="action-btn hidden">Share</button>
           <button type="button" id="zoom-cell-btn" class="action-btn">Zoom 4m</button>
           <button type="button" id="illustrate-btn" class="action-btn subtle hidden" title="Local experimental test: generate an AI icon">

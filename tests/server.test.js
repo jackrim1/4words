@@ -8,6 +8,22 @@ const codec = loadCodec();
 async function withTestServer(mockPlaces, fn) {
   const server = createAppServer(codec, {
     fetchPlaces: async (q) => mockPlaces(q),
+    fetchRoute: async (from, to, mode) => ({
+      provider: 'mock-osrm',
+      mode,
+      fallbackUsed: false,
+      degraded: false,
+      distanceM: 520,
+      durationS: 390,
+      geometry: {
+        type: 'LineString',
+        coordinates: [
+          [from.lon, from.lat],
+          [to.lon, to.lat],
+        ],
+      },
+      steps: [{ instruction: 'Head east', distanceM: 520, durationS: 390, type: 'depart', modifier: 'east' }],
+    }),
     generateIllustration: async (words, variant) => ({
       bytes: Buffer.from(`MOCK-WEBP:${words.join('-')}:v${variant}`),
       contentType: 'image/webp',
@@ -120,11 +136,30 @@ test('server API endpoints (/health, /encode, /decode, /grid, /random, /search) 
     assert.equal(iconResp.headers.get('content-type'), 'image/webp');
     assert.equal(iconResp.headers.get('x-icon-provider'), 'mock');
 
+    // 8b. Directions /api/route endpoint
+    const routeResp = await fetch(
+      `${base}/api/route?fromLat=51.500729&fromLon=-0.124625&toLat=51.503324&toLon=-0.119543&mode=walking`
+    );
+    assert.equal(routeResp.status, 200);
+    const routeData = await routeResp.json();
+    assert.equal(routeData.provider, 'mock-osrm');
+    assert.equal(routeData.mode, 'walking');
+    assert.equal(routeData.geometry.type, 'LineString');
+    assert.equal(routeData.steps.length, 1);
+
+    const badRouteResp = await fetch(`${base}/api/route?fromLat=51.5`);
+    assert.equal(badRouteResp.status, 400);
+
     // 9. Static index.html, clean /word.word.word.word URLs, + client-side /core/* & /data/* serve cleanly
     const htmlResp = await fetch(`${base}/`);
     assert.equal(htmlResp.status, 200);
     const html = await htmlResp.text();
-    assert.ok(html.includes('4words') && html.includes('maplibre-gl') && html.includes('illustrate-btn'));
+    assert.ok(
+      html.includes('4words') &&
+        html.includes('maplibre-gl') &&
+        html.includes('illustrate-btn') &&
+        html.includes('dir-gmaps-link')
+    );
 
     const slugUrlResp = await fetch(`${base}/${enc.words.join('.')}`);
     assert.equal(slugUrlResp.status, 200);
