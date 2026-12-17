@@ -1,0 +1,97 @@
+# Architecture Decision Records (ADRs)
+
+Short records of **why** key design choices were made in `4words` — intended to save future contributors and AI coding agents from re-litigating or accidentally reversing deliberate decisions.
+
+---
+
+## ADR-001: Syntactically Locked 4-Word Phrases Over a 4m × 4m Grid
+
+- **Decision**: Use 4 words over a 4m × 4m grid instead of 3 words over a 3m × 3m grid. *(Initial prototype used `Adj + Noun + Verb(-ing) + Noun`; grammar refined in ADR-007 & ADR-008.)*
+- **Why**:
+  - 3-word systems at 3m resolution need ~40,000 words per slot, forcing abstract terms, plurals, homophones, and unmemorable triplets.
+  - 4 words at 4m resolution (16 m², still tighter than consumer phone GPS accuracy of 4–7m) slashes total vocabulary to **9,850 concrete, familiar words** while forming a single memorable mental scene.
+  - Strictly singular nouns + disjoint `Adj / Verb / Noun` wordlists eliminate plural/tense ambiguity and unlock unambiguous automatic word-order repair.
+
+## ADR-002: 4,096-Row (~16.4 km) Zoned `N_LON` Instead of Per-Row `N_LON(r)`
+
+- **Decision**: Compute `N_LON` at the midpoint of every **4,096-row (~16.4 km)** latitude zone rather than recalculating `N_LON(r)` on every individual 4m latitude row.
+- **Why**:
+  - Recomputing `N_LON(r)` on every 4m row reduces column count by 1–2 cells per row, shifting vertical cell borders by ~2m per row halfway around the globe (staggered brickwork instead of a clean square grid).
+  - Holding `N_LON` constant across 4,096-row zones gives **razor-straight 4m × 4m square grids** across entire cities/neighborhoods, adds only **`+0.000027%`** total Earth cells (`31,932,662,014,442` vs `31,932,653,236,267`), keeps cell diagonals `<= 5.67m` across `|lat| <= 75°`, and eliminates the inner per-row loop in `mask.js` (~50× faster rank/select).
+
+## ADR-003: Unified 2-Tier Geography Without City-Only Privilege *(Refined by ADR-009)*
+
+- **Decision**: Do **not** reserve the best phrases exclusively for dense urban polygons at the expense of rural land, trails, farms, parks, and coastlines.
+- **Why**:
+  - People in cities already have street numbers and postcodes; hikers, rural homes, campsites, beaches, and emergency responders outside cities benefit *most* from memorable geo-addressing.
+  - Initially unified all dry land + 4 km coast (`9.413T` cells) into Tier 1; later refined in **ADR-009** to **Habited (`≤ 75 km` from settlements)** vs. **Non-inhabited** so countryside and national parks keep Tier 1 while Antarctica, Sahara, and deep Amazon shift to Tier 2.
+
+## ADR-004: Zero-Dependency ES Module Prototype Before Rust/WASM
+
+- **Decision**: Implement the `v0.1-alpha` reference core and local map server in pure Node 22 / browser ES modules (`BigInt`, zero npm runtime packages) with Python 3 + NumPy offline data pipelines.
+- **Why**:
+  - Enables instant local iteration, testing (`node --test`), and interactive map exploration without requiring a Rust/WASM toolchain during rapid spec validation.
+  - Pure `BigInt` + IEEE-754 `f64` math plus explicit binary formats (`FWMK` v2, `FWOV` v1) serve as an unambiguous executable reference for a future Rust/WASM port.
+
+## ADR-005: Keyless Map Tiles, Failsafe Search & Opt-In Experimental AI Icon
+
+- **Decision**: Use keyless **OpenFreeMap Liberty** (with automatic failover to OpenFreeMap Bright → OpenStreetMap Raster → Esri Street) and **Komoot Photon** (with Cloudflare edge cache + automatic failover to Nominatim → offline landmarks); keep `/api/illustrate` strictly opt-in.
+- **Why**:
+  - Free-tier vector basemaps like CARTO stamp `API KEY REQUIRED` watermarks, breaking zero-config setup.
+  - Keyless automatic failover across multiple free providers keeps `4words.app` resilient under traffic spikes at `$0/mo` baseline cost.
+
+## ADR-006: Zero-Displacement Genesis Overrides Before Immutable `v1.0.0` Freeze
+
+- **Decision**: Support bounded pre-v1.0 custom phrase pinning via a binary-searchable `uint48` override table (`FWOV` v1) drawing from the Tier-1 Habited surplus (`179.2B` cells) or symmetric Tier-2 swaps, followed by a permanent cryptographic freeze at `v1.0.0`.
+- **Why**:
+  - Enables sustainable open-source funding and landmark pinning without stealing any third party's natural address, while keeping the offline bundle tiny (12 bytes per override entry).
+
+## ADR-007: Past-Tense Mini-Sentences (`N1 + Past Verb + Adj + N2`) Over `-ing` or `-s` *(Refined by ADR-008)*
+
+- **Decision**: Format every 4words phrase as **`Singular Noun + Past Verb + Adjective + Singular Noun`** (e.g., `dog ate full meal`, `cat took warm bath`), reserving `-ed` strictly for Slot 2 Verbs and excluding `-ed` adjectives from Slot 3.
+- **Why**:
+  - Reads as a complete, finite English mini-sentence without articles (`a`/`the`), improving human recall over participle fragments.
+  - Preserves **zero `-s` / zero plurals** across the entire protocol (avoiding 3rd-person `-s` plural-noun illusions like `maps`, `stacks`, `clips` and sibilant `-s` loss over radio).
+  - Placing `Adj` between `Verb` and `N2` eliminates past-participle garden-path ambiguity while keeping `Noun / Verb / Adj` 100% disjoint for Stage 5 transposition repair.
+
+## ADR-008: Smooth Psycholinguistic Merit Scoring & 55 Short Irregular Past Verbs
+
+- **Decision**: Replace hard concreteness thresholds and `/usr/share/dict/web2` filler with a **smooth merit scorer** ([`pipeline/word_scoring.py`](../pipeline/word_scoring.py)) combining Brysbaert concreteness (`Conc.M`), recognition (`Percent_known`), spoken frequency (`SUBTLEX`), and CMUdict brevity/syllables, and admit **55 explicitly whitelisted short, unambiguous irregular past verbs** (`found`, `built`, `held`, `made`, `took`, `gave`, `ate`, `wore`, `drove`, `flew`, etc.).
+- **Why**:
+  - **Controlled A/B failure of hard concreteness cliff (Round 3)**: Gating nouns at `Conc.M >= 3.55` discarded short familiar words and scraped 10–12 char compounds, *dropping* `all ≤ 8 chars` from `64.3%` down to `48.8%`. Smooth merit scoring kept short everyday animate creatures (`dog`, `cat`, `fox`, `owl`) and simple concrete objects at the very top.
+  - **Verb stem inflation bug fix**: Naive Brysbaert lookup scored denominal verbs (`sided`, `roofed`, `windowed`, `canned`, `willed`) using their high-frequency noun/modal stems. `verb_brys_lookup()` now requires true verb POS frequency, lifting true-verb rate from `63.3% → 98.2%`.
+  - **55 irregular past verbs**: Whitelisting only unambiguous transitive irregulars (strictly excluding present/past homographs like `read/cut/put/set` and noun/adj homographs like `saw/ground/wound/bent/lit/left/felt`, plus CMUdict/UK-RP homophone checks) shortened average verb length and dramatically improved sentence naturalness without hurting parser disjointness.
+  - **100% Brysbaert nouns**: Eliminated `/usr/share/dict/web2` archaic gibberish even in Tier 2.
+
+## ADR-009: Habited (`≤ 75 km`) vs. Non-inhabited Geography
+
+- **Decision**: Redefine Tier 1 from *All Dry Land (`9.413T` cells)* to **Habited Earth (`≤ 75 km` of 6,488 Natural Earth 10m settlements with `pop_max ≥ 5,000`, `lat > -60°`, intersected with land + 4 km coast)** (`3.684T` cells), moving oceans plus extreme uninhabited wilderness (Antarctica, Sahara, Rub' al Khali, Greenland interior, deep Amazon, central Outback, far Siberia) to Tier 2 (`28.248T` cells).
+- **Why**:
+  - Preserves ADR-003's core principle: **all cities, towns, countryside, farms, beaches, and national parks** (London, Ben Nevis, Lake District, Cornwall, Zermatt, rural Kansas, Hokkaido) remain in Tier 1 (`≤ 75 km`).
+  - Slashes Tier 1 cell count by **61%** (`9.413T → 3.684T`), allowing Habited addresses to concentrate dramatically into the shortest, most recognizable everyday words (`all ≤ 8 chars` jumped from `44.5% → 83.7%` in control benchmarks) while keeping `tier_mask.bin` compact at `388.1 KB` (`149,824` runs).
+
+## ADR-010: Light Option A Semantic Blocks Over Heavy Classes or GPT-2 Pair Bitmasks
+
+- **Decision**: Partition wordlists into **Light Option A semantic blocks** (`A_UNIV / A_MOOD / A_TASTE`, `V_GEN / V_SENT`, `N_ANIM / N_FOOD / N_OTHER`) enforced directly in the packer (`0 KB` download), rather than Heavy Semantic Classes or an offline GPT-2 individual pair bitmask (`Option B`).
+- **Why** (see [`docs/EXPERIMENTS.md`](./EXPERIMENTS.md) for full data):
+  - **Heavy Option A** (`152–237` object verbs) cut Pair 1 capacity in half, forcing Habited nouns up to `5,000+` and crashing `all ≤ 8 chars` from `86.9% → 49.7%`.
+  - **Option B (GPT-2 7.425M-pair bitmask)** proved a hard combinatorial bound: to reach `3.68T` unique phrases from `N` nouns, average pairs per noun must satisfy `AvgVerbs × AvgAdjs >= 3.68T / N²`. Even at `4,800` nouns, you must keep `~300+` verbs and `~450+` adjs per noun, while adding **`325–740 KB` gzipped** and dropping `all ≤ 8 chars` to `66–69%`.
+  - **Light Option A** eliminates **`100%` of glaring category clashes** (mental verbs like `guessed/wanted/loved` on inanimate objects, mood adjs like `sleepy/drowsy` on inanimate objects, taste adjs like `crispy/spicy` on non-foods) at **`0 KB` overhead** while keeping word lengths tight.
+
+## ADR-011: 0-KB Top-Score Simplex Over Rectangular Box Cut
+
+- **Decision**: Subdivide each Light Option A semantic block into rank-derived merit bands (`13 × 6 × 8 × 13 = 8,112` disjoint 4D boxes) and fill Tier 1 (Habited) with every Typed-Grammar-valid box whose additive score **`s(n1) + s(v) + s(a) + s(n2) + animBonus >= 19`** (capped strictly at `N < 6,000` so deep-ocean nouns never enter Habited).
+- **Why**:
+  - A flat rectangular box weights borderline long words equally with elite short words, allowing 4 mediocre words to land together in Habited (`17.2%` of phrases had `2+` words `≥ 8` chars).
+  - The **0-KB Top-Score Simplex** literally fills Habited with the Top `3.864T` highest-scoring phrases: average word length drops `6.25 → 6.05`, `2+ long word` combos fall by **`-37%`** (`17.2% → 10.9%`), Animate subjects jump **`+67%`** (`10.1% → 16.9%`), and everyday spoken words (`SUBTLEX ≥ 50`) rise `59.5% → 66.3%` — all with **0 KB** extra download and `O(1)` packing (`< 0.002 ms`).
+
+## ADR-012: Clean Path URLs (`/a.b.c.d`), Strict Dotted Search, Mobile-Native PWA & Content-Hash Cache Busting
+
+- **Decision**:
+  1. Use clean path URLs (`https://4words.app/word1.word2.word3.word4`, redirecting legacy `#` links) via Cloudflare Pages native SPA fallback (`0` Worker invocations).
+  2. Treat explicit dot-separated 4-word inputs strictly as 4words grid lookups — never falling through to Photon/Nominatim place search.
+  3. Build mobile-first PWA UX (`manifest.webmanifest`, `100dvh`, `viewport-fit=cover`, collapsible bottom sheet, Web Share API, passive auto-geolocation on open).
+  4. Automatically stamp SHA-256 content hashes onto `style.css`, `app.js`, `/core/*.js` imports, and `DATA_VERSION` for `/data/*` in [`scripts/build-static.mjs`](../scripts/build-static.mjs), with `Cache-Control: public, max-age=0, must-revalidate` on HTML entrypoints.
+- **Why**:
+  - Eliminated stale browser/CDN cache bugs where phones showed previously removed words after a deploy.
+  - Prevented unmapped 4words queries from returning confusing unrelated street addresses from external geocoders.

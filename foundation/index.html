@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>4words Foundation — Open, Offline Geo-Addressing</title>
+  <meta name="description" content="Stewarding the open-source, offline-first 4-word memorable geo-addressing standard over a 4m × 4m global grid." />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <header class="nav">
+    <div class="wrap nav-inner">
+      <a class="brand" href="/">
+        <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+          <path fill="#1a73e8" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>
+        </svg>
+        <span>4words <strong>Foundation</strong></span>
+      </a>
+      <nav class="nav-links">
+        <a href="#how">How it works</a>
+        <a href="#principles">Principles</a>
+        <a href="#roadmap">Roadmap</a>
+        <a class="cta-sm" href="https://4words.app">Open Map →</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <span class="badge">Testnet v0.1-alpha · Open Standard</span>
+        <h1>Human-memorable addressing for every 4m square on Earth.</h1>
+        <p class="lead">
+          <strong>4words</strong> is an open-source, 100% offline geo-addressing protocol built for hikers,
+          rural communities, emergency services, and developers — turning any WGS84 coordinate into a single
+          concrete mental image, with zero API lock-in.
+        </p>
+
+        <div class="example-card">
+          <div class="example-phrase">otter balanced copper teapot</div>
+          <div class="example-grammar">
+            <span>Singular Noun</span> · <span>-ed Verb</span> · <span>Adjective</span> · <span>Singular Noun (N1 ≠ N2)</span>
+          </div>
+        </div>
+
+        <div class="hero-actions">
+          <a class="btn primary" href="https://4words.app">Explore 4words.app</a>
+          <a class="btn" href="#how">Read the Protocol</a>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats">
+      <div class="wrap stats-grid">
+        <div class="stat"><strong>4m × 4m</strong><span>WGS84 zoned global grid</span></div>
+        <div class="stat"><strong>6,050</strong><span>Familiar words cover 100% of land</span></div>
+        <div class="stat"><strong>~140 KB</strong><span>Compressed offline bundle</span></div>
+        <div class="stat"><strong>0 API calls</strong><span>Deterministic local encode &amp; decode</span></div>
+      </div>
+    </section>
+
+    <section id="how" class="section">
+      <div class="wrap">
+        <h2>Why 4 words instead of 3?</h2>
+        <p class="section-intro">
+          Proprietary 3-word grids need ~40,000 words per slot, forcing abstract terms, plurals, homophones,
+          and disconnected triplets. Moving to a syntactically locked 4-word phrase over a 4m grid shrinks the
+          entire dry-land dictionary by <strong>6.6×</strong> while making every address a vivid, single visual scene.
+        </p>
+
+        <div class="cards">
+          <article class="card">
+            <h3>Built for Land First</h3>
+            <p>
+              All dry land and coastline — rural trailheads, farms, beaches, and cities alike — share the exact
+              same 6,050-word familiar pool (<code>9.41T</code> cells / <code>9.94T</code> capacity). Obscure and
+              technical nouns live strictly in open ocean.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Straight 4m Square Grids</h3>
+            <p>
+              Column counts are held constant across 4,096-row (~16.4 km) WGS84 latitude zones, giving crisp
+              straight grids on maps with only <code>0.00003%</code> overhead over exact ellipsoidal tiling.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Error-Resilient by Construction</h3>
+            <p>
+              Disjoint Noun, <code>-ed</code> Verb, and Adjective sets allow unambiguous word-order repair.
+              8-round SipHash Feistel scrambling guarantees adjacent squares share zero words, so typos fail loudly.
+            </p>
+          </article>
+          <article class="card">
+            <h3>Strict Safety Hygiene</h3>
+            <p>
+              Zero humans or protected roles, zero body parts or sexual anatomy, zero weapons or violence,
+              zero UK/US spelling splits, and zero CMUdict homophone collisions per slot.
+            </p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section id="principles" class="section alt">
+      <div class="wrap">
+        <h2>Open Governance &amp; Immutability Pledge</h2>
+        <ul class="pledge-list">
+          <li><strong>Dual-Licensed Code (MIT / Apache-2.0):</strong> Free to embed in commercial, government, emergency, and open-source software forever.</li>
+          <li><strong>Public-Domain Data (CC0 / CC-BY-4.0):</strong> Canonical wordlists, 256 KB tier mask, and protocol specification are open and auditable.</li>
+          <li><strong>Zero Post-v1.0 Mutations:</strong> Once the <code>v1.0.0</code> Genesis Root SHA-256 hash is published, Layer-1 coordinate mappings never change.</li>
+          <li><strong>Zero-Displacement Funding:</strong> Pre-freeze Genesis pinning draws strictly from the 525B Land Surplus Pool so no bystander's address is ever displaced.</li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="roadmap" class="section">
+      <div class="wrap">
+        <h2>Roadmap to Genesis Freeze (`v1.0.0`)</h2>
+        <ol class="roadmap">
+          <li class="done"><strong>Phase 0 — Testnet Prototype (Live):</strong> Reference ES-module engine, 2-tier Land/Ocean mask, 4,096-row zoned grid, and interactive explorer at <a href="https://4words.app">4words.app</a>.</li>
+          <li><strong>Phase 1 — Wordlist Red-Team &amp; Rust Core:</strong> Community + LLM safety triage of all 9,850 words, `no_std` Rust core, WASM/Python/C-ABI bindings, and 10,000 shared golden test vectors.</li>
+          <li><strong>Phase 2 — Public Release Candidate:</strong> Open community audit window (`v1.0.0-rc1`) to lock wordlists and coastlines.</li>
+          <li><strong>Phase 3 — Bounded Genesis Window &amp; Freeze:</strong> Publish public randomness beacon (`GENESIS_SEED`), freeze all artifacts, and publish the canonical Genesis Root SHA-256 hash.</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <span>4words Foundation · Pre-Genesis Testnet v0.1-alpha</span>
+      <div class="footer-links">
+        <a href="https://4words.app">Map Explorer</a>
+        <span>·</span>
+        <span>MIT / Apache-2.0 &amp; CC0</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

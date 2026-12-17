@@ -1,0 +1,17 @@
+{
+  "name": "4words — Memorable 4m Map",
+  "short_name": "4words",
+  "description": "Open-source, 100% offline 4-word memorable geo-addressing over a 4m × 4m global grid.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#e5e3df",
+  "theme_color": "#ffffff",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

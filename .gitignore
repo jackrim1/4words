@@ -1,0 +1,11 @@
+node_modules/
+dist/
+data/cache/
+.DS_Store
+*.log
+.wrangler/
+.venv*/
+__pycache__/
+*.pyc
+*.npy
+data/eval/experiments/option_b_cache/
