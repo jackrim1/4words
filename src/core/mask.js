@@ -1,10 +1,11 @@
 /**
- * Stage 2: 2-Tier Coarse Spatial Tier Mask Reader (grid_id <-> (tier, tier_local_idx))
+ * Stage 2: 3-Tier Coarse Spatial Tier Mask Reader (`FWMK` v3: grid_id <-> (tier, tier_local_idx))
  * Pure ES module (zero dependencies) — works identically in Node.js and modern browsers.
  *
- * 2-Tier Architecture:
- *   tier = 1: All Land & Coast (RLE code 1)
- *   tier = 2: Open Ocean       (RLE code 0)
+ * 3-Tier Architecture (C1):
+ *   tier = 1: Tier 1A · Populated & Visited Earth (<= 30 km + Urban, RLE code 2)
+ *   tier = 2: Tier 1B · Rural Habited (30..75 km, RLE code 1)
+ *   tier = 3: Tier 2  · Wilderness & Oceans       (RLE code 0)
  *
  * Because ZONE_ROWS (4096) is a multiple of TILE_SIZE (1024), nLon(r) is constant across
  * every 1,024-row band, making rank/select O(runs in band) with zero per-row loops!
@@ -19,8 +20,8 @@ import {
 } from './grid.js';
 
 const MAGIC = 0x4b4d5746; // "FWMK" little-endian
-const CODE_TO_TIER = [2, 1]; // code 0 -> Tier 2 (Ocean), code 1 -> Tier 1 (Land)
-const TIER_TO_CODE = [0, 1, 0]; // index by tier 1, 2
+const CODE_TO_TIER_V3 = [3, 2, 1]; // code 0 -> Tier 3, code 1 -> Tier 2, code 2 -> Tier 1
+const TIER_TO_CODE_V3 = [0, 2, 1, 0]; // index by tier 1, 2, 3
 
 export class TierMask {
   constructor(buffer) {
@@ -34,19 +35,20 @@ export class TierMask {
       throw new Error(`Invalid tier_mask.bin magic: 0x${magic.toString(16)}`);
     }
     this.version = dv.getUint32(4, true);
-    if (this.version !== 2) {
-      throw new Error(`Expected tier_mask.bin v2 (2-tier Land/Ocean), got v${this.version}`);
+    if (this.version !== 3) {
+      throw new Error(`Expected tier_mask.bin v3 (3-tier C1 mask), got v${this.version}`);
     }
     this.tileSize = dv.getUint32(8, true);
     this.nBands = dv.getUint32(12, true);
     this.totalRuns = dv.getUint32(16, true);
+    this.numTiers = dv.getUint32(20, true) || 3;
 
-    if (this.tileSize !== 1024) {
-      throw new Error(`Unsupported tileSize: ${this.tileSize}`);
+    if (this.tileSize !== 1024 || this.numTiers !== 3) {
+      throw new Error(`Unsupported mask params: tileSize=${this.tileSize}, numTiers=${this.numTiers}`);
     }
 
     let offset = 24;
-    const cumLen = (this.nBands + 1) * 2;
+    const cumLen = (this.nBands + 1) * 3;
     this.cumCounts = new BigUint64Array(aligned, offset, cumLen);
     offset += cumLen * 8;
 
@@ -57,8 +59,9 @@ export class TierMask {
     this.runs = new Uint16Array(aligned, offset, this.totalRuns);
 
     this.tierTotals = {
-      1: this.cumCounts[this.nBands * 2 + 0],
-      2: this.cumCounts[this.nBands * 2 + 1],
+      1: this.cumCounts[this.nBands * 3 + 0],
+      2: this.cumCounts[this.nBands * 3 + 1],
+      3: this.cumCounts[this.nBands * 3 + 2],
     };
   }
 
@@ -73,7 +76,7 @@ export class TierMask {
       const word = this.runs[i];
       const len = word & 0x3fff;
       if (targetTile < tilePos + len) {
-        return CODE_TO_TIER[word >>> 14];
+        return CODE_TO_TIER_V3[word >>> 14];
       }
       tilePos += len;
     }
@@ -103,13 +106,13 @@ export class TierMask {
   }
 
   /**
-   * Exact O(runs) forward mapping: BigInt gridId -> { tier: 1|2, tierLocalIdx: BigInt }.
+   * Exact O(runs) forward mapping: BigInt gridId -> { tier: 1|2|3, tierLocalIdx: BigInt }.
    */
   gridIdToTier(gridId) {
     const { row, col } = gridIdToRowCol(gridId);
     const band = row >>> 10;
     const tier = this.getTierAtRowCol(row, col);
-    const targetCode = TIER_TO_CODE[tier];
+    const targetCode = TIER_TO_CODE_V3[tier];
     const intervals = this._bandIntervalsForCode(band, targetCode);
 
     const cols = nLon(row);
@@ -128,16 +131,16 @@ export class TierMask {
 
     const r0 = band << 10;
     const inBand = BigInt(row - r0) * BigInt(perRowCount) + BigInt(beforeColCount);
-    const base = this.cumCounts[band * 2 + (tier - 1)];
+    const base = this.cumCounts[band * 3 + (tier - 1)];
     return { tier, tierLocalIdx: base + inBand };
   }
 
   /**
-   * Exact O(log bands + runs) reverse mapping: (tier: 1|2, tierLocalIdx: BigInt) -> BigInt gridId.
+   * Exact O(log bands + runs) reverse mapping: (tier: 1|2|3, tierLocalIdx: BigInt) -> BigInt gridId.
    */
   tierToGridId(tier, tierLocalIdx) {
-    if (tier !== 1 && tier !== 2) {
-      throw new RangeError(`Invalid tier: ${tier} (expected 1=Land or 2=Ocean)`);
+    if (tier !== 1 && tier !== 2 && tier !== 3) {
+      throw new RangeError(`Invalid tier: ${tier} (expected 1=Populated, 2=Rural Habited, or 3=Wilderness/Ocean)`);
     }
     const idx = typeof tierLocalIdx === 'bigint' ? tierLocalIdx : BigInt(tierLocalIdx);
     const total = this.tierTotals[tier];
@@ -150,7 +153,7 @@ export class TierMask {
     let hi = this.nBands - 1;
     while (lo < hi) {
       const mid = (lo + hi + 1) >>> 1;
-      if (this.cumCounts[mid * 2 + slot] <= idx) {
+      if (this.cumCounts[mid * 3 + slot] <= idx) {
         lo = mid;
       } else {
         hi = mid - 1;
@@ -160,7 +163,7 @@ export class TierMask {
     const band = lo;
     const r0 = band << 10;
     const cols = nLon(r0);
-    const targetCode = TIER_TO_CODE[tier];
+    const targetCode = TIER_TO_CODE_V3[tier];
     const intervals = this._bandIntervalsForCode(band, targetCode);
 
     let perRowCount = 0;
@@ -171,7 +174,7 @@ export class TierMask {
       perRowCount += (e < cols ? e : cols) - s;
     }
 
-    const inBand = Number(idx - this.cumCounts[band * 2 + slot]);
+    const inBand = Number(idx - this.cumCounts[band * 3 + slot]);
     const rowOffsetInBand = Math.floor(inBand / perRowCount);
     let remCol = inBand - rowOffsetInBand * perRowCount;
     const row = r0 + rowOffsetInBand;

@@ -95,3 +95,34 @@ Short records of **why** key design choices were made in `4words` — intended t
 - **Why**:
   - Eliminated stale browser/CDN cache bugs where phones showed previously removed words after a deploy.
   - Prevented unmapped 4words queries from returning confusing unrelated street addresses from external geocoders.
+
+---
+
+## ADR-013: Stage 1 Global Cross-Slot Homophone, Curated-Adjective & Medical-Safety Scrub (`v0.2`)
+
+- **Decision**: Replace independent per-slot builders with a unified sequential lexicon builder ([`pipeline/build_lexicon.py`](../pipeline/build_lexicon.py)) sharing a single US ARPAbet + UK RP coda-`R` phonetic reservation table across all 6 slots; eliminate raw Brysbaert adjective sweeps in favor of 100% human-curated visual/sensory/mood/taste pools; and enforce surgical/medical-suffix safety bans (`*ostomy`, `*ectomy`, `*oscopy`, `*plasty`, `*emia`, etc.) plus GPT-2 human-role/brand/abstract audits.
+- **Why**:
+  - `v0.1` only deduplicated homophones *within* each slot, leaving `7.7%` of Habited addresses with cross-slot speech traps (`new/knew`, `blew/blue`, `plain/plane`, `wood/would`, `knot/not`). Global reservation drops cross-slot homophones to **`0.0%`**.
+  - Raw Brysbaert adjective sweeps leaked predicative-only adjectives (`11.5%` clash rate), noun tags (`canopy`, `stagehand`, `billfold`), and unsafe tail terms. Curating all `600` adjectives eliminates `100%` of those leaks even in Tier 3.
+  - Prioritizing high Brysbaert `Conc.M`, low `Conc.SD` (inter-rater visual consensus), and 100% CMUdict coverage in Tier 1A boosts concrete visual recall and unlocks exact 1-phoneme speech recovery.
+
+## ADR-014: Strictly POS-Disjoint 4-Template Grammar + 3-Bit Neural & Mental Imagery DP Packer (`Option B`, Supersedes ADR-010/011)
+
+- **Decision**: Relax the strict `0-KB` payload constraint (all grids are deterministic and pre-determined offline) and adopt **4 strictly POS-disjoint visual templates** (`T1 SVO-Adj`, `T2 SVO-Adv`, `T3 Royal-Intr`, `T4 Spatial-Prep`) packed by an exact `O(log N)` **3-bit Neural + Mental Imagery DP** (`neural_tables.bin`, `FWPK` v1, `3.03 MB` gzipped) with hard semantic guardrails (`V_PHYS = 100` strictly spatial/optical verbs for inanimate subjects; `V_AGENT = 380` restricted strictly to Animate & Force/Vehicle subjects; animate/plant-only intransitive verb gates).
+- **Why**:
+  - `v0.1`'s `0-KB` Simplex still suffered **`52.9%` inanimate-subject + agentive-verb weirdness** (`sponge fed`, `screwdriver soaked`, `toaster built`) because `N1` was inanimate in `83%` of Habited squares.
+  - Adding `Spatial-Prep` (`pink.container.over.dumbbell`, Method-of-Loci), `Royal-Intr` (`big.black.bear.fell`), and `SVO-Adv` (`chicken.easily.picked.olive`) alongside strictly spatial/optical `V_PHYS` eliminates inanimate-agentive clashes (**`52.9% → 0.0%`**) while lifting **Mental Imagery from `66.3 → 86.6/100`** (`35.2% → 90.8%` vivid scenes) and cutting GPT-2 median perplexity by **`-41.1%`** (`1,615.7 → 951.0`).
+  - Duplicate-order templates (e.g. `Adj N1 V N2` alongside `N1 V Adj N2`) were explicitly rejected because duplicate POS multisets break Stage 5 transposition repair and create word-order recall traps when spoken aloud.
+
+## ADR-015: 3-Tier C1 Geography — Populated (`≤ 30 km` + Urban) / Rural Habited (`30–75 km`) / Wilderness & Oceans (Refines ADR-009)
+
+- **Decision**: Split `v0.1`'s single `3.684T` Habited (`≤ 75 km`) tier into **Tier 1A · Populated & Visited Earth (`≤ 30 km` + NE 50m Urban + 4 km coast: `1.134T` cells)** and **Tier 1B · Rural Habited (`30..75 km`: `2.553T` cells)** in `FWMK` v3 (`tier_mask.bin`, `687.5 KB` raw / `341 KB` gz), keeping **Tier 3 · Wilderness & Oceans** (`28.245T` cells) intact.
+- **Why**:
+  - Satisfies ADR-010's combinatorial capacity bound without sacrificing rural coverage: tightening Tier 1A to `1.134T` cells gives the 3-bit Neural DP steep selectivity (`T1 >= 9, T2 >= 9, T3 >= 6, T4 >= 6`) over `4,300` ultra-concrete nouns, while every rural park, coastline, and village in `30..75 km` (Lake District, Zermatt, Cornwall, Machu Picchu) still receives guardrailed, zero-inanimate-agentive Tier 1B concrete scenes.
+
+## ADR-016: Stage 5 Spoken-Article Stripping, 1-Phoneme Speech Recovery & Quantitative Mental Imagery Test Suite
+
+- **Decision**: Extend Stage 5 ([`src/core/parser.js`](../src/core/parser.js)) with automatic `"the/a/an"` spoken-article stripping and ARPAbet 1-phoneme edit-distance recovery ([`data/generated/phonemes.tsv`](../data/generated/phonemes.tsv)), and make **Mental Imagery (`0–100`)**, **Speech Clarity (`0–100`)**, **GPT-2 Visual-Caption Depictability (`"A vivid illustration of …"`)**, and **Top-1,000 / Control-1,000 / Bottom-1,000** regression checks first-class tests in [`tests/sentence_quality.test.js`](../tests/sentence_quality.test.js).
+- **Why**:
+  - Humans naturally speak 4words addresses with articles (`"the big black bear fell"`) and mishear 1-phoneme pairs that are 2 letters apart (`threw` ↔ `drew`, `flew` ↔ `blew`).
+  - Testing Mental Imagery quantitatively against locked `v0.1` baselines (`baseline_v01_snapshot.json`) ensures future wordlist or model changes can never silently regress visual vividness or floor quality.

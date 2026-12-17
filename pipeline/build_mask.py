@@ -1,33 +1,33 @@
-"""Build 2-Tier Spatial Tier Mask (data/generated/tier_mask.bin): Habited vs. Non-inhabited.
+"""Build 3-Tier Spatial Tier Mask (data/generated/tier_mask.bin, FWMK v3):
+  - Tier 1 (code 2 — Tier 1A: Populated & Visited Earth):
+      Land (+ ~4 km coastal buffer) within 30 km of mapped settlements (pop >= 5,000)
+      OR inside Natural Earth 50m Urban Areas (+ ~4 km suburban belt), excl. Antarctica.
+      (~1.134T cells -> receives the elite Top 3-Bit Neural + Imagery 4-Template phrases!)
+  - Tier 2 (code 1 — Tier 1B: Rural & Outer Habited <= 75 km):
+      Remaining land (+ ~4 km coastal buffer) within 75 km of settlements (pop >= 5,000).
+      (~2.553T cells -> receives clean concrete 4-Template phrases!)
+  - Tier 3 (code 0 — Tier 2: Wilderness & Oceans):
+      Open Oceans + Antarctica + Greenland interior + Sahara + deep Amazon + central Outback + far Siberia.
+      (~28.245T cells -> receives the exact disjoint complement across all 4 templates!)
 
-2-Tier Architecture:
-  - Tier 1 (code 1 — Habited):
-      Land (+ ~4 km coastal buffer) within 75 km of any mapped settlement of >= 5,000 people
-      (Natural Earth 10m Populated Places, excluding Antarctica lat < -60°).
-      Covers all cities, suburbs, towns, villages, farmland, coastlines, and populated parks
-      (London, Ben Nevis, Lake District, Cornwall, Swiss Alps, rural Kansas, Hokkaido, etc.)
-      using ONLY the elite top prefix: Top 600 Adj × Top 450 Verb × Top 3,680 Noun!
-  - Tier 2 (code 0 — Non-inhabited):
-      Open Oceans + Antarctica + Greenland ice sheet + High Arctic + Sahara + Rub' al Khali +
-      deep Amazon + central Australian Outback + remote Siberia.
-      Uses the disjoint complement inside the exact same 750 Adj × 600 Verb × 8,500 Noun lists!
-
-Binary format (little-endian, version 2):
+Binary format (little-endian, version 3):
   - Header (24 bytes):
       magic:       4 bytes  b"FWMK"
-      version:     uint32   2
+      version:     uint32   3
       tile_size:   uint32   1024
       n_bands:     uint32   4884
       total_runs:  uint32   count of RLE runs across all bands
-      reserved:    uint32   0
+      num_tiers:   uint32   3
   - Band cumulative tier cell counts BEFORE each band + final totals:
-      (n_bands + 1) * 2 * uint64  (78,160 bytes)
-      Index [b * 2 + 0] = Tier 1 (Habited), [b * 2 + 1] = Tier 2 (Non-inhabited)
+      (n_bands + 1) * 3 * uint64  (117,240 bytes)
+      Index [b * 3 + 0] = Tier 1 (Populated & Visited <=30km + Urban)
+      Index [b * 3 + 1] = Tier 2 (Rural Habited 30..75km)
+      Index [b * 3 + 2] = Tier 3 (Wilderness & Oceans)
   - Band run start offsets:
       (n_bands + 1) * uint32  (19,540 bytes)
   - RLE runs:
       total_runs * uint16
-      Top 2 bits = code (1 = Habited/Tier 1, 0 = Non-inhabited/Tier 2),
+      Top 2 bits = code (2 = Tier 1 Populated, 1 = Tier 2 Rural Habited, 0 = Tier 3 Wilderness/Ocean),
       bottom 14 bits = run_len in [1, 16383] coarse tiles.
 """
 
@@ -59,17 +59,20 @@ TILE_SIZE = 1024
 ZONE_ROWS = 4096  # Constant N_LON per 4,096-row (~16.4 km) zone -> razor-straight square grids
 N_BANDS = math.ceil(N_LAT / TILE_SIZE)  # 4,884
 
-# Habited proximity definition
+# 3-Tier Habited proximity definitions (C1)
+POPULATED_RADIUS_KM = 30.0
 HABITED_RADIUS_KM = 75.0
 HABITED_MIN_POP = 5000
 EARTH_RADIUS_KM = 6371.0
 
-# 2-Tier capacities matching src/core/packer.js (nested elite prefix inside 750x600x8500)
-HABITED_CAPACITY = 3_795_862_500_000        # 600 * 450 * 3750 * 3749
-NON_INHABITED_CAPACITY = 28_712_812_500_000 # 32,508,675,000,000 - HABITED_CAPACITY
+# Target capacity ceilings (verified by build_neural_tables.py & src/core/packer.js)
+TIER1A_CAPACITY_CEIL = 1_400_000_000_000    # Populated & Visited <=30km + Urban (~1.134T actual)
+TIER1B_CAPACITY_CEIL = 2_900_000_000_000    # Rural Habited 30..75km (~2.553T actual)
+TIER2_CAPACITY_CEIL = 36_000_000_000_000    # Wilderness & Oceans (~28.245T actual)
 
-CODE_NON_INHABITED = 0  # Tier 2
-CODE_HABITED = 1        # Tier 1
+CODE_WILDERNESS = 0   # Tier 3
+CODE_RURAL_HAB = 1    # Tier 2
+CODE_POPULATED = 2    # Tier 1
 
 
 def compute_n_lon_array() -> np.ndarray:
@@ -284,17 +287,26 @@ def main() -> None:
         cols = int(n_lon[r0])
         band_ntiles[b] = (cols + TILE_SIZE - 1) // TILE_SIZE
 
-    print(f"2/5 Rasterizing ne_50m_land.geojson + 1-tile (~4 km) coastal buffer onto {N_BANDS} bands...")
+    print(f"2/6 Rasterizing ne_50m_land.geojson + 1-tile (~4 km) coastal buffer onto {N_BANDS} bands...")
     raw_land = rasterize_polygons_scanline(RAW / "ne_50m_land.geojson", band_lats, band_ntiles)
     land_buffered = dilate_1_tile(raw_land, band_ntiles)
 
-    print(f"3/5 Intersecting with {HABITED_RADIUS_KM:.0f} km Habited settlement disks (excl. Antarctica)...")
+    print("3/6 Rasterizing ne_50m_urban_areas.geojson + 1-tile (~4 km) suburban buffer...")
+    raw_urban = rasterize_polygons_scanline(RAW / "ne_50m_urban_areas.geojson", band_lats, band_ntiles)
+    urban_buffered = dilate_1_tile(raw_urban, band_ntiles)
+
+    print(f"4/6 Stamping {POPULATED_RADIUS_KM:.0f} km Populated & {HABITED_RADIUS_KM:.0f} km Rural Habited settlement disks...")
+    pop_disks = rasterize_habited_disks(
+        RAW / "ne_10m_populated_places_simple.geojson", band_lats, band_ntiles,
+        radius_km=POPULATED_RADIUS_KM, min_pop=HABITED_MIN_POP,
+    )
     hab_disks = rasterize_habited_disks(
-        RAW / "ne_10m_populated_places_simple.geojson", band_lats, band_ntiles
+        RAW / "ne_10m_populated_places_simple.geojson", band_lats, band_ntiles,
+        radius_km=HABITED_RADIUS_KM, min_pop=HABITED_MIN_POP,
     )
 
-    print("4/5 Encoding RLE and computing exact per-band Habited & Non-inhabited cell counts...")
-    cum_counts = np.zeros((N_BANDS + 1, 2), dtype=np.uint64)
+    print("5/6 Encoding RLE (FWMK v3) and computing exact per-band 3-tier cell counts...")
+    cum_counts = np.zeros((N_BANDS + 1, 3), dtype=np.uint64)
     run_offsets = np.zeros(N_BANDS + 1, dtype=np.uint32)
     all_runs: list[int] = []
 
@@ -303,7 +315,11 @@ def main() -> None:
         r1 = min(N_LAT, r0 + TILE_SIZE)
         nrows = r1 - r0
         cols = int(n_lon[r0])
-        codes = (land_buffered[b] & hab_disks[b]).astype(np.uint8)  # 1 = Habited, 0 = Non-inhabited
+
+        is_t1a = (land_buffered[b] & (pop_disks[b] | urban_buffered[b])).astype(np.uint8)
+        is_hab = (land_buffered[b] & (hab_disks[b] | is_t1a)).astype(np.uint8)
+        is_t1b = (is_hab & (1 - is_t1a)).astype(np.uint8)
+        codes = (is_t1a * CODE_POPULATED + is_t1b * CODE_RURAL_HAB).astype(np.uint8)
 
         band_runs = encode_band_rle(codes)
         run_offsets[b] = len(all_runs)
@@ -312,23 +328,30 @@ def main() -> None:
         full_tiles = cols // TILE_SIZE
         rem_cells = cols % TILE_SIZE
 
-        hab_per_row = int(codes[:full_tiles].sum()) * TILE_SIZE
-        if rem_cells > 0 and codes[full_tiles] == CODE_HABITED:
-            hab_per_row += rem_cells
-        unhab_per_row = cols - hab_per_row
+        t1a_per_row = int((codes[:full_tiles] == CODE_POPULATED).sum()) * TILE_SIZE
+        t1b_per_row = int((codes[:full_tiles] == CODE_RURAL_HAB).sum()) * TILE_SIZE
+        if rem_cells > 0:
+            last_code = int(codes[full_tiles])
+            if last_code == CODE_POPULATED:
+                t1a_per_row += rem_cells
+            elif last_code == CODE_RURAL_HAB:
+                t1b_per_row += rem_cells
+        t2_per_row = cols - t1a_per_row - t1b_per_row
 
-        cum_counts[b + 1, 0] = cum_counts[b, 0] + np.uint64(hab_per_row * nrows)
-        cum_counts[b + 1, 1] = cum_counts[b, 1] + np.uint64(unhab_per_row * nrows)
+        cum_counts[b + 1, 0] = cum_counts[b, 0] + np.uint64(t1a_per_row * nrows)
+        cum_counts[b + 1, 1] = cum_counts[b, 1] + np.uint64(t1b_per_row * nrows)
+        cum_counts[b + 1, 2] = cum_counts[b, 2] + np.uint64(t2_per_row * nrows)
 
     run_offsets[N_BANDS] = len(all_runs)
 
-    t1_total = int(cum_counts[N_BANDS, 0])
-    t2_total = int(cum_counts[N_BANDS, 1])
-    assert t1_total + t2_total == total_cells, "Habited + Non-inhabited totals do not sum to Earth cells!"
+    t1a_total = int(cum_counts[N_BANDS, 0])
+    t1b_total = int(cum_counts[N_BANDS, 1])
+    t2_total = int(cum_counts[N_BANDS, 2])
+    assert t1a_total + t1b_total + t2_total == total_cells, "3-tier totals do not sum to Earth cells!"
 
-    print(f"5/5 Writing {OUT}...")
+    print(f"6/6 Writing {OUT} (FWMK v3)...")
     OUT.parent.mkdir(parents=True, exist_ok=True)
-    header = struct.pack("<4sIIIII", b"FWMK", 2, TILE_SIZE, N_BANDS, len(all_runs), 0)
+    header = struct.pack("<4sIIIII", b"FWMK", 3, TILE_SIZE, N_BANDS, len(all_runs), 3)
     runs_arr = np.array(all_runs, dtype="<u2")
     with open(OUT, "wb") as fh:
         fh.write(header)
@@ -338,14 +361,15 @@ def main() -> None:
 
     elapsed = time.perf_counter() - t0
     size_kb = OUT.stat().st_size / 1024.0
-    surplus = HABITED_CAPACITY - t1_total
     print(f"\nDone in {elapsed:.2f}s — {OUT.name}: {size_kb:.1f} KB ({len(all_runs):,} RLE runs)")
-    print(f"  Tier 1 (Habited <=75km):   {t1_total:>18,} cells ({t1_total / 1e12:.4f}T / cap {HABITED_CAPACITY / 1e12:.4f}T, surplus {surplus / 1e9:.1f}B) — OK")
-    print(f"  Tier 2 (Non-inhabited):    {t2_total:>18,} cells ({t2_total / 1e12:.4f}T / cap {NON_INHABITED_CAPACITY / 1e12:.4f}T) — OK")
-    print(f"  Exact Sum Check:           {t1_total + t2_total:>18,} == {total_cells:,}")
+    print(f"  Tier 1 (Populated <=30km + Urban): {t1a_total:>18,} cells ({t1a_total / 1e12:.4f}T)")
+    print(f"  Tier 2 (Rural Habited 30..75km)  : {t1b_total:>18,} cells ({t1b_total / 1e12:.4f}T)")
+    print(f"  Tier 3 (Wilderness & Oceans)     : {t2_total:>18,} cells ({t2_total / 1e12:.4f}T)")
+    print(f"  Exact Sum Check                  : {t1a_total + t1b_total + t2_total:>18,} == {total_cells:,}")
 
-    assert t1_total <= HABITED_CAPACITY, f"Habited exceeded capacity: {t1_total:,} > {HABITED_CAPACITY:,}"
-    assert t2_total <= NON_INHABITED_CAPACITY, f"Non-inhabited exceeded capacity: {t2_total:,} > {NON_INHABITED_CAPACITY:,}"
+    assert t1a_total <= TIER1A_CAPACITY_CEIL
+    assert t1b_total <= TIER1B_CAPACITY_CEIL
+    assert t2_total <= TIER2_CAPACITY_CEIL
 
 
 if __name__ == "__main__":

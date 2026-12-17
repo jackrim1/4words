@@ -529,6 +529,7 @@ def load_brysbaert(brys_path: str | Path) -> dict[str, dict]:
             if row["Bigram"] == "0":
                 brys[row["Word"].strip().lower()] = {
                     "conc": float(row["Conc.M"]),
+                    "conc_sd": float(row["Conc.SD"]),
                     "pk": float(row["Percent_known"]),
                     "freq": int(row["SUBTLEX"]),
                     "pos": row["Dom_Pos"],

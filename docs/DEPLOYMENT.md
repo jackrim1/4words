@@ -1,6 +1,6 @@
 # Deploying `4words.app` & `4words.foundation` (Cloudflare Pages)
 
-`4words` is architected so **the entire geo-addressing engine runs 100% client-side in the browser** (`468.0 KB` raw offline data payload, `~180 KB` brotli compressed). Hosting both domains on **Cloudflare Pages** gives unlimited free static bandwidth, automatic DDoS mitigation, native SPA clean URLs (`https://4words.app/word1.word2.word3.word4`, zero Worker invocations), and `$0/mo` baseline cost — even under a Hacker News / Reddit front-page traffic spike.
+`4words` is architected so **the entire geo-addressing engine runs 100% client-side in the browser** (`7.10 MB` raw offline data payload including 3-bit neural compatibility tables and CMUdict phonemes, `~3.4 MB` gzipped / `~3.0 MB` brotli compressed, cached aggressively at the edge and in browser cache). Hosting both domains on **Cloudflare Pages** gives unlimited free static bandwidth, automatic DDoS mitigation, native SPA clean URLs (`https://4words.app/word1.word2.word3.word4`, zero Worker invocations), and `$0/mo` baseline cost — even under a Hacker News / Reddit front-page traffic spike.
 
 ---
 
@@ -8,7 +8,7 @@
 
 [`scripts/build-static.mjs`](../scripts/build-static.mjs) compiles `dist/codes/` (`4words.app`) and `dist/foundation/` (`4words.foundation`) in `< 1s` and automatically eliminates stale browser/CDN cache issues across deploys by:
 
-- Stamping SHA-256 content hashes onto `style.css?v=...`, `app.js?v=...`, all `/core/*.js?v=...` ES module imports, and `DATA_VERSION` (`?v=...`) for `/data/*` (`adj.txt`, `verb.txt`, `noun.txt`, `tier_mask.bin`).
+- Stamping SHA-256 content hashes onto `style.css?v=...`, `app.js?v=...`, all `/core/*.js?v=...` ES module imports, and `DATA_VERSION` (`?v=...`) for `/data/*` (`prep.txt`, `adv.txt`, `adj.txt`, `verb.txt`, `verb_intr.txt`, `noun.txt`, `phonemes.tsv`, `tier_mask.bin`, `neural_tables.bin`).
 - Emitting `dist/codes/_headers` with `Cache-Control: public, max-age=0, must-revalidate` on HTML entrypoints and `immutable` caching on hashed assets.
 
 ```bash

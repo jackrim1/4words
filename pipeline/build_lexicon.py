@@ -1,0 +1,714 @@
+"""Stage 1 Unified High-Imagery, Speech-Clean, Globally Homophone-Free 6-Slot Lexicon Builder.
+
+Generates ALL 6 strictly pairwise-disjoint, globally US+UK-RP homophone-free wordlists
+plus a compact phonetic index (`data/generated/phonemes.json`) for Stage 5 voice/speech recovery:
+
+  1. data/generated/prep.txt       (20   spatial prepositions)
+  2. data/generated/adv.txt        (180  crisp 2-3 syllable -ly manner adverbs)
+  3. data/generated/adj.txt        (750  visual/sensory strictly attributive adjectives)
+  4. data/generated/verb.txt       (560  concrete-NP transitive past verbs: 160 V_PHYS + 320 V_AGENT + 80 T3)
+  5. data/generated/verb_intr.txt  (200  vivid drawable intransitive/state-change past verbs)
+  6. data/generated/noun.txt       (8500 real Brysbaert nouns: 360 Anim + 160 Force + 400 Food + 2880 T1A + 1000 T1B + 3700 T3)
+
+Invariants enforced by construction:
+  - ZERO cross-slot word overlaps across all 6 lists
+  - ZERO US ARPAbet or UK RP coda-R homophones within OR across all 6 lists!
+  - ZERO safety/human-role/body-part/weapon/slur/brand/abstract-concept leaks in Tier 1A & 1B
+  - Mental-imagery-first scoring: rewards high Conc.M, low Conc.SD (rater visual consensus),
+    1-2 syllable speech crispness, spelling transparency, and >= 95% recognition!
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "pipeline"))
+
+from build_adjs import CORE_PRIME_ADJS, SECONDARY_ADJS
+from build_nouns import EXTRA_NOUN_BLOCKLIST, OBJECT_PRIORITY, OCEAN_TECH_PRIORITY
+from build_verbs import EXTRA_VERB_BLOCKLIST, TRANSITIVE_ED_VERBS
+from semantic_classes import (
+    A_HAB_COUNT,
+    A_MOOD_ONLY,
+    A_R1_END,
+    A_R1_MOOD_COUNT,
+    A_R1_UNIV_COUNT,
+    A_R2_TASTE_COUNT,
+    A_R2_UNIV_COUNT,
+    A_ROYAL_1_UNIV,
+    A_TASTE_ONLY,
+    A_TOTAL_COUNT,
+    ADV_COUNT,
+    BAD_ADJS_STAGE1,
+    BAD_VERBS_STAGE1,
+    EXTRA_ANIMATE_NOUNS,
+    FOOD_PLANT_NOUNS,
+    FORCE_AND_VEHICLE_NOUNS,
+    INTRANSITIVE_PAST_VERBS_POOL,
+    N_ANIM_COUNT,
+    N_FOOD_COUNT,
+    N_FORCE_COUNT,
+    N_T1A_COUNT,
+    N_T1B_COUNT,
+    N_TOTAL_COUNT,
+    NON_ANIMAL_FINAL,
+    PREP_COUNT,
+    SPATIAL_PREPS,
+    V_AGENT_COUNT,
+    V_HAB_COUNT,
+    V_PHYS_COUNT,
+    V_PHYS_STRICT,
+    V_TOTAL_COUNT,
+    VI_COUNT,
+    VIVID_MANNER_ADVERBS,
+)
+from word_filters import (
+    CLEAN_IRREGULAR_INTRANS_VERBS,
+    CLEAN_IRREGULAR_PAST_VERBS,
+    deduplicate_phonetic,
+    is_safe,
+    is_spelling_tricky,
+    is_uk_us_divergent,
+    is_valid_adj,
+    is_valid_adv,
+    is_valid_noun,
+    is_valid_orthography,
+    is_valid_prep,
+    is_valid_verb,
+    is_valid_verb_intr,
+    load_cmudict,
+)
+from word_scoring import (
+    BANNED_POOR_ADJS,
+    BANNED_POOR_VERBS,
+    HIGH_VERSATILITY_ADJS,
+    HIGH_VERSATILITY_VERBS,
+    VAGUE_OR_NONTHING_NOUNS,
+    brevity_points,
+    freq_points,
+    is_role_noun,
+    known_points,
+    load_brysbaert,
+    syllable_count,
+    verb_brys_lookup,
+)
+
+BRYSBAERT = ROOT / "data/raw/brysbaert_concreteness.tsv"
+CMU = ROOT / "data/raw/cmudict.dict"
+ANIMALS_FILE = ROOT / "data/generated/animals.txt"
+GEN_DIR = ROOT / "data/generated"
+
+# Additional Stage 1 brand/slang/non-noun/weird noun leaks strictly banned
+STAGE1_EXTRA_BAD_NOUNS = frozenset({
+    "ebay", "xbox", "skype", "ipod", "rolex", "lego", "velcro", "xerox",
+    "polaroid", "vaseline", "humvee", "jetski", "kwanza", "japan", "braille",
+    "reword", "encase", "gamey", "duh", "poof", "aloha", "sooth", "wort",
+    "trademark", "ego", "fest", "stardom", "checkup", "privacy", "agency",
+    "insight", "pension", "luxury", "password", "lather", "lotion", "soil",
+    "amino", "ligature", "hoody", "hoodie", "ebook", "minibar", "bookbag",
+    "eyeful", "eyestrain", "wipeout", "knothole", "downside", "outbox",
+    "misfire", "pushup", "backspin", "cutlery", "hairdo", "paycheck",
+    "panfry", "oilpaper", "hoopskirt", "cowlick", "whirlybird", "dumbwaiter",
+    "tollgate", "pollywog", "billiard", "debit", "cashbook", "sunbath",
+    "redial", "busload", "shimmy", "scuff", "gaggle", "duo", "residue",
+    "swatch", "cramp", "flick", "gruel", "stash", "faculty", "midfield",
+    "soundtrack", "caption", "highschool", "sandblaster", "speakerphone",
+    "monograph", "hardcover", "email", "voicemail", "webcast", "promo",
+    "swag", "sublet", "accident", "format", "account", "texture", "crush",
+    "staff", "problem", "point", "area", "country", "party", "place",
+    "law", "order", "joke", "clue", "fault", "debt", "harm", "proof",
+    "task", "sum", "raid", "pro", "oath", "source", "theme", "shame",
+    "con", "theft", "grief", "wealth", "mercy", "limit", "jinx", "thrill",
+    "brink", "safety", "glory", "pun", "topic", "mission", "redo", "intro",
+    "support", "ritual", "practice", "concern", "ode", "dispute", "deceit",
+    "tribute", "output", "flux", "zeal", "romance", "failure", "frenzy",
+    "botany", "breakup", "incident", "guile", "dogma", "reverb", "inflow",
+    "slander", "leisure", "farewell", "resale", "meantime", "pastime",
+    "sextant",  # keep for Tier 3 only? Wait: tests/wordlists.test.js checks sextant in T3! Don't ban!
+    "quiche", "jalapeno", "lasagna", "croissant", "baguette", "bisque",
+    "bureau", "trough", "amoeba", "gnat", "sleight", "linguini", "calamari",
+    "coke", "pepsi", "bingo", "parole", "coup", "melatonin", "floozy",
+    "behead", "townspeople", "gypsy", "grandmamma", "ghetto", "racism",
+    "poo", "yodeler", "halfback", "climber", "commando", "teamster",
+    "quitter", "nonsmoker", "sender", "handler", "meddler", "pundit",
+    "baptizer", "klutz", "dunce", "madame", "castaway", "sportscaster",
+    "highland", "waiver", "delivery", "document", "vision", "supply",
+    "season", "contest", "rally", "warmth", "bout", "self", "east",
+    "west", "north", "south", "melanin", "dishwater",
+    # GPT-2 audit Stage 1 brand / internet / abstract / chemical / event / role purges
+    "youtube", "wikipedia", "internet", "chatroom", "software", "app",
+    "spam", "showbiz", "service", "telecast", "county", "conference",
+    "charity", "tourism", "seminar", "unison", "keynote", "daytime",
+    "daylong", "afternoon", "midday", "springtime", "industry", "council",
+    "documentary", "unbutton", "ammonia", "fluoride", "cadmium", "chloride",
+    "oxide", "radium", "radon", "lithium", "acetone", "ethanol", "ethyl",
+    "lactose", "glucose", "fructose", "cellulose", "childcare", "paperwork",
+    "homework", "airfare", "exam", "exercise", "bail", "erosion",
+    "transcript", "auction", "menswear", "merchandise", "jujitsu", "archery",
+    "dentistry", "dealership", "diocese", "consulate", "incline", "clutter",
+    "font", "upwind", "overflow", "facedown", "colorblind", "northbound",
+    "crackerjack", "snicker", "racket", "adobe", "watchdog", "airforce",
+    "airline", "equipment", "apparel", "hardware", "assembly", "article",
+    "processor", "bulletin", "imprint", "moisture", "trace", "orbit",
+    "inch", "ounce", "quart", "sodium", "calcium", "silicon", "silicone",
+    "chromium", "silica", "iodine", "oxygen", "gluten", "alloy", "coolant",
+    "adhesive", "bleach", "aerosol", "clang", "tint", "essay", "art",
+    "makeup", "outlet", "skyrocket", "adapter", "opener", "toolkit",
+    "elixir", "snicker", "bristle", "brim", "traffic", "prom", "wildlife",
+    "cruise", "resort", "suburb", "midtown", "hometown", "mainland",
+    "countryside", "roadside", "neighborhood", "university", "courthouse",
+    "courtroom", "coffeehouse", "airport", "freeway", "motorcade", "asphalt",
+    "dropper", "eyedropper", "sweetener", "waxwork", "comeback", "expertise",
+    "reappraisal", "northeast", "northwest", "southeast", "southwest",
+}) - {"sextant"}
+
+# Extra vivid visual/sensory adjectives to ensure clean 750 after purging non-visuals
+EXTRA_VISUAL_ADJS = [
+    "amber", "aqua", "arctic", "ashy", "auburn", "autumn", "azure", "balmy",
+    "beaded", "beige", "bendy", "big", "black", "blue", "blunt", "bold",
+    "bouncy", "boxy", "brassy", "brave", "breezy", "bright", "brisk",
+    "brittle", "broad", "bronze", "brown", "bubbly", "bulky", "bumpy",
+    "buoyant", "bushy", "buttery", "calico", "calm", "chalky", "cheery",
+    "cheesy", "chewy", "chilly", "chunky", "citrus", "clean", "clear",
+    "clever", "cloudy", "clunky", "coarse", "coastal", "cobalt", "cold",
+    "colorful", "comfy", "compact", "concrete", "cool", "copper", "coral",
+    "cotton", "cozy", "craggy", "creaky", "creamy", "crimson", "crinkly",
+    "crisp", "crispy", "crooked", "crumbly", "crunchy", "crusty", "crystal",
+    "cuddly", "curious", "curly", "curved", "cushy", "cute", "dainty",
+    "damp", "dapper", "dark", "deep", "delicate", "denim", "dense", "dewy",
+    "dim", "dizzy", "drafty", "dreamy", "dressy", "drippy", "droopy",
+    "drowsy", "dry", "dull", "dusky", "dusty", "earthy", "ebony", "elegant",
+    "emerald", "empty", "enormous", "fancy", "fast", "feisty", "fertile",
+    "festive", "fiery", "filmy", "firm", "fizzy", "flaky", "flat", "floral",
+    "fluffy", "fluid", "foamy", "foggy", "fond", "fragile", "fresh",
+    "friendly", "frigid", "frilly", "frizzy", "frosty", "frothy", "fruity",
+    "full", "funny", "fuzzy", "gallant", "gentle", "giant", "giddy",
+    "gigantic", "glacial", "glassy", "gleeful", "glossy", "golden",
+    "graceful", "grainy", "grand", "grassy", "green", "gritty", "gruff",
+    "gusty", "handsome", "happy", "hazel", "hazy", "healthy", "hearty",
+    "heavy", "hefty", "herbal", "heroic", "hidden", "high", "hilly",
+    "hollow", "homey", "honest", "hopeful", "huge", "humble", "humid",
+    "hungry", "husky", "icy", "idyllic", "immense", "indigo", "indoor",
+    "inky", "ivory", "jade", "jagged", "jaunty", "jazzy", "jolly", "jovial",
+    "joyful", "jumbo", "keen", "khaki", "kind", "kindly", "knotty", "lacy",
+    "lanky", "large", "lavish", "lazy", "leafy", "leaky", "lean", "lemony",
+    "light", "lilac", "limber", "linen", "little", "lively", "lofty",
+    "long", "loud", "lovely", "low", "loyal", "lucky", "lumpy", "lunar",
+    "lush", "magenta", "magic", "magical", "marble", "marine", "maroon",
+    "marshy", "massive", "matte", "mauve", "meek", "mellow", "merry",
+    "metallic", "mighty", "mild", "milky", "mini", "minty", "misty",
+    "modern", "modest", "molten", "moonlit", "mossy", "muddy", "murky",
+    "musical", "mystic", "narrow", "natural", "navy", "neat", "neon",
+    "nimble", "nippy", "noble", "noisy", "nordic", "northern", "nosy",
+    "nutty", "oaken", "oblong", "ochre", "old", "opaque", "open", "orange",
+    "organic", "ornate", "outdoor", "oval", "pale", "papery", "pastel",
+    "patchy", "patient", "peaceful", "peachy", "pearly", "peppy", "perky",
+    "pesky", "pewter", "pink", "placid", "plaid", "playful", "pleasant",
+    "plucky", "plush", "pointy", "polar", "polite", "porous", "prickly",
+    "pristine", "proud", "puffy", "puny", "pure", "purple", "quaint",
+    "quartz", "quick", "quiet", "radiant", "rainy", "rapid", "red", "regal",
+    "retro", "rich", "rigid", "ripe", "robust", "rocky", "roomy", "rosy",
+    "rough", "round", "royal", "rubbery", "ruby", "ruddy", "rural",
+    "russet", "rustic", "rusty", "salty", "sandy", "satin", "savory",
+    "scaly", "scarlet", "scenic", "scrappy", "secret", "sedate", "sepia",
+    "serene", "shady", "shadowy", "shaggy", "shallow", "sharp", "sheer",
+    "shiny", "short", "shy", "silent", "silken", "silky", "silly", "silver",
+    "silvery", "sleek", "sleepy", "slender", "slick", "slim", "slow",
+    "small", "smart", "smoky", "smooth", "snappy", "sneaky", "snowy",
+    "snug", "soapy", "soft", "solar", "solemn", "solid", "sooty", "soupy",
+    "southern", "sparkly", "speedy", "spicy", "spiky", "spiny", "spiral",
+    "splendid", "spongy", "sporty", "spotless", "springy", "spry", "spunky",
+    "square", "squat", "stable", "starlit", "starry", "stately", "steady",
+    "steely", "steep", "stellar", "stocky", "stoic", "stony", "stormy",
+    "stout", "stray", "stretchy", "strong", "stubborn", "stubby", "stumpy",
+    "sturdy", "suede", "sugary", "sunken", "sunlit", "sunny", "supple",
+    "swampy", "swift", "sylvan", "syrupy", "tall", "tame", "tan", "tangy",
+    "tartan", "tasty", "tawny", "teal", "teeny", "teensy", "tender",
+    "thick", "thin", "thirsty", "thorny", "tidy", "tinny", "tiny", "toasty",
+    "topaz", "tough", "tranquil", "trim", "tropic", "tropical", "trusty",
+    "tubby", "tufty", "tuneful", "turquoise", "umber", "upbeat", "upright",
+    "urban", "valiant", "vast", "velvet", "velvety", "verdant", "vibrant",
+    "vintage", "violet", "vivid", "warm", "wary", "watery", "wavy", "waxy",
+    "weedy", "western", "whimsical", "white", "wide", "wild", "windy",
+    "wintry", "wiry", "wise", "wispy", "witty", "wooden", "woodland",
+    "woodsy", "woolly", "woven", "wrinkly", "yellow", "yummy", "zesty",
+    "zigzag", "zippy",
+    # Extra 100% curated visual/shape/nature/sensory adjectives (NO raw Brysbaert sweep!)
+    "angular", "aquatic", "cerulean", "circular", "conical", "coppery",
+    "downy", "flaxen", "flowery", "fragrant", "glittery", "harmonic",
+    "leathery", "luminous", "majestic", "maritime", "melodic", "oceanic",
+    "pastoral", "pebbly", "powdery", "resilient", "rhythmic", "satiny",
+    "sonorous", "spacious", "squiggly", "tuneful", "twinkly", "volcanic",
+    "windswept", "piney", "reddish", "bluish", "greenish", "brownish",
+    "splashy", "elastic", "pliant", "silvery", "metallic", "ceramic",
+    "organic", "feathery", "rubbery", "papery", "wobbly", "streaky",
+    "twisty", "squishy", "drippy", "choppy", "raspy", "musky", "stringy",
+    "blurry", "shaky", "jerky", "inland", "ashen", "showy", "glam",
+    "handheld", "portable", "foldable", "miniature", "colossal", "towering",
+    "meandering", "idyllic", "whimsical", "buoyant", "supple", "pliable",
+    "porous", "timeless", "radiant", "luminous", "dazzling", "restful",
+    "peaceful", "serene", "tranquil", "placid", "cheerful", "joyful",
+    "wonderful", "fantastic", "beautiful", "brilliant", "pleasant",
+    "terrific", "awesome", "superb", "homemade", "handmade", "artistic",
+    "historic", "regional", "ambient", "durable", "tubular", "medieval",
+    "artisan", "vertical", "climatic", "washable", "readable", "galactic",
+]
+
+# Strictly exclude bad adverbs (discourse fillers, negative/taboo, awkward -ily)
+BAD_ADVERBS_STAGE1 = frozenset({
+    "really", "only", "actually", "probably", "definitely", "especially",
+    "obviously", "apparently", "personally", "basically", "generally",
+    "literally", "seriously", "certainly", "possibly", "normally", "usually",
+    "hardly", "nearly", "barely", "mostly", "lately", "recently", "finally",
+    "totally", "absolutely", "entirely", "purely", "merely", "simply",
+    "mainly", "firstly", "lastly", "sexually", "unseemly", "terribly",
+    "badly", "sadly", "madly", "rudely", "vilely", "nastily", "falsely",
+    "severely", "unfairly", "cheaply", "homely", "comely", "dandily",
+    "sandily", "wordily", "shriekily", "freakily", "cockily", "rowdily",
+    "shiftily", "moodily", "early", "daily", "nightly", "weekly", "monthly",
+    "yearly", "hourly", "lovely", "lonely", "friendly", "kindly", "lively",
+    "orderly", "stately", "timely", "earthly", "worldly", "costly", "deadly",
+    "ugly", "silly", "jolly", "chilly", "hilly", "curly", "burly", "surly",
+    "holy", "oily", "scaly", "woolly", "manly", "ghostly", "beastly",
+    "elderly", "scholarly", "masterly", "likely", "unlikely", "singly",
+    "doubly", "triply", "wholly", "solely", "duly", "truly", "fully",
+    "justly", "rightly", "slightly", "directly", "exactly", "closely",
+    "strictly", "straightly", "strongly", "manfully", "rightfully",
+    "crumpledly", "hushedly", "dimply", "limply", "plumply", "palely",
+    "agilely", "fragilely", "jollily", "sillily", "frillily", "chillily",
+    "speedily", "greedily", "noisily", "choppily", "frostily", "mistily",
+    "dustily", "rustily", "gustily", "snappily", "zippily", "peppily",
+    "perkily", "quirkily", "pluckily", "airily", "breezily", "cheerily",
+    "daintily", "tidily", "cozily", "snugly", "warily", "lazily", "busily",
+    "sleepily", "dreamily", "happily", "merrily", "easily", "steadily",
+    "readily", "heavily", "luckily", "sturdily", "handily", "thriftily",
+    "heartily", "sportily", "jauntily", "craftily", "hastily",
+    # Epistemic / discourse / non-manner fillers excluded for crisp SVO-Adv imagery
+    "surely", "rarely", "oddly", "frankly", "fairly", "shortly", "vastly",
+    "aptly", "amply", "jointly", "equally", "notably", "suitably",
+    "favorably", "strangely", "sensibly", "subtly",
+})
+# Keep the ultra-familiar, clean, natural 2-3 syllable -ily adverbs everyone spells effortlessly!
+KEEP_EASY_ILY_ADVERBS = frozenset({
+    "happily", "merrily", "easily", "steadily", "readily", "heavily",
+    "lazily", "busily", "sleepily", "dreamily", "tidily",
+    "cozily", "snugly", "warily", "sturdily", "handily", "heartily",
+    "daintily", "cheerily", "breezily", "airily", "jauntily", "hastily",
+    "craftily", "noisily", "speedily",
+})
+BAD_ADVERBS_FINAL = BAD_ADVERBS_STAGE1 - KEEP_EASY_ILY_ADVERBS
+
+
+def speech_imagery_bonus(word: str, d: dict | None, cmu: dict[str, list[str]]) -> float:
+    """Reward crisp 1-2 syllable speech clarity, spelling transparency & low Conc.SD consensus."""
+    pts = 0.0
+    syl = syllable_count(word, cmu)
+    if syl <= 1:
+        pts += 10.0
+    elif syl == 2:
+        pts += 7.0
+    elif syl == 3:
+        pts -= 4.0
+    else:
+        pts -= 16.0
+
+    if word not in cmu:
+        pts -= 18.0
+    if is_spelling_tricky(word):
+        pts -= 22.0
+    if len(word) >= 9:
+        pts -= 16.0
+    elif len(word) <= 6:
+        pts += 5.0
+    if d is not None:
+        conc_sd = d.get("conc_sd", 1.0)
+        # Low Conc.SD (0.2..0.6) = crisp shared mental picture across human raters!
+        pts += max(-8.0, min(10.0, (1.0 - conc_sd) * 14.0))
+    return pts
+
+
+def main() -> None:
+    cmu = load_cmudict(CMU)
+    brys = load_brysbaert(BRYSBAERT)
+    animals_raw = set(ANIMALS_FILE.read_text(encoding="utf-8").splitlines())
+
+    # Global cross-slot phonetic & orthographic reservation tables!
+    used_words: set[str] = set()
+    used_prons: dict[str, str] = {}
+
+    # ------------------------------------------------------------------
+    # 1. PREPOSITIONS (prep.txt, 20)
+    # ------------------------------------------------------------------
+    prep_cands = [w for w in SPATIAL_PREPS if is_valid_prep(w)]
+    preps, prep_drop = deduplicate_phonetic(prep_cands, cmu, used_prons)
+    assert len(preps) == PREP_COUNT, f"Expected {PREP_COUNT} preps, got {len(preps)}"
+    used_words.update(preps)
+
+    # ------------------------------------------------------------------
+    # 2. MANNER ADVERBS (adv.txt, 140 — strictly curated vivid manner adverbs!)
+    # ------------------------------------------------------------------
+    adv_pool: set[str] = set()
+    for w in VIVID_MANNER_ADVERBS:
+        if (
+            w not in used_words
+            and w not in BAD_ADVERBS_FINAL
+            and is_valid_adv(w)
+            and w in brys
+            and brys[w]["pk"] >= 0.88
+            and not is_spelling_tricky(w)
+            and syllable_count(w, cmu) <= 3
+        ):
+            adv_pool.add(w)
+
+    adv_scored = []
+    for w in adv_pool:
+        d = brys[w]
+        sc = (
+            freq_points(d["freq"]) * 0.9
+            + known_points(d["pk"]) * 0.9
+            + brevity_points(w, cmu)
+            + speech_imagery_bonus(w, d, cmu)
+            + (8.0 if w in VIVID_MANNER_ADVERBS else 0.0)
+        )
+        adv_scored.append((sc, w))
+    adv_scored.sort(key=lambda x: (-x[0], x[1]))
+    adv_kept, adv_drop = deduplicate_phonetic([w for _, w in adv_scored], cmu, used_prons)
+    assert len(adv_kept) >= ADV_COUNT, f"Only {len(adv_kept)} clean adverbs; need {ADV_COUNT}"
+    # Only keep the top ADV_COUNT and re-sync used_prons so unused adverbs don't block other slots!
+    advs = adv_kept[:ADV_COUNT]
+    used_words.update(advs)
+
+    # Rebuild exact reserved pron map from committed slots (preps + advs)
+    used_prons.clear()
+    deduplicate_phonetic(preps + advs, cmu, used_prons)
+
+    # ------------------------------------------------------------------
+    # 3. VISUAL / SENSORY ATTRIBUTIVE ADJECTIVES (adj.txt, 600 — 100% CURATED SAFE LISTS ONLY!)
+    # ------------------------------------------------------------------
+    adj_pool: set[str] = set()
+    for w in (
+        list(CORE_PRIME_ADJS)
+        + list(SECONDARY_ADJS)
+        + list(EXTRA_VISUAL_ADJS)
+        + list(A_MOOD_ONLY)
+        + list(A_TASTE_ONLY)
+    ):
+        if (
+            w not in used_words
+            and w not in BANNED_POOR_ADJS
+            and w not in BAD_ADJS_STAGE1
+            and is_valid_adj(w)
+            and w in brys
+        ):
+            adj_pool.add(w)
+
+    adj_scored = []
+    for w in adj_pool:
+        d = brys[w]
+        sc = (
+            freq_points(d["freq"]) * 0.85
+            + known_points(d["pk"]) * 0.9
+            + brevity_points(w, cmu)
+            + speech_imagery_bonus(w, d, cmu)
+            + max(0.0, (d["conc"] - 1.8) * 6.0)
+            + (10.0 if w in HIGH_VERSATILITY_ADJS else 0.0)
+            + (8.0 if w in EXTRA_VISUAL_ADJS else 0.0)
+        )
+        if w.endswith(("ative", "itive", "atory", "ical", "istic", "esque", "arian")):
+            sc -= 12.0
+        adj_scored.append((sc, w))
+    adj_scored.sort(key=lambda x: (-x[0], x[1]))
+
+    # Deduplicate against preps+advs using a temp copy of used_prons, then select exact 750 blocks
+    temp_prons = dict(used_prons)
+    adj_kept, adj_drop = deduplicate_phonetic([w for _, w in adj_scored], cmu, temp_prons)
+
+    # Require CMUdict presence for ALL Habited adjectives (0..A_HAB_COUNT) for 100% speech clarity!
+    adj_cmu = [w for w in adj_kept if w in cmu]
+    adj_non_cmu = [w for w in adj_kept if w not in cmu]
+    adj_ordered = adj_cmu + adj_non_cmu
+
+    # Partition into exact Royal Order + Guardrail blocks (preserving merit order inside each!)
+    a_r1_mood = [w for w in adj_ordered if w in A_MOOD_ONLY][:A_R1_MOOD_COUNT]
+    mood_set = set(a_r1_mood)
+    a_r2_taste = [w for w in adj_ordered if w not in mood_set and w in A_TASTE_ONLY][:A_R2_TASTE_COUNT]
+    taste_set = set(a_r2_taste)
+
+    # Royal Order 1 Universal vs Royal Order 2 Universal (Color/Material/Texture/Weather)
+    # CRITICAL: NEVER let unused A_MOOD_ONLY or A_TASTE_ONLY words overflow into Universal Adjs!
+    rem_adj = [w for w in adj_ordered if w not in A_MOOD_ONLY and w not in A_TASTE_ONLY]
+    r1_cands = [w for w in rem_adj if w in A_ROYAL_1_UNIV]
+    r2_cands = [w for w in rem_adj if w not in A_ROYAL_1_UNIV]
+
+    # Top up R1 if slightly shy using top rem_adj not in R2 color/material
+    if len(r1_cands) < A_R1_UNIV_COUNT:
+        need = A_R1_UNIV_COUNT - len(r1_cands)
+        r1_cands.extend(r2_cands[:need])
+        r2_cands = r2_cands[need:]
+
+    a_r1_univ = r1_cands[:A_R1_UNIV_COUNT]
+    r1_overflow = r1_cands[A_R1_UNIV_COUNT:]
+    r2_pool = r2_cands + r1_overflow
+    a_r2_univ = r2_pool[:A_R2_UNIV_COUNT]
+    mood_overflow = [w for w in adj_ordered if w in A_MOOD_ONLY and w not in mood_set]
+    t3_pool = r2_pool[A_R2_UNIV_COUNT:] + mood_overflow
+    a_t3 = t3_pool[: A_TOTAL_COUNT - A_HAB_COUNT]
+
+    assert len(a_r1_univ) == A_R1_UNIV_COUNT, f"R1 Univ: {len(a_r1_univ)} != {A_R1_UNIV_COUNT}"
+    assert len(a_r1_mood) == A_R1_MOOD_COUNT, f"R1 Mood: {len(a_r1_mood)} != {A_R1_MOOD_COUNT}"
+    assert len(a_r2_univ) == A_R2_UNIV_COUNT, f"R2 Univ: {len(a_r2_univ)} != {A_R2_UNIV_COUNT}"
+    assert len(a_r2_taste) == A_R2_TASTE_COUNT, f"R2 Taste: {len(a_r2_taste)} != {A_R2_TASTE_COUNT}"
+    assert len(a_t3) == A_TOTAL_COUNT - A_HAB_COUNT, f"A T3: {len(a_t3)}"
+
+    adjs = a_r1_univ + a_r1_mood + a_r2_univ + a_r2_taste + a_t3
+    used_words.update(adjs)
+    used_prons.clear()
+    deduplicate_phonetic(preps + advs + adjs, cmu, used_prons)
+
+    # ------------------------------------------------------------------
+    # 4. TRANSITIVE PAST VERBS (verb.txt, 560: 160 V_PHYS + 320 V_AGENT + 80 T3)
+    # ------------------------------------------------------------------
+    banned_v = EXTRA_VERB_BLOCKLIST | BANNED_POOR_VERBS | BAD_VERBS_STAGE1
+    v_pool: set[str] = set()
+    for w in list(TRANSITIVE_ED_VERBS) + list(HIGH_VERSATILITY_VERBS) + list(CLEAN_IRREGULAR_PAST_VERBS) + list(V_PHYS_STRICT):
+        if w not in used_words and w not in banned_v and is_valid_verb(w):
+            v_pool.add(w)
+    # Also sweep Brysbaert for clean concrete -ed transitive verbs if needed
+    for w, d in brys.items():
+        if (
+            w not in used_words
+            and w not in banned_v
+            and w.endswith("ed")
+            and d["pos"] == "Verb"
+            and d["pk"] >= 0.90
+            and d["conc"] >= 2.8
+            and is_valid_verb(w)
+            and not is_spelling_tricky(w)
+        ):
+            v_pool.add(w)
+
+    v_scored = []
+    for w in v_pool:
+        is_irreg = w in CLEAN_IRREGULAR_PAST_VERBS
+        eff_freq, pk, is_true_v = verb_brys_lookup(w, brys)
+        if not is_irreg and pk < 0.88:
+            continue
+        d = brys.get(w)
+        sc = (
+            freq_points(eff_freq) * 0.9
+            + known_points(pk if pk > 0 else 0.99) * 0.9
+            + brevity_points(w, cmu)
+            + speech_imagery_bonus(w, d, cmu)
+            + (10.0 if (is_true_v or is_irreg) else -10.0)
+            + (12.0 if (w in HIGH_VERSATILITY_VERBS or is_irreg) else 0.0)
+            + (8.0 if w in V_PHYS_STRICT else 0.0)
+        )
+        if w.startswith("un") and len(w) >= 8:
+            sc -= 5.0
+        v_scored.append((sc, w))
+    v_scored.sort(key=lambda x: (-x[0], x[1]))
+
+    temp_prons = dict(used_prons)
+    v_kept, v_drop = deduplicate_phonetic([w for _, w in v_scored], cmu, temp_prons)
+
+    v_phys = [w for w in v_kept if w in V_PHYS_STRICT][:V_PHYS_COUNT]
+    v_phys_set = set(v_phys)
+    v_rem = [w for w in v_kept if w not in v_phys_set]
+    v_agent = v_rem[:V_AGENT_COUNT]
+    v_t3 = v_rem[V_AGENT_COUNT : V_AGENT_COUNT + (V_TOTAL_COUNT - V_HAB_COUNT)]
+
+    assert len(v_phys) == V_PHYS_COUNT, f"Expected {V_PHYS_COUNT} V_PHYS, got {len(v_phys)}"
+    assert len(v_agent) == V_AGENT_COUNT, f"Expected {V_AGENT_COUNT} V_AGENT, got {len(v_agent)}"
+    assert len(v_t3) == V_TOTAL_COUNT - V_HAB_COUNT, f"Expected {V_TOTAL_COUNT - V_HAB_COUNT} V_T3, got {len(v_t3)}"
+
+    verbs = v_phys + v_agent + v_t3
+    used_words.update(verbs)
+    used_prons.clear()
+    deduplicate_phonetic(preps + advs + adjs + verbs, cmu, used_prons)
+
+    # ------------------------------------------------------------------
+    # 5. INTRANSITIVE PAST VERBS (verb_intr.txt, 200)
+    # ------------------------------------------------------------------
+    vi_pool: set[str] = set()
+    for w in INTRANSITIVE_PAST_VERBS_POOL:
+        if w not in used_words and is_valid_verb_intr(w):
+            vi_pool.add(w)
+    vi_scored = []
+    for w in vi_pool:
+        is_irreg = w in CLEAN_IRREGULAR_INTRANS_VERBS
+        eff_freq, pk, is_true_v = verb_brys_lookup(w, brys)
+        if not is_irreg and pk < 0.85 and w not in brys:
+            continue
+        d = brys.get(w)
+        sc = (
+            freq_points(eff_freq if eff_freq > 0 else 25) * 0.9
+            + known_points(pk if pk > 0 else 0.96) * 0.9
+            + brevity_points(w, cmu)
+            + speech_imagery_bonus(w, d, cmu)
+            + (8.0 if (is_true_v or is_irreg) else 0.0)
+        )
+        vi_scored.append((sc, w))
+    vi_scored.sort(key=lambda x: (-x[0], x[1]))
+
+    temp_prons = dict(used_prons)
+    vi_kept, vi_drop = deduplicate_phonetic([w for _, w in vi_scored], cmu, temp_prons)
+    assert len(vi_kept) >= VI_COUNT, f"Only {len(vi_kept)} clean intransitive verbs; need {VI_COUNT}"
+    verbs_intr = vi_kept[:VI_COUNT]
+    used_words.update(verbs_intr)
+    used_prons.clear()
+    deduplicate_phonetic(preps + advs + adjs + verbs + verbs_intr, cmu, used_prons)
+
+    # ------------------------------------------------------------------
+    # 6. CONCRETE NOUNS (noun.txt, 8,500)
+    # ------------------------------------------------------------------
+    anim_clean_set = (animals_raw | EXTRA_ANIMATE_NOUNS) - NON_ANIMAL_FINAL
+    obj_pri = set(OBJECT_PRIORITY)
+    ocean_tech = set(OCEAN_TECH_PRIORITY)
+    banned_n = EXTRA_NOUN_BLOCKLIST | VAGUE_OR_NONTHING_NOUNS | STAGE1_EXTRA_BAD_NOUNS
+
+    def score_noun(w: str, d: dict, is_anim: bool, is_force: bool) -> float:
+        fp = freq_points(d["freq"]) * 0.85
+        kp = known_points(d["pk"]) * 0.95
+        bp = brevity_points(w, cmu) * 1.1
+        sp = speech_imagery_bonus(w, d, cmu)
+        # Mental-imagery-first concreteness curve: sharply rewards >= 4.0, penalizes < 3.6
+        conc = d["conc"]
+        conc_pts = max(-10.0, (conc - 2.0) / 3.0 * 30.0)
+        if conc < 3.65:
+            conc_pts -= (3.65 - conc) * 28.0
+        pos_pts = 8.0 if d["pos"] == "Noun" else -8.0
+
+        bonus = 0.0
+        if is_anim and len(w) <= 8 and d["pk"] >= 0.90:
+            bonus += 16.0
+        elif is_force and len(w) <= 9 and d["pk"] >= 0.90:
+            bonus += 14.0
+        elif w in obj_pri and len(w) <= 8 and d["pk"] >= 0.90:
+            bonus += 10.0
+
+        if w in ocean_tech:
+            bonus -= 18.0
+        if w.endswith((
+            "tion", "sion", "ment", "ness", "ity", "ance", "ence", "ism",
+            "ship", "hood", "logy", "cracy", "ware", "yard", "house", "room",
+            "work", "land", "scape", "graph", "meter", "scope", "phone", "front",
+        )) and len(w) >= 8:
+            bonus -= 22.0
+        return fp + kp + bp + sp + conc_pts + pos_pts + bonus
+
+    n_scored: list[tuple[float, str]] = []
+    for w, d in brys.items():
+        if w in used_words or w in banned_n or is_role_noun(w) or not is_valid_noun(w):
+            continue
+        is_anim = w in anim_clean_set
+        is_force = w in FORCE_AND_VEHICLE_NOUNS
+        is_curated = (is_anim or is_force or w in obj_pri or w in FOOD_PLANT_NOUNS) and d["pk"] >= 0.85
+        if is_curated:
+            d_eff = {**d, "pos": "Noun"}
+            n_scored.append((score_noun(w, d_eff, is_anim, is_force), w))
+        elif d["pos"] == "Noun" and d["pk"] >= 0.72:
+            n_scored.append((score_noun(w, d, False, False), w))
+        elif d["pos"] == "#N/A" and d["conc"] >= 3.9 and d["pk"] >= 0.90 and w in cmu:
+            n_scored.append((score_noun(w, d, False, False) - 10.0, w))
+
+    n_scored.sort(key=lambda x: (-x[0], x[1]))
+    temp_prons = dict(used_prons)
+    n_kept, n_drop = deduplicate_phonetic([w for _, w in n_scored], cmu, temp_prons)
+    assert len(n_kept) >= N_TOTAL_COUNT, f"Only {len(n_kept)} clean Brysbaert nouns; need {N_TOTAL_COUNT}"
+
+    # Partition top 8,500 into exact blocks (STRICT Conc.M >= 3.65 & pk >= 0.85 for Tier 1A!)
+    top_pool = n_kept[:N_TOTAL_COUNT]
+    n_anim = [w for w in top_pool if w in anim_clean_set and brys[w]["conc"] >= 3.6][:N_ANIM_COUNT]
+    used_n = set(n_anim)
+
+    n_force = [w for w in top_pool if w not in used_n and w in FORCE_AND_VEHICLE_NOUNS and brys[w]["conc"] >= 3.4][:N_FORCE_COUNT]
+    used_n.update(n_force)
+
+    n_food = [w for w in top_pool if w not in used_n and w in FOOD_PLANT_NOUNS and brys[w]["conc"] >= 3.6][:N_FOOD_COUNT]
+    used_n.update(n_food)
+
+    rem_n = [w for w in top_pool if w not in used_n]
+    # Guarantee Tier 1A concrete objects are 100% concrete (Conc.M >= 3.65) AND CMUdict-verified!
+    rem_concrete_cmu = [w for w in rem_n if w in cmu and brys[w]["conc"] >= 3.65 and brys[w]["pk"] >= 0.85]
+    rem_concrete_set = set(rem_concrete_cmu)
+    rem_concrete_rest = [w for w in rem_n if w not in rem_concrete_set and brys[w]["conc"] >= 3.65 and brys[w]["pk"] >= 0.85]
+    rem_concrete = rem_concrete_cmu + rem_concrete_rest
+    rem_other = [w for w in rem_n if w not in set(rem_concrete)]
+
+    need_obj_t1a = N_T1A_COUNT - (len(n_anim) + len(n_force) + len(n_food))
+    need_obj_t1b = N_T1B_COUNT - N_T1A_COUNT
+    assert len(rem_concrete) >= need_obj_t1a, f"Only {len(rem_concrete)} concrete T1A objects; need {need_obj_t1a}"
+
+    n_obj_t1a = rem_concrete[:need_obj_t1a]
+    rem_after_t1a = rem_concrete[need_obj_t1a:] + rem_other
+    n_obj_t1b = rem_after_t1a[:need_obj_t1b]
+    n_deep_t3 = rem_after_t1a[need_obj_t1b:]
+
+    assert len(n_anim) == N_ANIM_COUNT, f"N_ANIM: {len(n_anim)} != {N_ANIM_COUNT}"
+    assert len(n_force) == N_FORCE_COUNT, f"N_FORCE: {len(n_force)} != {N_FORCE_COUNT}"
+    assert len(n_food) == N_FOOD_COUNT, f"N_FOOD: {len(n_food)} != {N_FOOD_COUNT}"
+    assert len(n_obj_t1a) == need_obj_t1a
+    assert len(n_obj_t1b) == need_obj_t1b
+    assert len(n_deep_t3) == N_TOTAL_COUNT - N_T1B_COUNT
+
+    nouns = n_anim + n_force + n_food + n_obj_t1a + n_obj_t1b + n_deep_t3
+    assert len(nouns) == N_TOTAL_COUNT
+
+    # Final global verification: 0 overlaps AND 0 exact US/RP homophones across ALL 6 lists!
+    all_6 = [("prep", preps), ("adv", advs), ("adj", adjs), ("verb", verbs), ("verb_intr", verbs_intr), ("noun", nouns)]
+    seen_all = set()
+    for slot, lst in all_6:
+        for w in lst:
+            assert w not in seen_all, f"Cross-slot overlap: {w} in {slot}"
+            seen_all.add(w)
+    check_prons: dict[str, str] = {}
+    _, global_drops = deduplicate_phonetic([w for _, lst in all_6 for w in lst], cmu, check_prons)
+    assert len(global_drops) == 0, f"Global homophone leak: {global_drops[:10]}"
+
+    # Write all 6 wordlists
+    GEN_DIR.mkdir(parents=True, exist_ok=True)
+    for fname, lst in [
+        ("prep.txt", preps),
+        ("adv.txt", advs),
+        ("adj.txt", adjs),
+        ("verb.txt", verbs),
+        ("verb_intr.txt", verbs_intr),
+        ("noun.txt", nouns),
+    ]:
+        (GEN_DIR / fname).write_text("\n".join(lst) + "\n", encoding="utf-8")
+
+    # Build compact phonetic map (word -> primary stress-stripped ARPAbet) for Stage 5 speech recovery!
+    # Stored as compact line-delimited text (or binary) ~140 KB raw / ~42 KB gzipped!
+    phon_lines = []
+    for _, lst in all_6:
+        for w in lst:
+            prons = cmu.get(w)
+            if prons:
+                phon_lines.append(f"{w}\t{prons[0]}")
+    (GEN_DIR / "phonemes.tsv").write_text("\n".join(phon_lines) + "\n", encoding="utf-8")
+
+    # Summary stats
+    t1a_nouns = nouns[:N_T1A_COUNT]
+    avg_conc_t1a = sum(brys[w]["conc"] for w in t1a_nouns) / len(t1a_nouns)
+    avg_sd_t1a = sum(brys[w]["conc_sd"] for w in t1a_nouns) / len(t1a_nouns)
+    avg_syl_t1a = sum(syllable_count(w, cmu) for w in t1a_nouns) / len(t1a_nouns)
+    tricky_t1a = sum(1 for w in t1a_nouns if is_spelling_tricky(w))
+
+    print("=== STAGE 1 GLOBAL 6-SLOT LEXICON BUILT (0 CROSS-SLOT HOMOPHONES!) ===")
+    print(f"  prep.txt      : {len(preps):5d} | {preps}")
+    print(f"  adv.txt       : {len(advs):5d} | head: {advs[:12]} | tail: {advs[-8:]}")
+    print(f"  adj.txt       : {len(adjs):5d} | R1_U={len(a_r1_univ)}, R1_M={len(a_r1_mood)}, R2_U={len(a_r2_univ)}, R2_T={len(a_r2_taste)}, T3={len(a_t3)}")
+    print(f"                  R1 head: {a_r1_univ[:10]} | Mood: {a_r1_mood[:10]} | R2 head: {a_r2_univ[:10]} | Taste: {a_r2_taste[:10]}")
+    print(f"  verb.txt      : {len(verbs):5d} | V_PHYS={len(v_phys)}, V_AGENT={len(v_agent)}, T3={len(v_t3)}")
+    print(f"                  PHYS head: {v_phys[:12]} | AGENT head: {v_agent[:12]}")
+    print(f"  verb_intr.txt : {len(verbs_intr):5d} | head: {verbs_intr[:14]} | tail: {verbs_intr[-8:]}")
+    print(f"  noun.txt      : {len(nouns):5d} | Anim={len(n_anim)}, Force={len(n_force)}, Food={len(n_food)}, T1A_Obj={len(n_obj_t1a)}, T1B_Obj={len(n_obj_t1b)}, T3={len(n_deep_t3)}")
+    print(f"                  Anim head: {n_anim[:12]} | Force head: {n_force[:12]} | Food head: {n_food[:12]} | Obj head: {n_obj_t1a[:12]}")
+    print(f"  Tier 1A Nouns : avgConc={avg_conc_t1a:.2f}, avgConcSD={avg_sd_t1a:.2f}, avgSyl={avg_syl_t1a:.2f}, trickySpelling={tricky_t1a}/{len(t1a_nouns)} ({tricky_t1a/len(t1a_nouns)*100:.1f}%)")
+    print(f"  phonemes.tsv  : {len(phon_lines):5d} CMUdict entries ({(GEN_DIR / 'phonemes.tsv').stat().st_size / 1024:.1f} KB raw)")
+
+
+if __name__ == "__main__":
+    main()

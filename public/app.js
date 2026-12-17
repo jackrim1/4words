@@ -9,7 +9,8 @@
 import { FourWordsCodec } from '/core/codec.js';
 import { DELTA_LAT_DEG, N_LAT, latLonToRowCol, nLon } from '/core/grid.js';
 import { TierMask } from '/core/mask.js';
-import { normalizeTokens, parsePhrase } from '/core/parser.js';
+import { NeuralFourTemplatePacker } from '/core/packer.js';
+import { normalizeTokens, parsePhrase, stripSpokenArticles } from '/core/parser.js';
 import { searchOfflineLandmarks } from '/offline_places.js';
 import {
   createFailoverMonitor,
@@ -139,22 +140,32 @@ function getFlyToPadding() {
 }
 
 /**
- * Load the ~140 KB brotli static wordlists + 2-tier mask once on page load.
+ * Load the v0.2 offline wordlists, 3-tier spatial mask, 3-bit neural DP tables, and phonemes.
  */
 async function loadClientCodec() {
   const q = `?v=${DATA_VERSION}`;
-  const [adjsTxt, nounsTxt, verbsTxt, maskBuf] = await Promise.all([
-    fetch(`/data/adj.txt${q}`).then((r) => r.text()),
-    fetch(`/data/noun.txt${q}`).then((r) => r.text()),
-    fetch(`/data/verb.txt${q}`).then((r) => r.text()),
-    fetch(`/data/tier_mask.bin${q}`).then((r) => r.arrayBuffer()),
-  ]);
+  const [prepsTxt, advsTxt, adjsTxt, verbsTxt, verbsIntrTxt, nounsTxt, phonemesTxt, maskBuf, tablesBuf] =
+    await Promise.all([
+      fetch(`/data/prep.txt${q}`).then((r) => r.text()),
+      fetch(`/data/adv.txt${q}`).then((r) => r.text()),
+      fetch(`/data/adj.txt${q}`).then((r) => r.text()),
+      fetch(`/data/verb.txt${q}`).then((r) => r.text()),
+      fetch(`/data/verb_intr.txt${q}`).then((r) => r.text()),
+      fetch(`/data/noun.txt${q}`).then((r) => r.text()),
+      fetch(`/data/phonemes.tsv${q}`).then((r) => (r.ok ? r.text() : '')),
+      fetch(`/data/tier_mask.bin${q}`).then((r) => r.arrayBuffer()),
+      fetch(`/data/neural_tables.bin${q}`).then((r) => r.arrayBuffer()),
+    ]);
 
+  const preps = prepsTxt.trim().split('\n');
+  const advs = advsTxt.trim().split('\n');
   const adjs = adjsTxt.trim().split('\n');
-  const nouns = nounsTxt.trim().split('\n');
   const verbs = verbsTxt.trim().split('\n');
+  const verbsIntr = verbsIntrTxt.trim().split('\n');
+  const nouns = nounsTxt.trim().split('\n');
   const mask = new TierMask(maskBuf);
-  return new FourWordsCodec({ adjs, nouns, verbs, mask });
+  const packer = new NeuralFourTemplatePacker(tablesBuf);
+  return new FourWordsCodec({ preps, advs, adjs, verbs, verbsIntr, nouns, mask, packer, phonemes: phonemesTxt });
 }
 
 let gridBufferBounds = null;
@@ -514,7 +525,8 @@ function showSelectedCell(
   if (expandSheet) setSheetCollapsed(false);
 
   tierBadge.className = `tier-pill t${addr.tier}`;
-  tierBadge.textContent = addr.tier === 1 ? 'Habited' : 'Non-inhabited';
+  tierBadge.textContent =
+    addr.tier === 1 ? 'Populated' : addr.tier === 2 ? 'Rural Habited' : 'Wilderness & Ocean';
   phraseText.textContent = addr.phrase;
 
   if (repairNote) {
@@ -703,20 +715,14 @@ function extractExplicitFourWordInput(raw) {
  * Explain clearly WHY a 4-word input didn't match a mapped square (unknown words, N1==N2, or Surplus Pool).
  */
 function buildFourWordDiagnostic(query, { explicit = false } = {}) {
-  const tokens = normalizeTokens(query);
+  const { tokens } = stripSpokenArticles(normalizeTokens(query));
   if (!codec) return null;
   if (tokens.length !== 4) {
     if (!explicit) return null;
-    return `4words addresses have exactly 4 words separated by dots (e.g. <strong>otter.balanced.copper.teapot</strong>). You entered ${tokens.length} word${tokens.length === 1 ? '' : 's'}.`;
+    return `4words addresses have exactly 4 words separated by dots (e.g. <strong>copper.teapot.under.bridge</strong>). You entered ${tokens.length} word${tokens.length === 1 ? '' : 's'}.`;
   }
 
-  const classified = tokens.map((tok) => {
-    if (codec.adjIndex.has(tok)) return { tok, slot: 'adj' };
-    if (codec.verbIndex.has(tok)) return { tok, slot: 'verb' };
-    if (codec.nounIndex.has(tok)) return { tok, slot: 'noun' };
-    return { tok, slot: null };
-  });
-
+  const classified = tokens.map((tok) => codec.classifyToken(tok));
   const unknown = classified.filter((c) => c.slot === null);
   const pillsHtml = classified
     .map((c) =>
@@ -734,34 +740,24 @@ function buildFourWordDiagnostic(query, { explicit = false } = {}) {
     );
   }
 
-  const adjs = classified.filter((c) => c.slot === 'adj');
-  const verbs = classified.filter((c) => c.slot === 'verb');
   const nouns = classified.filter((c) => c.slot === 'noun');
-
-  if (adjs.length === 1 && verbs.length === 1 && nouns.length === 2) {
-    if (nouns[0].tok === nouns[1].tok) {
-      return (
-        `Invalid 4words phrase — the two nouns cannot be the same word ("${escapeHtml(nouns[0].tok)}").` +
-        `<div class="diag-tokens">${pillsHtml}</div>`
-      );
-    }
-    const surplusCheck = codec.decodeTuple(
-      codec.adjIndex.get(adjs[0].tok),
-      codec.nounIndex.get(nouns[0].tok),
-      codec.verbIndex.get(verbs[0].tok),
-      codec.nounIndex.get(nouns[1].tok),
-      { allowSurplus: true }
+  if (nouns.length === 2 && nouns[0].tok === nouns[1].tok) {
+    return (
+      `Invalid 4words phrase — the two nouns cannot be the same word ("${escapeHtml(nouns[0].tok)}").` +
+      `<div class="diag-tokens">${pillsHtml}</div>`
     );
-    if (surplusCheck?.isSurplus) {
-      return (
-        `Valid 4words phrase — currently unassigned (reserved in the 111B Habited Surplus Pool).` +
-        `<div class="diag-tokens">${pillsHtml}</div>`
-      );
-    }
+  }
+
+  const surplusCheck = codec.decode(tokens.join(' '), { allowSurplus: true });
+  if (surplusCheck?.isSurplus) {
+    return (
+      `Valid 4words phrase — currently unassigned (reserved in the Genesis Surplus Pool).` +
+      `<div class="diag-tokens">${pillsHtml}</div>`
+    );
   }
 
   return (
-    `4words phrases use: Noun + Past Verb + Adjective + Noun (e.g. otter.balanced.copper.teapot):` +
+    `4words phrases match one of 4 vivid templates (e.g. fox.found.warm.cabin, otter.neatly.built.raft, warm.amber.candle.glowed, copper.teapot.under.bridge):` +
     `<div class="diag-tokens">${pillsHtml}</div>`
   );
 }
@@ -835,20 +831,26 @@ async function runSearch(query) {
     const modeLabel =
       parsed.status === 'exact'
         ? 'Exact 4words match'
-        : parsed.status === 'repaired_transposition'
-          ? 'Repaired word order'
-          : 'Closest typo matches';
+        : parsed.status === 'repaired_spoken_articles'
+          ? 'Spoken sentence match'
+          : parsed.status === 'repaired_transposition'
+            ? 'Repaired word order'
+            : 'Closest speech/typo matches';
     const items = [parsed.primary, ...parsed.suggestions].map((addr, idx) => ({
       kind: 'phrase',
       title: addr.phrase,
       subtitle:
         idx === 0 && parsed.status === 'exact'
           ? 'Exact 4words address'
-          : addr.repairType?.includes('transposition')
-            ? 'Auto-repaired word order'
-            : addr.repairType === 'noun_swap'
-              ? 'Swapped noun order'
-              : 'Fuzzy typo recovery',
+          : addr.repairType === 'spoken_articles'
+            ? 'Matched spoken sentence (articles ignored)'
+            : addr.repairType?.includes('transposition')
+              ? 'Auto-repaired word order'
+              : addr.repairType === 'noun_swap'
+                ? 'Swapped noun order'
+                : addr.repairType?.startsWith('phonetic_')
+                  ? '1-phoneme speech recovery'
+                  : 'Fuzzy typo recovery',
       lat: addr.bbox.centerLat,
       lon: addr.bbox.centerLon,
       address: addr,

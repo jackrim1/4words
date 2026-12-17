@@ -371,6 +371,92 @@ BANNED_MEDICAL_DEROGATORY_SUBSTANCES = {
     # Irregular plurals (zero-plural rule)
     "men", "women", "children", "people", "feet", "teeth", "mice", "geese",
     "oxen", "dice", "brethren", "cattle", "octopi",
+    # Stage 1 audit scrubs: violence/slurs/human-roles/medical/taboo leaks caught by Bottom-1000 & Control-1000
+    "behead", "townspeople", "gypsy", "floozy", "grandmamma", "ghetto", "racism",
+    "poo", "yodeler", "halfback", "climber", "commando", "teamster", "quitter",
+    "nonsmoker", "sender", "handler", "meddler", "pundit", "baptizer", "klutz",
+    "dunce", "madame", "castaway", "sportscaster", "parole", "coup", "melatonin",
+    "spasm", "wedgie", "eyebath", "eyedrop", "moonshine", "sexually", "hellish",
+    "demonic", "dame", "wielder", "chewer", "starlet", "kin", "pal", "hobgoblin",
+    "highlander", "gatherer", "piercer", "plasterer", "bundler", "bidder",
+    "picker", "giver", "coder", "crafter", "nominee", "speeder", "poser",
+    "exile", "weeder", "cyborg", "staff", "sheik", "shaman", "daddy", "mommy",
+    "mamma", "pappy", "granny", "nanna", "kiddo", "buddy", "chum", "bloke",
+    "fella", "lassie", "laddie", "damsel", "maiden", "wench", "crone", "hag",
+    "brute", "oaf", "goon", "bozo", "schmuck", "jerk", "dweeb", "twerp",
+    "snob", "prude", "prig", "fop", "dandy", "cad", "rogue", "scamp", "imp",
+    "brat", "tot", "tyke", "urchin", "waif", "stray", "drifter", "bum",
+    "laceration", "hemoglobin", "antacid", "bellybutton", "tummy", "booty",
+    "dope", "boozer", "wino", "lush", "stogie", "hookah", "shisha", "sativa",
+    "indica", "kratom", "ecstasy", "lsd", "pcp", "shroom",
+    # Tail-audit bans: medical, violence, human roles, gloomy/taboo terms
+    "detainee", "inductee", "trainee", "evacuee", "enrollee", "appointee",
+    "sunbather", "cowpoke", "baritone", "battalion", "pregnancy", "infirmary",
+    "sweatbox", "windburn", "strep", "crud", "kink", "crime", "runt",
+    "crippled", "ruptured", "scarred", "battled", "confined", "bloodshot",
+    "fiendish", "lustful", "torrid", "desperate", "fearsome", "civilian",
+    "reeked", "curdled", "snored", "sneezed", "coughed", "grunted", "shrieked",
+    "whined", "scowled", "pouted", "frowned", "fumed", "panted", "gasped",
+    "growled", "snarled", "hissed", "banged", "smashed", "crashed", "clashed",
+    # GPT-2 human-role & safety audit additions
+    "streetwalker", "slumlord", "warlord", "anthrax", "hashish", "rioter",
+    "aggressor", "combatant", "infantry", "airsick", "warlike", "stricken",
+    "brutish", "devilish", "coroner", "chaplain", "clergy", "informer",
+    "towhead", "fathead", "sellout", "spittle", "allergy", "implant",
+    "estrogen", "panhandler", "pallbearer", "messiah", "archbishop",
+    "reverend", "patriarch", "matriarch", "aristocrat", "supermodel",
+    "bodybuilder", "chambermaid", "maidservant", "chieftain", "homesteader",
+    "paparazzi", "footballer", "bouncer", "emcee", "maestro", "notary",
+    "cultivator", "marathoner", "vacationer", "demonstrator", "protestor",
+    "petitioner", "telecommuter", "videographer", "geographer", "southerner",
+    "granddad", "grandnephew", "hubby", "grownup", "monsieur", "townsfolk",
+    "salespeople", "supervisor", "invitee", "interviewee", "attendee",
+    "escapee", "honoree", "requester", "importer", "spotter", "staffer",
+    "insider", "pleader", "asker", "analyst", "filer", "alumni", "clan",
+    "audience", "magi", "bluebeard",
+    # Human-compound suffix & social/consumer brand sweep
+    "stepparent", "grandparent", "godparent", "godson", "goddaughter",
+    "schoolchild", "kinfolk", "womenfolk", "gentlefolk", "shipmate",
+    "bedmate", "housemate", "officemate", "milkmaid", "barmaid", "handmaid",
+    "nursemaid", "chairlady", "freemason", "stonemason", "broadcaster",
+    "forecaster", "biographer", "calligrapher", "stenographer", "telegrapher",
+    "cartographer", "pothead", "pinhead", "blackhead", "baldhead", "jarhead",
+    "egghead", "hothead", "meathead", "bonehead", "blockhead", "airhead",
+    "dogface", "hardhead", "sleepyhead", "mate", "maker",
+    "facebook", "twitter", "google", "netflix", "disney", "walmart", "paypal",
+    "iphone", "ipad", "android", "yahoo", "reddit", "tumblr", "flickr",
+    "myspace", "linkedin", "instagram", "snapchat", "tiktok", "spotify",
+    "starbucks", "nike", "adidas", "toyota", "honda", "chevy", "tesla",
+    "sony", "samsung", "nokia", "intel", "cisco", "oracle", "boeing",
+    "kodak", "nikon", "seiko", "casio", "gucci", "prada", "chanel",
+    "hermes", "cartier", "tiffany", "barbie", "bandaid", "tupperware",
+    "jacuzzi", "zamboni", "styrofoam", "plexiglass", "spandex", "lycra",
+    "kevlar", "formica", "tylenol", "advil", "aspirin", "motrin", "benadryl",
+    "nyquil", "sudafed", "claritin", "lipitor", "zoloft", "adderall",
+    "ritalin", "ambien", "botox", "gatorade", "redbull", "oreo", "cheeto",
+    "dorito", "pringles", "twinkie", "snickers", "kitkat", "skittles",
+    "starburst", "cheerios", "koolaid", "jello", "tabasco", "heinz",
+    "velveeta", "nutella", "nescafe", "lipton", "budweiser", "heineken",
+    "guinness", "smirnoff", "bacardi", "absolut",
+    # Surgical / medical procedures & conditions (zero medical procedures in any tier!)
+    "colostomy", "colonoscopy", "mastectomy", "hysterectomy", "appendectomy",
+    "endoscopy", "mammography", "angioplasty", "lymphoma", "glaucoma",
+    "hematoma", "stoma", "hypoglycemia", "neuropathy", "frostbite",
+    "photoshop", "creditor", "scrounger", "jaywalker", "scribbler",
+    "bookseller", "packager", "sealer", "secretariat",
+    # Tail-adjective safety scrub (sexual, medical, morbid, derogatory, violent)
+    "stillborn", "smutty", "perverse", "terrorist", "coital", "deviant",
+    "indecent", "sensual", "amoral", "bipolar", "comatose", "prostrate",
+    "anemic", "colic", "infirm", "ghoulish", "loathsome", "gruesome",
+    "preteen", "carpal", "retinal", "vascular", "allergic", "fungal",
+    "ingrown", "skintight", "explosive", "frightful", "snobbish",
+    "squeamish", "childlike", "feminine", "wrongful", "distraught",
+    "freakish", "snarky", "panicky", "woeful", "arachnid", "loath",
+    "fraught", "newsagent", "stagehand", "logroller", "guardroom",
+    "balsawood", "saddleback", "website", "semicolon", "billfold",
+    "redial", "forehand", "backhand", "bagful", "preschool", "prewar",
+    "postwar", "prepaid", "broadband", "defunct", "blatant", "flagrant",
+    "irksome", "misspent", "contrite", "diehard", "boney", "grayish",
 }
 
 SAFETY_BANNED = (
@@ -493,6 +579,8 @@ def is_safe(word: str) -> bool:
         return False
     if SAFETY_SUBSTR_RE.search(word):
         return False
+    if word.endswith(("ostomy", "ectomy", "oscopy", "plasty", "emia", "uria", "rrhea")):
+        return False
     return True
 
 
@@ -524,14 +612,68 @@ def is_valid_verb(word: str) -> bool:
         return True
     if not word.endswith("ed") or len(word) < 4:
         return False
+    # Exclude non-past nouns/present-tense stems ending in -ed (ragweed, embed, shed, sled, etc.)
+    if word in {"embed", "shed", "sled", "shred", "bred", "pled", "fled", "need", "feed", "seed", "reed", "deed", "creed", "bleed", "speed", "greed", "tweed", "steed"} or word.endswith(("weed", "seed", "feed", "reed", "shed", "sled")) and word not in {"polished", "washed", "brushed", "crushed", "flushed", "pushed", "rushed", "hushed", "mushed", "gushed", "blushed", "plashed", "splashed", "flashed", "dashed", "cashed", "hashed", "lashed", "mashed", "stashed", "wished", "fished", "dished", "finished", "vanished", "banished", "punished", "cherished", "nourished", "flourished", "garnished", "varnished", "tarnished", "burnished", "furnished", "established", "accomplished", "refreshed", "squashed", "unleashed"}:
+        return False
     return True
 
 
+CLEAN_IRREGULAR_INTRANS_VERBS = frozenset({
+    "shone", "swam", "rose", "fell", "stood", "sat", "slept", "woke", "awoke",
+    "crept", "slid", "spun", "leapt", "sprang", "shrank", "clung", "burst",
+    "sank", "flew", "blew", "grew", "rode", "ran", "came", "went",
+})
+
+SPELLING_TRICKY_RE = re.compile(
+    r"(gn|kn|wr|ps|mn|ough|eigh|eau|que$|ette$|aire$|eur$|oir$|ois$|sche|tsch|rrh|ae|oe|ii|uu|ph)"
+)
+SPELLING_EASY_ALLOW = frozenset({
+    "phone", "photo", "dolphin", "elephant", "gopher", "trophy", "sphere", "graph",
+    "knot", "knight", "knit", "knob", "wrench", "wreath", "wrist", "write", "wrote",
+    "dough", "bough", "plough", "trough", "sleigh", "eight", "weight", "bright",
+    "night", "light", "flight", "sight",
+})
+
+
+def is_spelling_tricky(word: str) -> bool:
+    if word in SPELLING_EASY_ALLOW:
+        return False
+    return bool(SPELLING_TRICKY_RE.search(word))
+
+
+def is_valid_verb_intr(word: str) -> bool:
+    if not is_valid_orthography(word) or is_uk_us_divergent(word) or not is_safe(word):
+        return False
+    if word in CLEAN_IRREGULAR_INTRANS_VERBS:
+        return True
+    if not word.endswith("ed") or len(word) < 4:
+        return False
+    return True
+
+
+def is_valid_adv(word: str) -> bool:
+    if not is_valid_orthography(word) or is_uk_us_divergent(word) or not is_safe(word):
+        return False
+    return word.endswith("ly") and 5 <= len(word) <= 10
+
+
+def is_valid_prep(word: str) -> bool:
+    if not is_valid_orthography(word) or is_uk_us_divergent(word) or not is_safe(word):
+        return False
+    return 4 <= len(word) <= 10
+
+
 def deduplicate_phonetic(
-    words: list[str], cmu_map: dict[str, list[str]]
+    words: list[str],
+    cmu_map: dict[str, list[str]],
+    reserved_keys: dict[str, str] | None = None,
 ) -> tuple[list[str], list[tuple[str, str]]]:
-    """Keep first/highest-priority word for each US ARPAbet & UK RP phonetic key."""
-    seen_keys: dict[str, str] = {}
+    """Keep first/highest-priority word for each US ARPAbet & UK RP phonetic key.
+
+    When `reserved_keys` is supplied, mutates it in-place so homophones are
+    eliminated BOTH within each slot AND globally across all 6 slots!
+    """
+    seen_keys: dict[str, str] = reserved_keys if reserved_keys is not None else {}
     kept: list[str] = []
     dropped: list[tuple[str, str]] = []
 

@@ -1,13 +1,13 @@
 # 4words
 
-> Open-source, 100% client-side offline 4-word memorable geo-addressing protocol over a 4m x 4m global WGS84 grid (Testnet v0.1-alpha, live at https://4words.app).
+> Open-source, 100% client-side offline 4-word memorable geo-addressing protocol over a 4m x 4m global WGS84 grid (Testnet v0.2-alpha, live at https://4words.app).
 
 ## Core Documentation
-- [README](README.md): Overview, quick start, and architecture summary.
-- [Agent Contract](AGENTS.md): Repo layout, exact build/test commands, and hard invariants.
-- [Technical Specification](docs/SPEC.md): Exact WGS84 zoned grid math, 2-tier Habited (<=75km) / Non-inhabited mask binary format, SipHash Feistel, 0-KB 8,112-box Top-Score Simplex + Typed Grammar packer, Genesis Overrides, and Stage 5 parser.
-- [Architecture Decisions](docs/DECISIONS.md): Rationale (ADR-001 through ADR-012) for 4-word past-tense mini-sentences, 4,096-row zoned grids, Habited <=75km split, Light Option A semantic blocks, and 0-KB Top-Score Simplex.
-- [Experiments Log](docs/EXPERIMENTS.md): Controlled A/B benchmarks against the 2,000-grid Control Group (scoring rounds, radius sweeps, Typed Grammar vs. GPT-2 pair bitmask, Top-1,000 ranker, and 0-KB Top-Score Simplex).
-- [Wordlist Policy](docs/WORDLIST_POLICY.md): Grammar, semantic blocks, phonetic, UK/US spelling parity, and safety rules plus red-team pruning workflow.
+- [README](README.md): Overview, quick start, and v0.2 4-template + 3-tier architecture summary.
+- [Agent Contract](AGENTS.md): Repo layout, exact build/eval/test commands, and hard invariants.
+- [Technical Specification](docs/SPEC.md): Exact WGS84 zoned grid math, 3-tier Populated/Rural/Wilderness mask binary format (`FWMK` v3), dynamic SipHash Feistel, 4-template POS-disjoint 3-bit Neural + Imagery DP packer (`FWPK` v1), Genesis Overrides (`FWOV` v1), and Stage 5 speech-resilient parser.
+- [Architecture Decisions](docs/DECISIONS.md): Rationale (ADR-001 through ADR-016) including Stage 1 global homophone/imagery scrub, Option B 4-template 3-bit neural DP, C1 3-tier populated mask, and Stage 5 speech recovery + mental imagery testing.
+- [Experiments Log](docs/EXPERIMENTS.md): Controlled A/B benchmarks including `v0.1 → v0.2` Top-1,000 / Control-1,000 / Bottom-1,000 Mental Imagery, Speech Clarity, and GPT-2 fluency + visual-caption depictability results.
+- [Wordlist Policy](docs/WORDLIST_POLICY.md): 6-slot grammar, semantic blocks, global US+UK-RP homophone exclusion, UK/US spelling parity, and safety/medical-suffix rules plus red-team pruning workflow.
 - [Deployment Guide](docs/DEPLOYMENT.md): Cloudflare Pages deployment, automatic SHA-256 cache busting, and keyless failsafe stack.
 - [Contributing](CONTRIBUTING.md): Local setup, wordlist contributions, AI-assisted PR guidelines, and v1.0 roadmap.

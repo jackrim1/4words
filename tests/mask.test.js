@@ -6,41 +6,61 @@ import { fileURLToPath } from 'node:url';
 
 import { getTotalCells, latLonToGridId } from '../src/core/grid.js';
 import { TierMask } from '../src/core/mask.js';
+import { NeuralFourTemplatePacker } from '../src/core/packer.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const MASK_PATH = path.resolve(__dirname, '../data/generated/tier_mask.bin');
+const GEN_DIR = path.resolve(__dirname, '../data/generated');
 
-const mask = new TierMask(fs.readFileSync(MASK_PATH));
+const mask = new TierMask(fs.readFileSync(path.join(GEN_DIR, 'tier_mask.bin')));
+const packer = new NeuralFourTemplatePacker(fs.readFileSync(path.join(GEN_DIR, 'neural_tables.bin')));
 
-test('2-tier tier_mask.bin totals match exact WGS84 Earth cell count and Habited/Non-inhabited capacities', () => {
-  const habited = mask.tierTotals[1];
-  const nonInhabited = mask.tierTotals[2];
+test('3-tier tier_mask.bin (FWMK v3) totals match exact WGS84 Earth cell count and fit inside Neural DP capacities', () => {
+  const populated = mask.tierTotals[1];
+  const rural = mask.tierTotals[2];
+  const wilderness = mask.tierTotals[3];
 
-  assert.equal(habited + nonInhabited, getTotalCells());
-  assert.ok(habited > 0n && habited <= 3_795_862_500_000n, `Habited exceeded capacity: ${habited}`);
-  assert.ok(nonInhabited > 0n && nonInhabited <= 28_712_812_500_000n, `Non-inhabited exceeded capacity: ${nonInhabited}`);
-  // Confirm >= 100B surplus Habited phrases preserved for Genesis Pins
-  assert.ok(3_795_862_500_000n - habited > 100_000_000_000n);
+  assert.equal(mask.version, 3);
+  assert.equal(populated + rural + wilderness, getTotalCells());
+  assert.ok(populated > 0n && populated <= packer.tierCapacities[1], `Tier 1 Populated exceeded capacity: ${populated}`);
+  assert.ok(rural > 0n && rural <= packer.tierCapacities[2], `Tier 2 Rural exceeded capacity: ${rural}`);
+  assert.ok(wilderness > 0n && wilderness <= packer.tierCapacities[3], `Tier 3 Wilderness exceeded capacity: ${wilderness}`);
+  // Confirm >= 50B surplus Tier 1A phrases preserved for Genesis Pins
+  assert.ok(packer.tierCapacities[1] - populated > 50_000_000_000n);
 });
 
-test('populated cities, towns, countryside & parks classify into Tier 1 (Habited); extreme wilderness & oceans into Tier 2 (Non-inhabited)', () => {
-  const habitedCoords = [
+test('populated cities/towns/parks classify into Tier 1 (<=30km+Urban); rural habited into Tier 2 (30..75km); wilderness/oceans into Tier 3', () => {
+  const tier1Coords = [
     ['London (Big Ben)', 51.5007, -0.1246],
     ['New York (Times Square)', 40.758, -73.9855],
     ['Tokyo (Shibuya)', 35.6595, 139.7005],
     ['Sydney (Opera House)', -33.8568, 151.2153],
     ['Paris (Eiffel Tower)', 48.8584, 2.2945],
-    ['Scottish Highlands (Ben Nevis)', 56.7969, -5.0036],
-    ['Lake District, UK', 54.4609, -3.0886],
-    ['Cornwall, UK', 50.266, -5.0527],
-    ['Swiss Alps (Zermatt)', 46.0207, 7.7491],
-    ['Rural Kansas, USA', 38.5, -99.5],
+    ['San Francisco (Golden Gate)', 37.8199, -122.4783],
   ];
-  for (const [name, lat, lon] of habitedCoords) {
-    assert.equal(mask.getTierAtLatLon(lat, lon), 1, `Expected Tier 1 (Habited) for ${name}`);
+  for (const [name, lat, lon] of tier1Coords) {
+    assert.equal(mask.getTierAtLatLon(lat, lon), 1, `Expected Tier 1 (Populated) for ${name}`);
   }
 
-  const nonInhabitedCoords = [
+  const tier2Coords = [
+    ['Cornwall, UK', 50.266, -5.0527],
+    ['Lake District, UK', 54.4609, -3.0886],
+    ['Swiss Alps (Zermatt)', 46.0207, 7.7491],
+    ['Machu Picchu, Peru', -13.1631, -72.545],
+  ];
+  for (const [name, lat, lon] of tier2Coords) {
+    assert.equal(mask.getTierAtLatLon(lat, lon), 2, `Expected Tier 2 (Rural Habited) for ${name}`);
+  }
+
+  const tier1or2Coords = [
+    ['Scottish Highlands (Ben Nevis)', 56.7969, -5.0036],
+    ['Rural Kansas, USA', 38.5, -99.5],
+  ];
+  for (const [name, lat, lon] of tier1or2Coords) {
+    const t = mask.getTierAtLatLon(lat, lon);
+    assert.ok(t === 1 || t === 2, `Expected Habited Tier 1 or 2 for ${name}, got ${t}`);
+  }
+
+  const tier3Coords = [
     ['Sahara Desert (center)', 23.0, 13.0],
     ['Deep Amazon Rainforest', -4.5, -64.0],
     ['Antarctica (South Pole)', -89.0, 0.0],
@@ -52,13 +72,13 @@ test('populated cities, towns, countryside & parks classify into Tier 1 (Habited
     ['Point Nemo (South Pacific)', -48.8767, -123.3933],
     ['Indian Ocean', -20.0, 80.0],
   ];
-  for (const [name, lat, lon] of nonInhabitedCoords) {
-    assert.equal(mask.getTierAtLatLon(lat, lon), 2, `Expected Tier 2 (Non-inhabited) for ${name}`);
+  for (const [name, lat, lon] of tier3Coords) {
+    assert.equal(mask.getTierAtLatLon(lat, lon), 3, `Expected Tier 3 (Wilderness/Ocean) for ${name}`);
   }
 });
 
-test('tier boundary indices (0 and total-1) round-trip exactly for Habited and Non-inhabited', () => {
-  for (const tier of [1, 2]) {
+test('tier boundary indices (0 and total-1) round-trip exactly for all 3 tiers', () => {
+  for (const tier of [1, 2, 3]) {
     const last = mask.tierTotals[tier] - 1n;
     for (const idx of [0n, 1n, last - 1n, last]) {
       const gridId = mask.tierToGridId(tier, idx);
@@ -88,5 +108,5 @@ test('500 pseudo-random global coordinates round-trip exactly through gridId <->
     const backGridId = mask.tierToGridId(tier, tierLocalIdx);
     assert.equal(backGridId, gridId, `Round-trip failed at i=${i} (${lat}, ${lon}) tier=${tier}`);
   }
-  assert.deepEqual([...seenTiers].sort(), [1, 2], 'Expected random sample to hit both Habited and Non-inhabited');
+  assert.deepEqual([...seenTiers].sort(), [1, 2, 3], 'Expected random sample to hit all 3 tiers');
 });

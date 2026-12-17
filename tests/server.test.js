@@ -46,9 +46,12 @@ test('server API endpoints (/health, /encode, /decode, /grid, /random, /search) 
     // 1. Health
     const health = await (await fetch(`${base}/api/health`)).json();
     assert.equal(health.ok, true);
-    assert.equal(health.wordlists.adjs, 750);
-    assert.equal(health.wordlists.nouns, 8500);
+    assert.equal(health.wordlists.preps, 26);
+    assert.equal(health.wordlists.advs, 84);
+    assert.equal(health.wordlists.adjs, 600);
     assert.equal(health.wordlists.verbs, 600);
+    assert.equal(health.wordlists.verbsIntr, 180);
+    assert.equal(health.wordlists.nouns, 8800);
 
     // 2. Encode Big Ben
     const enc = await (await fetch(`${base}/api/encode?lat=51.5007292&lon=-0.1246254`)).json();
@@ -99,8 +102,8 @@ test('server API endpoints (/health, /encode, /decode, /grid, /random, /search) 
       'Expected exact east vertical grid line matching selected cell'
     );
 
-    // 7. Random square per tier (1=Land, 2=Ocean)
-    for (const t of [1, 2]) {
+    // 7. Random square per tier (1=Populated, 2=Rural Habited, 3=Wilderness/Ocean)
+    for (const t of [1, 2, 3]) {
       const rand = await (await fetch(`${base}/api/random?tier=${t}`)).json();
       assert.equal(rand.tier, t);
       assert.equal(rand.words.length, 4);

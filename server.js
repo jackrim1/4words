@@ -16,6 +16,7 @@ import {
   nLon,
 } from './src/core/grid.js';
 import { TierMask } from './src/core/mask.js';
+import { NeuralFourTemplatePacker } from './src/core/packer.js';
 import { parsePhrase } from './src/core/parser.js';
 import { failsafeGeocode } from './src/search_failsafe.js';
 
@@ -31,6 +32,7 @@ const MIME_TYPES = {
   '.js': 'text/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
   '.txt': 'text/plain; charset=utf-8',
+  '.tsv': 'text/tab-separated-values; charset=utf-8',
   '.bin': 'application/octet-stream',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
@@ -38,11 +40,18 @@ const MIME_TYPES = {
 };
 
 export function loadCodec() {
-  const adjs = fs.readFileSync(path.join(GEN_DIR, 'adj.txt'), 'utf8').trim().split('\n');
-  const nouns = fs.readFileSync(path.join(GEN_DIR, 'noun.txt'), 'utf8').trim().split('\n');
-  const verbs = fs.readFileSync(path.join(GEN_DIR, 'verb.txt'), 'utf8').trim().split('\n');
+  const readList = (name) => fs.readFileSync(path.join(GEN_DIR, name), 'utf8').trim().split('\n');
+  const preps = readList('prep.txt');
+  const advs = readList('adv.txt');
+  const adjs = readList('adj.txt');
+  const verbs = readList('verb.txt');
+  const verbsIntr = readList('verb_intr.txt');
+  const nouns = readList('noun.txt');
   const mask = new TierMask(fs.readFileSync(path.join(GEN_DIR, 'tier_mask.bin')));
-  return new FourWordsCodec({ adjs, nouns, verbs, mask });
+  const packer = new NeuralFourTemplatePacker(fs.readFileSync(path.join(GEN_DIR, 'neural_tables.bin')));
+  const phonemesPath = path.join(GEN_DIR, 'phonemes.tsv');
+  const phonemes = fs.existsSync(phonemesPath) ? fs.readFileSync(phonemesPath, 'utf8') : null;
+  return new FourWordsCodec({ preps, advs, adjs, verbs, verbsIntr, nouns, mask, packer, phonemes });
 }
 
 function serializeAddress(addr) {
@@ -50,6 +59,8 @@ function serializeAddress(addr) {
   return {
     phrase: addr.phrase,
     words: addr.words,
+    template: addr.template ?? null,
+    templateName: addr.templateName ?? null,
     indices: addr.indices,
     tier: addr.tier,
     tierName: addr.tierName,
@@ -86,9 +97,18 @@ function articleFor(word) {
   return /^[aeiou]/i.test(word) ? 'an' : 'a';
 }
 
-export function buildScenePrompt(words) {
-  const [n1, verb, adj, n2] = words;
-  const scene = `${articleFor(n1)} ${n1} ${verb} ${articleFor(adj)} ${adj} ${n2}`;
+export function buildScenePrompt(words, template = 1) {
+  const [w0, w1, w2, w3] = words;
+  let scene;
+  if (template === 2) {
+    scene = `${articleFor(w0)} ${w0} ${w1} ${w2} ${articleFor(w3)} ${w3}`;
+  } else if (template === 3) {
+    scene = `${articleFor(w0)} ${w0} ${w1} ${w2} that ${w3}`;
+  } else if (template === 4) {
+    scene = `${articleFor(w0)} ${w0} ${w1} ${w2} ${articleFor(w3)} ${w3}`;
+  } else {
+    scene = `${articleFor(w0)} ${w0} ${w1} ${articleFor(w2)} ${w2} ${w3}`;
+  }
   return (
     `minimalist flat editorial spot icon illustration of ${scene}, ` +
     `muted earthy pastel colors, soft warm cream background, clean simple shapes, ` +
@@ -274,15 +294,19 @@ export function createAppServer(
       if (pathname === '/api/health') {
         return sendJson(res, 200, {
           ok: true,
-          version: '0.1.0-alpha',
+          version: '0.2.0-alpha',
           wordlists: {
+            preps: codec.preps.length,
+            advs: codec.advs.length,
             adjs: codec.adjs.length,
-            nouns: codec.nouns.length,
             verbs: codec.verbs.length,
+            verbsIntr: codec.verbsIntr.length,
+            nouns: codec.nouns.length,
           },
           tierTotals: {
             1: codec.mask.tierTotals[1].toString(),
             2: codec.mask.tierTotals[2].toString(),
+            3: codec.mask.tierTotals[3].toString(),
           },
         });
       }
@@ -316,8 +340,8 @@ export function createAppServer(
 
       if (pathname === '/api/random') {
         const tier = Number(reqUrl.searchParams.get('tier') || '1');
-        if (tier !== 1 && tier !== 2) {
-          return sendJson(res, 400, { error: 'tier must be 1 (Land) or 2 (Ocean)' });
+        if (tier !== 1 && tier !== 2 && tier !== 3) {
+          return sendJson(res, 400, { error: 'tier must be 1 (Populated), 2 (Rural Habited), or 3 (Wilderness/Ocean)' });
         }
         return sendJson(res, 200, serializeAddress(codec.randomInTier(tier)));
       }
@@ -438,11 +462,15 @@ export function createAppServer(
             subtitle:
               idx === 0 && parsed.status === 'exact'
                 ? 'Exact 4-word match'
-                : addr.repairType === 'transposition' || addr.repairType === 'transposition_noun_swap'
-                  ? 'Auto-repaired word order'
-                  : addr.repairType === 'noun_swap'
-                    ? 'Swapped subject/object noun candidate'
-                    : 'Fuzzy typo match',
+                : addr.repairType === 'spoken_articles'
+                  ? 'Matched spoken sentence (articles ignored)'
+                  : addr.repairType === 'transposition' || addr.repairType === 'transposition_noun_swap'
+                    ? 'Auto-repaired word order'
+                    : addr.repairType === 'noun_swap'
+                      ? 'Swapped subject/object noun candidate'
+                      : addr.repairType?.startsWith('phonetic_')
+                        ? '1-phoneme speech recovery match'
+                        : 'Fuzzy typo match',
             lat: addr.bbox.centerLat,
             lon: addr.bbox.centerLon,
             address: serializeAddress(addr),

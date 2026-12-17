@@ -46,7 +46,17 @@ copyDir(path.join(ROOT, 'src/core'), path.join(DIST_CODES, 'core'));
 
 const dataDst = path.join(DIST_CODES, 'data');
 fs.mkdirSync(dataDst, { recursive: true });
-const dataFiles = ['adj.txt', 'noun.txt', 'verb.txt', 'tier_mask.bin'];
+const dataFiles = [
+  'prep.txt',
+  'adv.txt',
+  'adj.txt',
+  'verb.txt',
+  'verb_intr.txt',
+  'noun.txt',
+  'phonemes.tsv',
+  'tier_mask.bin',
+  'neural_tables.bin',
+];
 for (const fname of dataFiles) {
   fs.copyFileSync(path.join(ROOT, 'data/generated', fname), path.join(dataDst, fname));
 }
@@ -113,8 +123,8 @@ fs.writeFileSync(path.join(DIST_FOUNDATION, '_headers'), foundationHeaders, 'utf
 
 // Report bundle size
 let totalBytes = 0;
-for (const fname of ['adj.txt', 'noun.txt', 'verb.txt', 'tier_mask.bin']) {
+for (const fname of dataFiles) {
   totalBytes += fs.statSync(path.join(dataDst, fname)).size;
 }
-console.log(`Built dist/codes/      (offline data payload: ${(totalBytes / 1024).toFixed(1)} KB raw)`);
+console.log(`Built dist/codes/      (offline data payload: ${(totalBytes / 1024 / 1024).toFixed(2)} MB raw)`);
 console.log(`Built dist/foundation/ (static foundation site)`);

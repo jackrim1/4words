@@ -273,6 +273,11 @@ input[type="search"]::-webkit-search-results-decoration {
 }
 
 .tier-pill.t2 {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.tier-pill.t3 {
   background: var(--ocean-bg);
   color: var(--ocean-fg);
 }

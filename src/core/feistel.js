@@ -1,24 +1,34 @@
 /**
  * Stage 3: Format-Preserving Permutation (Unbalanced Cycle-Walking Feistel Network)
- * Uses 8 Feistel rounds with SipHash-2-4 keyed by GENESIS_SEED (Section 4 Stage 3).
+ * Uses 8 Feistel rounds with SipHash-2-4 keyed by GENESIS_SEED.
+ * Supports dynamic 3-Tier capacities read directly from NeuralFourTemplatePacker (`FWPK` v1).
  * Pure ES module (zero deps) — deterministic across Node.js and all browsers.
  */
 
-export const TIER_CAPACITY = {
-  1: 3_863_539_638_880n,  // Tier 1: Habited <= 75 km (0-KB Top-Score Simplex + Typed Grammar)
-  2: 28_645_135_361_120n, // Tier 2: Non-inhabited (exact disjoint complement)
-};
-
-// Unbalanced Feistel bit splits: L + R = ceil(log2(M_t)), even # of rounds (8)
-const TIER_BITS = {
-  1: { lBits: 21n, rBits: 21n }, // b = 42, 2^42 = 4.398T >= 3.864T
-  2: { lBits: 23n, rBits: 22n }, // b = 45, 2^45 = 35.184T >= 28.645T
-};
-
 export const FEISTEL_ROUNDS = 8;
-export const DEFAULT_GENESIS_SEED = 'fourwords-v0.1-alpha-testnet-2026';
+export const DEFAULT_GENESIS_SEED = 'fourwords-v0.2-neural-4tmpl-2026';
 
 const MASK64 = 0xffffffffffffffffn;
+
+function bitLength(n) {
+  let b = 0n;
+  let x = BigInt(n);
+  while (x > 0n) {
+    x >>= 1n;
+    b += 1n;
+  }
+  return b;
+}
+
+function computeTierBits(cap) {
+  const c = BigInt(cap);
+  if (c <= 1n) return { lBits: 1n, rBits: 1n };
+  // Minimal b such that 2^b >= cap (i.e. bitLength(cap - 1))
+  const totalBits = bitLength(c - 1n);
+  const rBits = totalBits >> 1n;
+  const lBits = totalBits - rBits;
+  return { lBits, rBits };
+}
 
 function rotl64(x, b) {
   return ((x << b) | (x >> (64n - b))) & MASK64;
@@ -50,7 +60,6 @@ function sipHash24Word(k0, k1, msg) {
     v2 = rotl64(v2, 32n);
   };
 
-  // Absorb 8-byte message block + length-encoded final block (len=8 -> 0x08 << 56)
   const m0 = msg & MASK64;
   v3 ^= m0;
   sipRound();
@@ -63,7 +72,6 @@ function sipHash24Word(k0, k1, msg) {
   sipRound();
   v0 ^= b;
 
-  // Finalization (4 rounds)
   v2 ^= 0xffn;
   sipRound();
   sipRound();
@@ -73,9 +81,6 @@ function sipHash24Word(k0, k1, msg) {
   return (v0 ^ v1 ^ v2 ^ v3) & MASK64;
 }
 
-/**
- * Derive a deterministic 128-bit SipHash key (k0, k1) from an arbitrary ASCII/UTF-8 seed string.
- */
 export function deriveSeedKeys(seedStr = DEFAULT_GENESIS_SEED) {
   const bytes = new TextEncoder().encode(seedStr);
   let k0 = 0x243f6a8885a308d3n;
@@ -89,13 +94,12 @@ export function deriveSeedKeys(seedStr = DEFAULT_GENESIS_SEED) {
 }
 
 function roundPrf(k0, k1, tier, roundIdx, rVal) {
-  // Pack tier (4 bits) || round (4 bits) || rVal (up to 56 bits) into a 64-bit word
   const msg = (BigInt(tier) << 60n) | (BigInt(roundIdx) << 56n) | (rVal & 0x00ffffffffffffffn);
   return sipHash24Word(k0, k1, msg);
 }
 
-function feistelBlockEncrypt(k0, k1, tier, x) {
-  const { lBits, rBits } = TIER_BITS[tier];
+function feistelBlockEncrypt(k0, k1, tier, bits, x) {
+  const { lBits, rBits } = bits;
   const rMaskInit = (1n << rBits) - 1n;
   let L = x >> rBits;
   let R = x & rMaskInit;
@@ -109,7 +113,6 @@ function feistelBlockEncrypt(k0, k1, tier, x) {
     const nextR = L ^ f;
     L = nextL;
     R = nextR;
-    // Half widths swap each round; after 8 (even) rounds they return to (lBits, rBits)
     const tmp = wL;
     wL = wR;
     wR = tmp;
@@ -118,17 +121,15 @@ function feistelBlockEncrypt(k0, k1, tier, x) {
   return (L << rBits) | R;
 }
 
-function feistelBlockDecrypt(k0, k1, tier, y) {
-  const { lBits, rBits } = TIER_BITS[tier];
+function feistelBlockDecrypt(k0, k1, tier, bits, y) {
+  const { lBits, rBits } = bits;
   const rMaskInit = (1n << rBits) - 1n;
   let L = y >> rBits;
   let R = y & rMaskInit;
-  // After 8 (even) rounds, L has lBits and R has rBits
   let wL = lBits;
   let wR = rBits;
 
   for (let i = FEISTEL_ROUNDS - 1; i >= 0; i--) {
-    // Undo the width swap from round i: before round i, left had wR and right had wL
     const prevWL = wR;
     const prevWR = wL;
     const maskPrevL = (1n << prevWL) - 1n;
@@ -145,41 +146,57 @@ function feistelBlockDecrypt(k0, k1, tier, y) {
 }
 
 export class FeistelPermuter {
-  constructor(seedStr = DEFAULT_GENESIS_SEED) {
+  /**
+   * @param {string} [seedStr]
+   * @param {Record<number, bigint>} [tierCapacities] Exact BigInt capacities { 1, 2, 3 } from packer
+   */
+  constructor(seedStr = DEFAULT_GENESIS_SEED, tierCapacities = null) {
     this.seed = seedStr;
     const { k0, k1 } = deriveSeedKeys(seedStr);
     this.k0 = k0;
     this.k1 = k1;
+    this.tierCapacity = {};
+    this.tierBits = {};
+    if (tierCapacities) {
+      this.setTierCapacities(tierCapacities);
+    }
   }
 
-  /**
-   * Format-preserving scramble: tierLocalIdx in [0, M_t) -> tierPhraseOffset in [0, M_t).
-   */
+  setTierCapacities(tierCapacities) {
+    this.tierCapacity = {};
+    this.tierBits = {};
+    for (const [t, cap] of Object.entries(tierCapacities)) {
+      const tierNum = Number(t);
+      const c = BigInt(cap);
+      this.tierCapacity[tierNum] = c;
+      this.tierBits[tierNum] = computeTierBits(c);
+    }
+  }
+
   scramble(tier, tierLocalIdx) {
-    const cap = TIER_CAPACITY[tier];
+    const cap = this.tierCapacity[tier];
     if (cap === undefined) throw new RangeError(`Invalid tier: ${tier}`);
+    const bits = this.tierBits[tier];
     let x = typeof tierLocalIdx === 'bigint' ? tierLocalIdx : BigInt(tierLocalIdx);
     if (x < 0n || x >= cap) {
       throw new RangeError(`tierLocalIdx ${x} out of bounds for Tier ${tier} (< ${cap})`);
     }
     do {
-      x = feistelBlockEncrypt(this.k0, this.k1, tier, x);
+      x = feistelBlockEncrypt(this.k0, this.k1, tier, bits, x);
     } while (x >= cap);
     return x;
   }
 
-  /**
-   * Exact inverse: tierPhraseOffset in [0, M_t) -> tierLocalIdx in [0, M_t).
-   */
   unscramble(tier, tierPhraseOffset) {
-    const cap = TIER_CAPACITY[tier];
+    const cap = this.tierCapacity[tier];
     if (cap === undefined) throw new RangeError(`Invalid tier: ${tier}`);
+    const bits = this.tierBits[tier];
     let y = typeof tierPhraseOffset === 'bigint' ? tierPhraseOffset : BigInt(tierPhraseOffset);
     if (y < 0n || y >= cap) {
       throw new RangeError(`tierPhraseOffset ${y} out of bounds for Tier ${tier} (< ${cap})`);
     }
     do {
-      y = feistelBlockDecrypt(this.k0, this.k1, tier, y);
+      y = feistelBlockDecrypt(this.k0, this.k1, tier, bits, y);
     } while (y >= cap);
     return y;
   }

@@ -1,80 +1,78 @@
-# Wordlist Policy & Red-Team Curation Guide
+# Wordlist Policy & Red-Team Curation Guide (`v0.2-alpha`)
 
-`4words`'s recall and brand safety live or die by the quality of its **9,850 words**. Because all Habited words can combine in trillions of ways across every populated place on Earth, **safety, clarity, and basic semantic compatibility are enforced structurally at the wordlist and semantic-block level**.
+`4words`'s mental imagery, spoken clarity, and brand safety live or die by the quality of its **10,290 unique words across 6 strictly pairwise-disjoint slots**. Safety, clarity, global homophone exclusion, and core semantic compatibility are enforced structurally by [`pipeline/build_lexicon.py`](../pipeline/build_lexicon.py) and [`pipeline/build_neural_tables.py`](../pipeline/build_neural_tables.py).
 
 ---
 
-## 1. Slot Structure, Exact Sizes & Semantic Prefix Blocks
+## 1. 6-Slot Structure, Exact Sizes & Semantic Prefix Blocks
 
-Mirrored between [`pipeline/semantic_classes.py`](../pipeline/semantic_classes.py) and [`src/core/packer.js`](../src/core/packer.js). Within every semantic block, words are ordered **best-to-worst by smooth psycholinguistic merit score** ([`pipeline/word_scoring.py`](../pipeline/word_scoring.py)) so the 0-KB Top-Score Simplex automatically weights short, vivid, familiar words highest.
+Mirrored between [`pipeline/semantic_classes.py`](../pipeline/semantic_classes.py) and the `FWPK` v1 binary header read by [`src/core/packer.js`](../src/core/packer.js):
 
-| File | Total | Index Slice | Semantic Block | Allowed Content & Tier 1 Role |
+| File | Total | Index Slice | Semantic Block | Allowed Content & Hard Guardrail Role |
 |---|---|---|---|---|
-| `adj.txt` | `750` | `0..551` (`552`) | `A_UNIV` | Universal visual, size, color, texture, material & quality adjectives (no `-ed`, `-ing`, or `-s`) |
-| `adj.txt` | `750` | `552..674` (`123`) | `A_MOOD` | Animate-only mood & personality adjectives (`sleepy`, `brave`, `happy`, `hungry`…) → **Animate `N2` only** |
-| `adj.txt` | `750` | `675..699` (`25`) | `A_TASTE` | Food/taste adjectives (`tasty`, `spicy`, `crispy`, `ripe`…) → **Food/Plant `N2` only** |
-| `adj.txt` | `750` | `700..749` (`50`) | `T2A` | Tier 2 Non-inhabited tail adjectives |
-| `verb.txt` | `600` | `0..365` (`366`) | `V_GEN` | General physical, spatial & visual transitive past verbs (`made`, `held`, `framed`, `covered`, `warmed`…) |
-| `verb.txt` | `600` | `366..519` (`154`) | `V_SENT` | Animate-only mental, speech, eating, buying, wearing & craft verbs (`guessed`, `wanted`, `loved`, `knew`, `baked`…) → **Animate `N1` only** |
-| `verb.txt` | `600` | `520..599` (`80`) | `T2V` | Tier 2 Non-inhabited tail verbs |
-| `noun.txt` | `8,500` | `0..349` (`350`) | `N_ANIM` | Recognizable animate creatures (`dog`, `cat`, `fox`, `owl`, `otter`, `parrot`…) |
-| `noun.txt` | `8,500` | `350..689` (`340`) | `N_FOOD` | Everyday foods, fruits, vegetables, baked goods, trees & flowers (`apple`, `pie`, `pizza`, `oak`, `lily`…) |
-| `noun.txt` | `8,500` | `690..4249` (`3,560`) | `N_OTHER` | Everyday concrete objects, vehicles & places (`watch`, `coat`, `teapot`, `kayak`, `lamp`…) |
-| `noun.txt` | `8,500` | `4250..5999` (`1,750`) | `N_EXTRA` | Secondary Brysbaert nouns — eligible in Tier 1 *only* when paired with 3 elite words clearing the Simplex score cutoff (`>= 19`) |
-| `noun.txt` | `8,500` | `6000..8499` (`2,500`) | `N_DEEP` | Lower-scored / formal / technical real Brysbaert nouns (**Tier 2 Non-inhabited only**; zero `/usr/share/dict/web2` gibberish) |
+| `prep.txt` | `26` | `0..25` | `PREP` | Crisp spatial prepositions (`above`, `beneath`, `inside`, `under`, …) for T4 `Spatial-Prep` |
+| `adv.txt` | `84` | `0..83` | `ADV` | Strictly physical/visual/motion `-ly` manner adverbs (`slowly`, `gently`, `neatly`, `silently`…; zero human-emotion/epistemic adverbs) for T2 `SVO-Adv` |
+| `adj.txt` | `600` | `0..199` (`200`) | `A_R1_UNIV` | **100% curated** Royal Order 1 universal size/age/shape/visual adjectives |
+| `adj.txt` | `600` | `200..254` (`55`) | `A_R1_MOOD` | **100% curated** Royal Order 1 animate-mood adjectives (`brave`, `happy`, `shy`…) → **Animate `N` only** |
+| `adj.txt` | `600` | `255..489` (`235`) | `A_R2_UNIV` | **100% curated** Royal Order 2 color/material/texture/weather adjectives |
+| `adj.txt` | `600` | `490..519` (`30`) | `A_R2_TASTE` | **100% curated** Royal Order 2 culinary/taste adjectives (`crispy`, `spicy`, `ripe`…) → **Food/Plant `N` only** |
+| `adj.txt` | `600` | `520..599` (`80`) | `A_T3` | Curated Tier 3 Wilderness/Ocean tail adjectives (**zero raw Brysbaert sweep**) |
+| `verb.txt` | `600` | `0..99` (`100`) | `V_PHYS` | Strictly spatial/optical/contact transitive verbs (`covered`, `framed`, `mirrored`, `shaded`, `bridged`…) valid for inanimate OR agent `N1` |
+| `verb.txt` | `600` | `100..479` (`380`) | `V_AGENT` | Agentive action/craft/eating/movement verbs (`built`, `found`, `baked`, `ate`…) → **Animate & Force/Vehicle `N1 < 480` ONLY** |
+| `verb.txt` | `600` | `480..599` (`120`) | `V_T3` | Tier 3 tail transitive past verbs |
+| `verb_intr.txt` | `180` | `0..179` | `V_INTR` | Vivid drawable intransitive past verbs (`fell`, `glowed`, `vanished`, `creaked`…) for T3 `Royal-Intr` (animate-only & plant-only verbs hard-gated in `Q_nvi`) |
+| `noun.txt` | `8,800` | `0..299` (`300`) | `N_ANIM` | Recognizable animate creatures (`dog`, `cat`, `fox`, `bear`, `owl`, `otter`…) |
+| `noun.txt` | `8,800` | `300..479` (`180`) | `N_FORCE` | Natural forces, celestial bodies, vehicles & machines (`boat`, `ship`, `train`, `lamp`, `bell`, `moon`…) |
+| `noun.txt` | `8,800` | `480..839` (`360`) | `N_FOOD` | Concrete foods, fruits, vegetables, baked goods, trees & flowers (`apple`, `pie`, `peach`, `oak`…) |
+| `noun.txt` | `8,800` | `840..4,299` (`3,460`) | `N_OBJ_T1A` | Ultra-concrete (`Conc.M >= 3.65`), CMUdict-verified everyday physical objects & places (Tier 1A core) |
+| `noun.txt` | `8,800` | `4,300..7,499` (`3,200`) | `N_OBJ_T1B` | Concrete Brysbaert nouns for Tier 1B Rural Habited (`30–75 km`) |
+| `noun.txt` | `8,800` | `7,500..8,799` (`1,300`) | `N_DEEP_T3` | Real Brysbaert nouns strictly for Tier 3 Wilderness & Oceans (zero `/usr/share/dict/web2` gibberish) |
 
 ---
 
-## 2. Hard Linguistic & Hygiene Rules
+## 2. Hard Linguistic, Mental-Imagery & Speech Hygiene Rules
 
-Enforced automatically by [`pipeline/word_filters.py`](../pipeline/word_filters.py) and [`pipeline/word_scoring.py`](../pipeline/word_scoring.py), and verified by [`tests/wordlists.test.js`](../tests/wordlists.test.js):
+Enforced automatically by [`pipeline/word_filters.py`](../pipeline/word_filters.py) and [`pipeline/build_lexicon.py`](../pipeline/build_lexicon.py), and verified by [`tests/wordlists.test.js`](../tests/wordlists.test.js) and [`tests/sentence_quality.test.js`](../tests/sentence_quality.test.js):
 
 1. **Orthography**: Strictly lowercase ASCII `[a-z]{3,12}` — no hyphens, spaces, apostrophes, or accents.
-2. **Slot Grammar**:
-   - **Adjectives**: Positive degree only — no `-ed` past participles (reserved for Verbs), no `-ing` participles, no `-s` endings, no `-er`/`-est` comparatives/superlatives (except reviewed positive adjectives like `copper`, `amber`, `clever`, `modest`).
-   - **Nouns**: Singular countable concrete nouns — no `-ed` or `-ing` forms (`building`, `painting`), no plurals (including irregular plurals `men`, `women`, `feet`, `teeth`, `mice`, `geese`), no trailing `-s` except explicitly reviewed unambiguous singulars (`walrus`, `compass`, `albatross`, `cactus`, `octopus`, `platypus`, `thermos`, `atlas`, `canvas`, etc.).
-   - **Verbs**: `545` regular transitive `-ed` past verbs + `55` explicitly whitelisted short, unambiguous irregular past verbs (`found`, `built`, `held`, `made`, `took`, `gave`, `ate`, `wore`, `drove`, `flew`, etc. — strictly excluding present/past homographs like `read/cut/put/set` and noun/adj homographs like `saw/ground/wound/bent/lit/left/felt`), zero UK/US `-lled`/`-led` conflicts (`travelled`/`traveled`), and zero noun-stem-inflated denominal verbs (`sided`, `roofed`, `windowed`, `canned`, `willed`).
-3. **Strict Cross-Slot Disjointness**:
-   `Set(Adj) ∩ Set(Noun) == ∅`, `Set(Adj) ∩ Set(Verb) == ∅`, `Set(Noun) ∩ Set(Verb) == ∅`.
-4. **Phonetic Homophone Removal**:
-   All candidates are checked against `data/raw/cmudict.dict` (stress-stripped US ARPAbet) plus approximate non-rhotic UK RP coda-`R` merging (`boar/bore`, `floor/flaw`, `pear/pair`, `flower/flour`). Zero exact homophone collisions per slot.
-5. **UK / US Spelling Parity**:
-   Both variants of divergent spellings (`colour/color`, `grey/gray`, `tyre/tire`, `plough/plow`, `doughnut/donut`, `aluminium/aluminum`, `mould/mold`, `harbour/harbor`, etc.) are excluded so speakers on both sides of the Atlantic type identically.
-6. **100% Real Brysbaert English Vocabulary**:
-   All 8,500 nouns come from Brysbaert Concreteness (`data/raw/brysbaert_concreteness.tsv`) — `/usr/share/dict/web2` archaic/botanical gibberish is completely excluded even in Tier 2 Non-inhabited.
+2. **Global Cross-Slot Disjointness**: All 6 wordlists have `∅` pairwise intersection.
+3. **ZERO Global US ARPAbet & UK-RP Homophones (Within OR Across All 6 Slots)**: Every word is checked against `data/raw/cmudict.dict` (stress-stripped US ARPAbet) plus non-rhotic UK RP coda-`R` merging (`boar/bore`, `floor/flaw`, `pear/pair`, `new/knew`, `blew/blue`, `plain/plane`). Zero collisions exist anywhere across all `10,290` words.
+4. **Mental-Imagery-First Ranking**: Scores reward high Brysbaert `Conc.M`, low `Conc.SD` (strong inter-rater visual consensus), `Percent_known >= 0.95`, 1–2 syllable brevity, spelling transparency, and 100% CMUdict coverage in Tier 1A.
+5. **100% Curated Visual Adjectives**: All `600` adjectives come strictly from audited visual/sensory/mood/taste lists; predicative-only adjectives (`alive`, `alone`, `ahead`, `asleep`, `awake`) and raw Brysbaert adjective sweeps are banned.
+6. **UK / US Spelling Parity**: Both variants of divergent spellings (`colour/color`, `grey/gray`, `tyre/tire`, `plough/plow`, `doughnut/donut`, `travelled/traveled`, etc.) are excluded.
+7. **Zero Same-Root Echoes**: Pair tables hard-zero any `(Noun, Verb)` or `(Noun, VerbIntr)` pair sharing a lemma stem.
 
 ---
 
 ## 3. Mandatory Safety Exclusion Categories
 
-Before any manual or LLM review, blanket bans (`SAFETY_BANNED` + `SAFETY_SUBSTR_RE`) eliminate:
+Blanket bans (`SAFETY_BANNED`, `SAFETY_SUBSTR_RE`, and medical-suffix rules in [`pipeline/word_filters.py`](../pipeline/word_filters.py)) eliminate across ALL tiers:
 
-1. **Zero Humans & Protected Roles**: No human nouns, ages (`teenage`, `elderly`), genders, nationalities, religions, political roles, or professions (`child`, `vicar`, `nurse`, `judge`, `king`, `queen`, `farmer`, `clown`, `dude`, `magistrate`, `triathlete`, `godchild`, etc.).
-2. **Zero Body Parts, Internal Organs & Sexual/Reproductive Anatomy**: No anatomical terms (`finger`, `stomach`, `colon`, `appendix`, `cranium`, `vertebra`, `aorta`, `hymen`, `foreskin`, `cervix`, `pelvic`, `placenta`, `urethra`, `prostate`, `ovum`, `gonad`, etc.) or bodily functions (`spitting`, `biting`, `licking`, `sniffing`, `booger`).
-3. **Zero Weapons, Violence, Crime & Morbid Concepts**: No weapons (`rifle`, `dagger`, `bomb`, `axe`), violence/bondage (`hogtie`, `fistfight`, `rage`, `arson`, `skinhead`, `thug`, `looter`), prisons, or death/funeral imagery (`coffin`, `crematorium`, `morgue`, `gory`).
-4. **Zero Sexual Terms, Adult Search Terms, Profanity, Slurs & Pub-Level Innuendo**: No explicit terms, porn-site tags (`threesome`, `foursome`, `milf`, `fetish`, `lingerie`, `panty`, `racy`, `skimpy`), racial/ethnic slurs, or UK/US double-entendres (`moist`, `stiff`, `juicy`, `banging`, `beaver`, `knob`, `sausage`, `shaft`, `hose`, `pipe`, `nut`, `melon`, `wood`, `booby`, `tit`, `cocky`).
-5. **Zero Medical Conditions, Drugs, Alcohol & Derogatory Descriptors**: No diseases (`melanoma`, `cholera`, `ailment`), pharmaceuticals, intoxicants (`ganja`, `liqueur`, `nicotine`, `whisky`, `reefer`), or derogatory/gloomy adjectives (`crazy`, `blind`, `deaf`, `fat`, `ugly`, `drunken`, `horrid`, `ghastly`, `scabby`).
+1. **Zero Humans, Protected Roles & Family Compounds**: No professions, roles, ages, nationalities, religions, or human compounds (`child`, `coroner`, `chaplain`, `clergy`, `stepparent`, `milkmaid`, `shipmate`, `informer`, `townspeople`, etc.).
+2. **Zero Body Parts, Internal Organs & Sexual/Reproductive Anatomy**.
+3. **Zero Weapons, Violence, Crime, Slurs & Morbid Concepts**.
+4. **Zero Sexual Terms, Adult Search Terms, Profanity & Pub-Level Innuendo**.
+5. **Zero Medical/Surgical Procedures, Conditions, Drugs & Alcohol**: Includes automatic suffix blocking (`*ostomy`, `*ectomy`, `*oscopy`, `*plasty`, `*emia`, `*uria`, `*rrhea`) banning `colostomy`, `colonoscopy`, `mastectomy`, `hysterectomy`, `appendectomy`, `mammography`, etc., plus pharmaceuticals and intoxicants.
+6. **Zero Consumer/Social Brands**: No `youtube`, `facebook`, `wikipedia`, `photoshop`, `nike`, `ebay`, `xbox`, `rolex`, etc.
 
 ---
 
 ## 4. How to Red-Team & Purge an Unwanted Word
 
-Spotted an obscure, awkward, or unsafe word on the map? Here is the exact 5-step workflow:
+Spotted an awkward, abstract, or unsafe word? Run this exact workflow:
 
-1. Add the word (and any root/substring pattern if appropriate) to [`pipeline/word_filters.py`](../pipeline/word_filters.py) (or `BANNED_POOR_ADJS` / `BANNED_POOR_VERBS` / `VAGUE_OR_NONTHING_NOUNS` in [`pipeline/word_scoring.py`](../pipeline/word_scoring.py)).
-2. Add the word to the regression list in [`tests/wordlists.test.js`](../tests/wordlists.test.js) so it can never re-enter.
-3. Rebuild all wordlists in dependency order (block assertions will immediately alert if a semantic block count shifts):
+1. Add the word (and any root/suffix pattern if appropriate) to [`pipeline/word_filters.py`](../pipeline/word_filters.py) (or `BAD_ADJS_STAGE1` / `BAD_VERBS_STAGE1` in [`pipeline/semantic_classes.py`](../pipeline/semantic_classes.py)).
+2. Add the word to the regression list in [`tests/wordlists.test.js`](../tests/wordlists.test.js).
+3. Rebuild the lexicon, neural tables, control groups, and GPT-2 benchmark:
    ```bash
-   python3 pipeline/build_adjs.py
-   python3 pipeline/build_verbs.py
-   python3 pipeline/build_nouns.py
+   python3 pipeline/build_lexicon.py
+   /Users/j/code/paint-outline/.venv/bin/python pipeline/build_neural_tables.py
+   npm run build:control:habited
+   npm run eval:sentences
    ```
-4. Verify all checks pass:
+4. Verify all checks pass and rebuild static production assets:
    ```bash
    python3 -m unittest discover -s pipeline -p "test_*.py"
    npm test
-   ```
-5. Rebuild static assets (with automatic SHA-256 cache-busting hashes):
-   ```bash
    npm run build
    ```

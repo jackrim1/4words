@@ -93,3 +93,49 @@ Instead of a flat 4D rectangular box (where 4 borderline words can combine into 
 | Extra client download | `0 KB` | **`0 KB`** | **Identical (`468.0 KB` raw)** |
 
 **Verified Bijection:** All `8,112` box boundary transitions (`16,224` endpoints) and `50,000` random samples across Tier 1 (`3,863,539,638,880` phrases) and Tier 2 (`28,645,135,361,120` phrases) pass exact round-trip and `N1 != N2` checks in `tests/feistel_packer_overrides.test.js`.
+
+---
+
+## Experiment 5: Mental Imagery, Speech Clarity & Top/Control/Bottom-1,000 Upgrade (`v0.1-alpha → v0.2-alpha`)
+
+**Motivation:** Auditing `v0.1-alpha` via a new **Top 1,000 / 1,000-Grid Control / Bottom 1,000** benchmark ([`scripts/eval_habited_sentences.py`](../scripts/eval_habited_sentences.py), snapshot locked in [`data/eval/baseline_v01_snapshot.json`](../data/eval/baseline_v01_snapshot.json)) exposed four structural ceilings in the `0-KB` single-template architecture:
+1. **`52.9%` inanimate-subject + agentive-verb weirdness** (`sponge fed`, `photo guessed` remnants via non-mental agentive verbs).
+2. **`32.1%` abstract/leak nouns** (`law`, `ego`, `sum`, human roles) and **`11.5%` predicative-only adjectives** (`alive`, `alone`, `ahead`), dragging `v0.1` Control **Mental Imagery** to `66.3/100` (`35.2%` vivid) and the Bottom-1,000 floor to `17.6/100` (`eyebath fended alone hobbyhorse`, GPT-2 `logP = -96.57`).
+3. **`7.7%` cross-slot homophones** (`new/knew`, `blew/blue`, `plain/plane`) hurting spoken reliability.
+4. **Hard combinatorial ceiling** of fitting `3.684T` Habited cells into a single SVO template.
+
+**Architecture Adopted (`v0.2-alpha`):**
+- **Stage 1**: Unified 6-slot globally US+UK-RP homophone-free lexicon (`build_lexicon.py`), 100%-curated safe visual adjectives (`600`), GPT-2 human-role/brand/abstract audit, and surgical/medical-suffix safety bans.
+- **Option B**: 4 strictly POS-disjoint visual templates (`T1 SVO-Adj`, `T2 SVO-Adv`, `T3 Royal-Intr`, `T4 Spatial-Prep`) with offline GPT-2 + `"A painting of …"` visual-caption + PMI 3-bit DP (`neural_tables.bin`, `FWPK` v1, `3.03 MB` gz) and hard physical-verb/animate/plant guardrails.
+- **C1**: 3-tier spatial mask (`FWMK` v3, `687.5 KB` raw): **Tier 1A Populated (`≤ 30 km` + Urban, `1.134T` cells)**, **Tier 1B Rural Habited (`30–75 km`, `2.553T` cells)**, and **Tier 3 Wilderness & Oceans (`28.245T` cells)**.
+
+### Before (`v0.1-alpha`) vs. After (`v0.2-alpha`) Results
+
+Evaluated on locked 1,000-grid Control Groups (`habited_control_1000.json`) plus exact Top-1,000 and Bottom-1,000 searches (`src/eval/sentence_metrics.js` & `scripts/eval_habited_sentences.py`, 100% live-verified via JS `FourWordsCodec`):
+
+| Metric | `v0.1-alpha` Control 1k | **`v0.2-alpha` Tier 1A Control 1k** | Delta |
+|---|---:|---:|---:|
+| **Mental Imagery Mean (`0–100`)** | `66.3` | **`86.6`** | **`+20.3 pts`** |
+| **Vivid Scenes (`>= 75/100`)** | `35.2%` | **`90.8%`** | **`+55.6 pp` (2.6×)** |
+| **Weak Imagery (`< 50/100`)** | `~13.5%` | **`0.0%`** | **Eliminated** |
+| **Bottom-1,000 Mental Imagery Floor** | `17.6` | **`66.9`** | **`+49.3 pts`** |
+| **Clash-Free Rate** | `27.8%` | **`99.9%`** | **`+72.1 pp`** |
+| **Inanimate-Subject + Agentive Verb** | `52.9%` | **`0.0%`** | **Eliminated** |
+| **Predicative Adj / Non-NP Verb** | `11.5% / 5.1%` | **`0.0% / 0.0%`** | **Eliminated** |
+| **Abstract / Leak Nouns** | `32.1%` | **`0.1%`** *(1 word: `aurora`)* | **`-32.0 pp`** |
+| **Cross-Slot Homophones (US + UK-RP)** | `7.7%` | **`0.0%`** | **Eliminated** |
+| **Avg Noun Concreteness (`Conc.M` / `SD`)** | `4.22 / 0.92` | **`4.53 / 0.81`** | **Higher vividness & consensus** |
+| **GPT-2 Fluency Median Perplexity** | `1,615.7` | **`951.0`** | **`-41.1%`** |
+| **GPT-2 Visual-Caption Median PPL** | *(new)* | **`330.3`** | *`"A vivid illustration of …"`* |
+| **GPT-2 Bottom-1,000 Mean `logP` (worst)** | `-84.89` (`-96.57`) | **`-74.56`** (`-83.56`) | **`+10.33 nats` floor rescue** |
+
+### Full `v0.2` Four-Cohort GPT-2 Fluency & Visual-Caption Snapshot
+
+| Cohort (Live-Verified) | GPT-2 `logP` Mean | Fluency Med PPL | Visual-Caption `logP` | Visual Med PPL | Mental Imagery |
+|---|---:|---:|---:|---:|---:|
+| **Top 1,000 (Tier 1A)** | `-37.59` | `717.7` | `-57.45` | `258.9` | **`99.9 / 100`** |
+| **Control 1,000 (Tier 1A Populated)** | `-56.39` | **`951.0`** | `-76.09` | **`330.3`** | **`86.6 / 100`** |
+| **Rural Control 1,000 (Tier 1B)** | `-59.21` | `1,395.5` | `-78.83` | `426.9` | `57.5 / 100` |
+| **Bottom 1,000 (Tier 1A Floor)** | `-74.56` | `615.2` | `-94.67` | `301.0` | **`66.9 / 100`** |
+
+**Verified Bijection:** All 72 exact Tier 1 / Tier 2 / Tier 3-Core / 12 Outer-Box boundaries and `30,000` random samples pass exact round-trip and guardrail assertions in [`tests/feistel_packer_overrides.test.js`](../tests/feistel_packer_overrides.test.js), and all Mental Imagery, Speech Clarity, and Top/Control/Bottom-1,000 assertions pass in [`tests/sentence_quality.test.js`](../tests/sentence_quality.test.js).
