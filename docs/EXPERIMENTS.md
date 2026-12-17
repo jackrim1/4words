@@ -48,9 +48,9 @@ This log records what worked, what failed, and the quantitative evidence behind 
 
 We benchmarked **three architectures** on the exact same **396 Habited (`≤ 75 km`) control grids**:
 
-1. **Heavy Option A** ([`scripts/eval_typed_grammar.py`](../scripts/eval_typed_grammar.py), [`scripts/eval_typed_a1_a2.py`](../scripts/eval_typed_a1_a2.py)): Restrict inanimate objects to only `152–237` strictly physical/spatial verbs and `465–543` universal adjectives (`0 KB`).
-2. **Light Option A** ([`scripts/eval_light_a.py`](../scripts/eval_light_a.py)): Quarantine only the `154` purely mental/speech/eating/buying/wearing/craft verbs to Animate `N1`, `123` mood/personality adjs to Animate `N2`, and `25` taste adjs to Food/Plant `N2` (`0 KB`).
-3. **Option B — Neural Pair-by-Pair Bitmask** ([`scripts/eval_option_b_pairs.py`](../scripts/eval_option_b_pairs.py)): Scored all **7,425,000** `(N1, Verb)` and `(Adj, N2)` pairs offline in 17 seconds using local `gpt2` (`"The {n1}" → verb` and `"The {n2} is" → adj`), packing 1-bit-per-pair lookup bitmasks.
+1. **Heavy Option A** (`eval_typed_grammar.py`, `eval_typed_a1_a2.py` — archived in commit `ce82706`): Restrict inanimate objects to only `152–237` strictly physical/spatial verbs and `465–543` universal adjectives (`0 KB`).
+2. **Light Option A** (`eval_light_a.py` — archived in commit `ce82706`): Quarantine only the `154` purely mental/speech/eating/buying/wearing/craft verbs to Animate `N1`, `123` mood/personality adjs to Animate `N2`, and `25` taste adjs to Food/Plant `N2` (`0 KB`).
+3. **Option B — Neural Pair-by-Pair Bitmask** (`eval_option_b_pairs.py` — archived in commit `ce82706`): Scored all **7,425,000** `(N1, Verb)` and `(Adj, N2)` pairs offline in 17 seconds using local `gpt2` (`"The {n1}" → verb` and `"The {n2} is" → adj`), packing 1-bit-per-pair lookup bitmasks.
 
 ### Results (396 Exact Habited Control Grids)
 
@@ -75,11 +75,11 @@ We benchmarked **three architectures** on the exact same **396 Habited (`≤ 75 
 
 **Question:** Can we rank 4-word phrases globally and fill Habited with the highest-scoring phrases without brute-forcing 3.85 trillion combinations or shipping a lookup table?
 
-### 4a. Global Top-1,000 Full-Sentence Ranker ([`scripts/top1000_phrases.py`](../scripts/top1000_phrases.py))
+### 4a. Global Top-1,000 Full-Sentence Ranker (`top1000_phrases.py` — archived in commit `ce82706`)
 - Combined exact `O(K log K)` max-heap merging over top `(N1, Verb)` and `(Adj, N2)` pairs with full-sentence GPT-2 total log-probability (`"The {n1} {v} a {a} {n2}."`, using `.sum()` rather than `.mean()` to avoid multi-token subword bias).
 - Produced live, storybook-quality addresses directly from our Light Option A wordlists (e.g., `dog.ate.full.meal`, `cat.took.warm.bath`, `toad.found.safe.place`, `dragon.found.safe.place`, `bird.took.long.shot`, `lion.ate.black.sheep`, `toad.knew.small.town`).
 
-### 4b. 0-KB Top-Score Simplex ([`scripts/eval_simplex.py`](../scripts/eval_simplex.py)) — **ADOPTED**
+### 4b. 0-KB Top-Score Simplex (`eval_simplex.py` — archived in commit `ce82706`) — **ADOPTED**
 Instead of a flat 4D rectangular box (where 4 borderline words can combine into a clunky Habited phrase), we partitioned the existing sorted semantic blocks into rank-derived merit bands (`13 × 6 × 8 × 13 = 8,112` disjoint 4D boxes) and filled Tier 1 with every Typed-Grammar-valid box satisfying `score(n1) + score(v) + score(a) + score(n2) + animBonus >= 19` (capped at `N < 6,000`).
 
 | Metric (396 Exact Habited Control Grids) | Light Option A Box | **0-KB Top-Score Simplex** | Delta |
