@@ -90,12 +90,12 @@ All 5 lists are built sequentially with a shared US ARPAbet + UK RP coda-`R` pho
   - `80..439` (`360`, Prime `80..279`): **`V_AGENT`** vivid concrete agentive verbs (`100%` 10yo verified in Prime; data-driven animate-only subject, strict food-object, and inanimate-object guardrails in `Q_nv`/`Q_vn`)
   - `440..599` (`160`): Tier 4 tail verbs
 - **`verb_intr.txt`** (`180`, Prime `0..149`): 10-year-old-verified vivid drawable intransitive past verbs from [`verbs_scored.tsv`](../data/generated/verbs_scored.tsv) (`jumped`, `walked`, `ran`, `smiled`, `galloped`, `sparkled`, `glittered`, `purred`, `soared`, `blossomed`, …; animate-only & plant-only verbs hard-gated in `Q_nvi`).
-- **`noun.txt`** (`8,600`, scored core `N_CORE = 5,200`):
+- **`noun.txt`** (`8,600`, scored core `N_CORE = 5,200`; **100% 10yo-verified across all `2,300` Tier 1 Prime nouns**, zero manual exclusion hacks):
   - `0..344` (`345`): **10-Year-Old-Verified Real Animals** built by intersecting Princeton WordNet (`animal.n.01`) + SUBTLEX-UK (`CBBC` & `CBeebies`) + Kuperman (2012) AoA + Brysbaert (2019) Word Prevalence ([`animals_scored.tsv`](../data/generated/animals_scored.tsv))
-  - `345..459` (`115`): **Active Natural Forces & Moving Vehicles** (`boat`, `ship`, `train`, `moon`, `sun`, `comet`, …; stationary appliances purged)
-  - `460..779` (`320`): **Foods & Plants** (`apple`, `pie`, `peach`, `oak`, `fern`, …; non-edible plants blocked from eating verbs)
-  - `780..2,199` (Prime pool `N_T1_PRIME = 2,200` minus clinical/non-storybook exclusions): **Tier 1 Prime Concrete Storybook Objects**
-  - `2,200..3,599`: **Tier 2 Global Urban Concrete Nouns** (`N_T2_URBAN = 3,600`)
+  - `345..479` (`135`): **10-Year-Old-Verified Active Natural Forces & Moving Vehicles** ([`nouns_scored.tsv`](../data/generated/nouns_scored.tsv): `car`, `sun`, `moon`, `river`, `train`, `rain`, `boat`, `snow`, `cloud`, `storm`, `helicopter`, `motorcycle`, `spaceship`, `thunderstorm`, …; stationary appliances purged)
+  - `480..824` (`345`): **10-Year-Old-Verified Foods, Drinks, Trees & Flowers** ([`nouns_scored.tsv`](../data/generated/nouns_scored.tsv): `apple`, `pizza`, `pie`, `peach`, `chocolate`, `cauliflower`, `honey`, `milk`, `bread`, `cheese`, `soup`, `tea`, `flower`, …; poisons purged, non-edible plants blocked from eating verbs)
+  - `825..2,299` (`1,475`, `N_T1_PRIME = 2,300`): **10-Year-Old-Verified Tier 1 Prime Concrete Storybook Objects & Nature** ([`nouns_scored.tsv`](../data/generated/nouns_scored.tsv): `house`, `water`, `toy`, `cup`, `book`, `ocean`, `sea`, `sky`, `beach`, `telescope`, `wheelbarrow`, `farmhouse`, `riverbank`, `skyscraper`, `xylophone`, …; medical/body/alcohol/role/action/sport leaks purged)
+  - `2,300..3,599`: **Tier 2 Global Urban Concrete Nouns** (`N_T2_URBAN = 3,600`)
   - `3,600..5,199`: **Tier 3 Rural Concrete Nouns** (`N_T3_RURAL = 5,200`)
   - `5,200..8,599` (`3,400`): **Tier 4 Deep Wilderness & Ocean Nouns**
 
@@ -103,10 +103,10 @@ All 5 lists are built sequentially with a shared US ARPAbet + UK RP coda-`R` pho
 
 | Tier | Geography | Exact Phrase Capacity | Actual Cells (`v0.3`) | Surplus / Headroom |
 |---|---|---:|---:|---:|
-| **Tier 1 · Prime Populated** | 2 km OSM-Kontur populated Anglosphere + High-English urban + global megacity cores (`1.2%` waste, `474.7/km²` med) | **`70,485,739,823`** (`70.49B`, `S >= 35..37`) | **`67,699,212,288`** (`67.70B`) | **`+2.79B`** Genesis surplus |
-| **Tier 2 · Global Urban & Towns** | Remaining global urban cores, suburbs & towns (`1.9%` waste, `55.5%` of world pop) | **`617,235,870,768`** (`617.24B`) | **`587,746,770,944`** (`587.75B`) | **`+29.49B`** surplus |
-| **Tier 3 · Rural Habited** | Rural villages, farmland & inhabited parks (`18.0%` of world pop; `97.9%` of humanity in T1–T3) | **`1,432,461,773,504`** (`1.43T`) | **`1,291,707,482,112`** (`1.29T`) | **`+140.75B`** headroom |
-| **Tier 4 · Wilderness & Oceans** | Open oceans, deserts, Antarctica, Greenland, uninhabited steppes (incl. Mongolia `47.50, 101.31`) | **`53,519,879,895,905`** (`53.52T`) | **`29,985,508,549,098`** (`29.99T`) | **`+23.53T`** headroom |
+| **Tier 1 · Prime Populated** | 2 km OSM-Kontur populated Anglosphere + High-English urban + global megacity cores (`1.2%` waste, `474.7/km²` med) | **`70,478,614,988`** (`70.48B`, `S >= [36,38,40,36,36]`) | **`67,699,212,288`** (`67.70B`) | **`+2.78B`** Genesis surplus |
+| **Tier 2 · Global Urban & Towns** | Remaining global urban cores, suburbs & towns (`1.9%` waste, `55.5%` of world pop) | **`617,347,309,712`** (`617.35B`) | **`587,746,770,944`** (`587.75B`) | **`+29.60B`** surplus |
+| **Tier 3 · Rural Habited** | Rural villages, farmland & inhabited parks (`18.0%` of world pop; `97.9%` of humanity in T1–T3) | **`1,413,464,820,176`** (`1.41T`) | **`1,291,707,482,112`** (`1.29T`) | **`+121.76B`** headroom |
+| **Tier 4 · Wilderness & Oceans** | Open oceans, deserts, Antarctica, Greenland, uninhabited steppes (incl. Mongolia `47.50, 101.31`) | **`53,538,772,535,124`** (`53.54T`) | **`29,985,508,549,098`** (`29.99T`) | **`+23.55T`** headroom |
 | **Total** | Whole Earth | **`55,640,063,280,000`** (`55.64T`) | **`31,932,662,014,442`** (`31.93T`) | **`+23.71T`** global headroom |
 
 ---

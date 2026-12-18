@@ -76,35 +76,43 @@ def indef_article(word: str, cmu: dict[str, list[str]]) -> str:
     return "an" if word[0] in "aeiou" else "a"
 
 
-def format_sentence_and_visual(tup: dict, lists: dict, art: dict[str, str]) -> tuple[str, str, str]:
+def format_sentence_and_visual(tup: dict, lists: dict, art: dict[str, str], mass_nouns: set[str] | None = None) -> tuple[str, str, str]:
+    mass = mass_nouns or set()
     t = tup["template"]
     if t == 1:
         n1, v, a, n2 = lists["nouns"][tup["n1"]], lists["verbs"][tup["v"]], lists["adjs"][tup["a"]], lists["nouns"][tup["n2"]]
         phrase = f"{n1} {v} {a} {n2}"
-        sent = f"The {n1} {v} {art[a]} {a} {n2}."
-        vis = f"A vivid illustration of {art[n1]} {n1} that {v} {art[a]} {a} {n2}."
+        a_n2 = "the" if n2 in mass else art[a]
+        a_n1 = "the" if n1 in mass else art[n1]
+        sent = f"The {n1} {v} {a_n2} {a} {n2}."
+        vis = f"A vivid illustration of {a_n1} {n1} that {v} {a_n2} {a} {n2}."
     elif t == 2:
         a, n1, v, n2 = lists["adjs"][tup["a"]], lists["nouns"][tup["n1"]], lists["verbs"][tup["v"]], lists["nouns"][tup["n2"]]
         phrase = f"{a} {n1} {v} {n2}"
-        sent = f"The {a} {n1} {v} {art[n2]} {n2}."
-        vis = f"A vivid illustration of {art[a]} {a} {n1} that {v} {art[n2]} {n2}."
+        a_n1 = "the" if n1 in mass else art[a]
+        a_n2 = "the" if n2 in mass else art[n2]
+        sent = f"The {a} {n1} {v} {a_n2} {n2}."
+        vis = f"A vivid illustration of {a_n1} {a} {n1} that {v} {a_n2} {n2}."
     elif t == 3:
         a1, a2, n, vi = lists["adjs"][tup["a1"]], lists["adjs"][tup["a2"]], lists["nouns"][tup["n"]], lists["verbs_intr"][tup["vi"]]
         phrase = f"{a1} {a2} {n} {vi}"
+        a_n = "the" if n in mass else art[a1]
         sent = f"The {a1} {a2} {n} {vi}."
-        vis = f"A vivid illustration of {art[a1]} {a1} {a2} {n} that {vi}."
+        vis = f"A vivid illustration of {a_n} {a1} {a2} {n} that {vi}."
     elif t == 4:
         a, n1, p, n2 = lists["adjs"][tup["a"]], lists["nouns"][tup["n1"]], lists["preps"][tup["p"]], lists["nouns"][tup["n2"]]
         phrase = f"{a} {n1} {p} {n2}"
-        a_cap = art[a].capitalize()
-        sent = f"{a_cap} {a} {n1} {p} {art[n2]} {n2}."
-        vis = f"A vivid illustration of {art[a]} {a} {n1} {p} {art[n2]} {n2}."
+        a_n1 = "the" if n1 in mass else art[a]
+        a_n2 = "the" if n2 in mass else art[n2]
+        sent = f"{a_n1.capitalize()} {a} {n1} {p} {a_n2} {n2}."
+        vis = f"A vivid illustration of {a_n1} {a} {n1} {p} {a_n2} {n2}."
     else:
         n1, p, a, n2 = lists["nouns"][tup["n1"]], lists["preps"][tup["p"]], lists["adjs"][tup["a"]], lists["nouns"][tup["n2"]]
         phrase = f"{n1} {p} {a} {n2}"
-        a_cap = art[n1].capitalize()
-        sent = f"{a_cap} {n1} {p} {art[a]} {a} {n2}."
-        vis = f"A vivid illustration of {art[n1]} {n1} {p} {art[a]} {a} {n2}."
+        a_n1 = "the" if n1 in mass else art[n1]
+        a_n2 = "the" if n2 in mass else art[a]
+        sent = f"{a_n1.capitalize()} {n1} {p} {a_n2} {a} {n2}."
+        vis = f"A vivid illustration of {a_n1} {n1} {p} {a_n2} {a} {n2}."
     return phrase, sent, vis
 
 
@@ -499,6 +507,14 @@ def main() -> None:
 
     all_art_words = set(lists["adjs"] + lists["nouns"])
     art = {w: indef_article(w, cmu) for w in all_art_words}
+    mass_nouns: set[str] = set()
+    nouns_tsv = GEN_DIR / "nouns_scored.tsv"
+    if nouns_tsv.exists():
+        import csv as _csv
+        with nouns_tsv.open(encoding="utf-8") as nf:
+            for row in _csv.DictReader(nf, delimiter="\t"):
+                if row.get("is_mass") == "1":
+                    mass_nouns.add(row["word"])
 
     device = torch.device("mps") if torch.backends.mps.is_available() else torch.device("cpu")
     if device.type == "cpu":
@@ -511,7 +527,7 @@ def main() -> None:
     # Step 1: Fast unigram slot priors for discovering extreme Tier 1 Prime candidates across all 5 templates
     print("Step 1/5: Computing GPT-2 visual + fluency slot priors...")
     t1 = time.time()
-    u_n, _ = score_sentences_exact(model, tok, [f"A vivid illustration of {art[w]} {w}." for w in lists["nouns"][:N_T1_PRIME]], device, 256)
+    u_n, _ = score_sentences_exact(model, tok, [f"A vivid illustration of {'the' if w in mass_nouns else art[w]} {w}." for w in lists["nouns"][:N_T1_PRIME]], device, 256)
     u_a, _ = score_sentences_exact(model, tok, [f"A vivid illustration of {art[w]} {w} box." for w in lists["adjs"][:fwpk["a_hab"]]], device, 256)
     u_v, _ = score_sentences_exact(model, tok, [f"The fox {w} the lantern." for w in lists["verbs"][:V_PRIME_COUNT]], device, 256)
     u_vi, _ = score_sentences_exact(model, tok, [f"The candle {w}." for w in lists["verbs_intr"][:VI_PRIME_COUNT]], device, 256)
@@ -520,7 +536,7 @@ def main() -> None:
     def score_cohort_tuples(tuples: list[dict]) -> list[dict]:
         phrases, sents, viss = [], [], []
         for tup in tuples:
-            p, s, v = format_sentence_and_visual(tup, lists, art)
+            p, s, v = format_sentence_and_visual(tup, lists, art, mass_nouns)
             phrases.append(p)
             sents.append(s)
             viss.append(v)

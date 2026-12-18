@@ -216,6 +216,37 @@ export function loadLexiconResources(rootDir) {
     }
   }
 
+  // Supplement verified concrete nouns absent from 2014 Brysbaert concreteness using
+  // 6-dataset + WordNet Supersense + Lancaster Sensorimotor norms (`nouns_scored.tsv`)
+  const nounsTsvPath = path.join(genDir, 'nouns_scored.tsv');
+  if (fs.existsSync(nounsTsvPath)) {
+    const nLines = fs.readFileSync(nounsTsvPath, 'utf8').split(/\r?\n/);
+    const nHdr = nLines[0].split('\t');
+    const iWord = nHdr.indexOf('word');
+    const iPrev = nHdr.indexOf('prev_pk');
+    const iKids = nHdr.indexOf('kids_freq');
+    const iConc = nHdr.indexOf('conc_m');
+    const iLanc = nHdr.indexOf('lanc_vis');
+    for (let i = 1; i < nLines.length; i++) {
+      if (!nLines[i]) continue;
+      const cols = nLines[i].split('\t');
+      const w = cols[iWord];
+      if (!w || brys.has(w)) continue;
+      const prevPk = cols[iPrev] ? Number(cols[iPrev]) : 0.95;
+      const kidsFreq = cols[iKids] ? Number(cols[iKids]) : 25;
+      const concM = cols[iConc] ? Number(cols[iConc]) : null;
+      const lancV = cols[iLanc] ? Number(cols[iLanc]) : 4.2;
+      const estConc = Number.isFinite(concM) ? concM : Math.min(4.85, Math.max(4.0, lancV + 0.4));
+      brys.set(w, {
+        conc: estConc,
+        concSd: 0.70,
+        pk: Number.isFinite(prevPk) ? Math.max(prevPk, 0.92) : 0.95,
+        freq: Math.max(25, kidsFreq),
+        pos: 'Noun',
+      });
+    }
+  }
+
   const sylMap = new Map();
   const pronMap = new Map();
   const rpMap = new Map();
@@ -443,7 +474,7 @@ export function diagnosePhrase(indices, res, packer = null) {
   const t = indices.template ?? 1;
   const vPhysEnd = packer?.vPhys ?? 80;
   const nAnimEnd = 345;
-  const nAgentEnd = 460;
+  const nAgentEnd = 480;
 
   let words, nounIndices, adjWords;
   let verbWord = null;
@@ -662,9 +693,9 @@ export function summarizeCohort(diags) {
  * inside the live NeuralStorybookPacker (`tier === 1`, exact 4-bit DP thresholds, N1 != N2).
  */
 export function computeStructuralTopBottom(res, packer, { k = 1000, maxPerWord = 10 } = {}) {
-  const nPrime = Math.min(2200, packer.nCore);
-  const nAgentEnd = 460;
-  const vPrime = Math.min(270, packer.vHab);
+  const nPrime = Math.min(2300, packer.nCore);
+  const nAgentEnd = 480;
+  const vPrime = Math.min(280, packer.vHab);
   const viPrime = Math.min(150, packer.viCnt);
   const prepPrime = Math.min(23, packer.prepCnt);
 
@@ -679,7 +710,7 @@ export function computeStructuralTopBottom(res, packer, { k = 1000, maxPerWord =
   };
 
   const nScores = new Float64Array(nPrime);
-  for (let i = 0; i < nPrime; i++) nScores[i] = wordVal(res.nouns[i], true) + (i < 345 ? 6 : i < 460 ? 3 : 0);
+  for (let i = 0; i < nPrime; i++) nScores[i] = wordVal(res.nouns[i], true) + (i < 345 ? 6 : i < 480 ? 3 : 0);
   const aScores = new Float64Array(packer.aHab);
   for (let i = 0; i < packer.aHab; i++) aScores[i] = wordVal(res.adjs[i], false);
   const vScores = new Float64Array(vPrime);
@@ -694,14 +725,14 @@ export function computeStructuralTopBottom(res, packer, { k = 1000, maxPerWord =
     return out;
   };
 
-  // Exact Prime adjective slices matching semantic_classes.py
+  // Exact Prime adjective slices matching semantic_classes.py (v0.3.3/v0.3.4: 405 Prime adjs)
   const primeR1 = [
-    ...sortIdx(0, 115, aScores, true),
-    ...sortIdx(170, 205, aScores, true),
+    ...sortIdx(0, 175, aScores, true),
+    ...sortIdx(205, 260, aScores, true),
   ];
   const primeR2 = [
-    ...sortIdx(220, 340, aScores, true),
-    ...sortIdx(410, 430, aScores, true),
+    ...sortIdx(270, 415, aScores, true),
+    ...sortIdx(445, 475, aScores, true),
   ];
 
   function collectExtreme(desc) {
@@ -738,7 +769,7 @@ export function computeStructuralTopBottom(res, packer, { k = 1000, maxPerWord =
     const viPool = sortIdx(0, viPrime, viScores, desc).slice(0, 32);
 
     const hiS = 13;
-    const loMaxS = 12;
+    const loMaxS = Math.min(15, Math.max(12, Math.max(...packer.t1Thresh) - 22));
 
     // Template 1 (SVO-ObjAdj): N1 + V_tr + Adj + N2
     for (const v of vPool) {

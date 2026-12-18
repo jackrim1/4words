@@ -677,8 +677,10 @@ def main() -> None:
 
     # ------------------------------------------------------------------
     # 6. CONCRETE NOUNS (noun.txt, 8,600)
-    #    [0..345) N_ANIM driven directly by 4-dataset WordNet + SUBTLEX-UK (CBBC/CBeebies)
-    #             + Kuperman AoA + Brysbaert 2019 Prevalence (`animals_scored.tsv`)!
+    #    - [0..345)   N_ANIM  driven by 4-dataset `animals_scored.tsv` (bit-for-bit locked!)
+    #    - [345..480) N_FORCE (135), [480..825) N_FOOD (345), [825..2300) N_OBJ_T1 (1,475),
+    #      plus top N_OBJ_T2 driven by 6-dataset + WordNet Supersense + 4-axis GPT-2 `nouns_scored.tsv`!
+    #    - Remaining T2/T3/T4 tail filled cleanly from Brysbaert (minus hard bans & animals)!
     # ------------------------------------------------------------------
     temp_prons = dict(used_prons)
     anim_kept, anim_drop = deduplicate_phonetic(verified_animals_ordered, cmu, temp_prons)
@@ -691,11 +693,53 @@ def main() -> None:
     deduplicate_phonetic(preps + advs + adjs + verbs + verbs_intr + n_anim, cmu, used_prons)
     used_words.update(n_anim)
 
+    nouns_tsv = GEN_DIR / "nouns_scored.tsv"
+    assert nouns_tsv.exists(), "Run pipeline/build_nouns_lexicon.py first to generate nouns_scored.tsv"
+    import csv as _csv
+    scored_noun_rows: list[dict] = []
+    with nouns_tsv.open(encoding="utf-8") as nf:
+        for row in _csv.DictReader(nf, delimiter="\t"):
+            w = row["word"]
+            if w in used_words or w in all_verified_anim_set or not is_valid_noun(w):
+                continue
+            scored_noun_rows.append(row)
+
+    # Deduplicate phonetically across N_FORCE + N_FOOD + N_OBJ in GLOBAL MERIT SCORE ORDER
+    # so the highest-merit word ALWAYS wins homophone ties (e.g. `beach` > `beech`, `flower` > `flour`!)
+    rows_by_global_score = sorted(scored_noun_rows, key=lambda r: (-float(r["score"]), r["word"]))
+    temp_prons = dict(used_prons)
+    kept_scored_order, _ = deduplicate_phonetic([r["word"] for r in rows_by_global_score], cmu, temp_prons)
+    kept_scored_set = set(kept_scored_order)
+
+    scored_force = [r["word"] for r in scored_noun_rows if r["noun_class"] == "N_FORCE" and r["word"] in kept_scored_set]
+    scored_food = [r["word"] for r in scored_noun_rows if r["noun_class"] == "N_FOOD" and r["word"] in kept_scored_set]
+    scored_obj = [r["word"] for r in scored_noun_rows if r["noun_class"] == "N_OBJ" and r["word"] in kept_scored_set]
+
+    assert len(scored_force) >= N_FORCE_COUNT, f"Only {len(scored_force)} scored N_FORCE; need {N_FORCE_COUNT}"
+    assert len(scored_food) >= N_FOOD_COUNT, f"Only {len(scored_food)} scored N_FOOD; need {N_FOOD_COUNT}"
+
+    n_force = scored_force[:N_FORCE_COUNT]
+    n_food = scored_food[:N_FOOD_COUNT]
+    # Overflow from N_FORCE / N_FOOD flows cleanly into T2/T3 concrete object tail (not Prime T1!)
+    overflow_scored = scored_force[N_FORCE_COUNT:] + scored_food[N_FOOD_COUNT:]
+
+    need_obj_t1 = N_T1_PRIME - (len(n_anim) + len(n_force) + len(n_food))
+    assert len(scored_obj) >= need_obj_t1, f"Only {len(scored_obj)} scored N_OBJ for T1 Prime; need {need_obj_t1}"
+    n_obj_t1 = scored_obj[:need_obj_t1]
+    scored_t2_pool = scored_obj[need_obj_t1:] + overflow_scored
+
+    # Lock all scored nouns committed so far before topping up remaining T2/T3/T4 tail from Brysbaert!
+    committed_nouns = n_anim + n_force + n_food + n_obj_t1 + scored_t2_pool
+    used_n_all = used_words | set(committed_nouns) | all_verified_anim_set
+    tail_prons: dict[str, str] = {}
+    deduplicate_phonetic(preps + advs + adjs + verbs + verbs_intr + committed_nouns, cmu, tail_prons)
+
+    from build_nouns_lexicon import NOUN_HARD_BANS
     obj_pri = set(OBJECT_PRIORITY)
     ocean_tech = set(OCEAN_TECH_PRIORITY)
-    banned_n = EXTRA_NOUN_BLOCKLIST | VAGUE_OR_NONTHING_NOUNS | STAGE1_EXTRA_BAD_NOUNS
+    banned_n = EXTRA_NOUN_BLOCKLIST | VAGUE_OR_NONTHING_NOUNS | STAGE1_EXTRA_BAD_NOUNS | NOUN_HARD_BANS
 
-    def score_noun(w: str, d: dict, is_anim: bool, is_force: bool) -> float:
+    def score_tail_noun(w: str, d: dict) -> float:
         fp = freq_points(d["freq"]) * 0.85
         kp = known_points(d["pk"]) * 0.95
         bp = brevity_points(w, cmu) * 1.1
@@ -705,86 +749,32 @@ def main() -> None:
         if conc < 3.65:
             conc_pts -= (3.65 - conc) * 28.0
         pos_pts = 8.0 if d["pos"] == "Noun" else -8.0
-
-        bonus = 0.0
-        if is_anim and len(w) <= 8 and d["pk"] >= 0.90:
-            bonus += 16.0
-        elif is_force and len(w) <= 9 and d["pk"] >= 0.90:
-            bonus += 14.0
-        elif w in obj_pri and len(w) <= 8 and d["pk"] >= 0.90:
-            bonus += 10.0
-
-        if w in ocean_tech:
-            bonus -= 18.0
-        if w in PRIME_DEMOTE_NOUNS:
-            bonus -= 38.0
-        if d["freq"] >= 25 and d["conc"] >= 4.4 and d["pk"] >= 0.95 and len(w) <= 8:
-            bonus += 14.0
-        elif d["freq"] < 5:
-            bonus -= 14.0
-        if w.endswith((
-            "tion", "sion", "ment", "ness", "ity", "ance", "ence", "ism",
-            "ship", "hood", "logy", "cracy", "ware", "yard", "house", "room",
-            "work", "land", "scape", "graph", "meter", "scope", "phone", "front",
-        )) and len(w) >= 8:
-            bonus -= 22.0
+        bonus = -18.0 if w in ocean_tech else (10.0 if w in obj_pri and d["pk"] >= 0.90 else 0.0)
         return fp + kp + bp + sp + conc_pts + pos_pts + bonus
 
-    n_scored: list[tuple[float, str]] = []
+    tail_scored: list[tuple[float, str]] = []
     for w, d in brys.items():
-        # Exclude already-placed animals AND any leftover verified animals so zero animals leak into N_OBJ!
-        if w in used_words or w in all_verified_anim_set or w in banned_n or is_role_noun(w) or not is_valid_noun(w):
+        if w in used_n_all or w in banned_n or is_role_noun(w) or not is_valid_noun(w):
             continue
-        is_force = w in FORCE_AND_VEHICLE_NOUNS
-        is_curated = (is_force or w in obj_pri or w in FOOD_PLANT_NOUNS) and d["pk"] >= 0.85
-        if is_curated:
-            d_eff = {**d, "pos": "Noun"}
-            n_scored.append((score_noun(w, d_eff, False, is_force), w))
-        elif d["pos"] == "Noun" and d["pk"] >= 0.72:
-            n_scored.append((score_noun(w, d, False, False), w))
+        if d["pos"] == "Noun" and d["pk"] >= 0.72:
+            tail_scored.append((score_tail_noun(w, d), w))
         elif d["pos"] == "#N/A" and d["conc"] >= 3.9 and d["pk"] >= 0.90 and w in cmu:
-            n_scored.append((score_noun(w, d, False, False) - 10.0, w))
+            tail_scored.append((score_tail_noun(w, d) - 10.0, w))
 
-    n_scored.sort(key=lambda x: (-x[0], x[1]))
-    temp_prons = dict(used_prons)
-    n_rem_kept, n_drop = deduplicate_phonetic([w for _, w in n_scored], cmu, temp_prons)
-    need_non_anim = N_TOTAL_COUNT - N_ANIM_COUNT
-    assert len(n_rem_kept) >= need_non_anim, f"Only {len(n_rem_kept)} clean non-animal nouns; need {need_non_anim}"
+    tail_scored.sort(key=lambda x: (-x[0], x[1]))
+    tail_kept, _ = deduplicate_phonetic([w for _, w in tail_scored], cmu, tail_prons)
 
-    top_pool = n_rem_kept[:need_non_anim]
-    used_n = set(n_anim)
-
-    n_force = [w for w in top_pool if w not in used_n and w in FORCE_AND_VEHICLE_NOUNS and brys[w]["conc"] >= 3.4 and w not in PRIME_DEMOTE_NOUNS][:N_FORCE_COUNT]
-    used_n.update(n_force)
-
-    n_food = [w for w in top_pool if w not in used_n and w in FOOD_PLANT_NOUNS and brys[w]["conc"] >= 3.6 and w not in PRIME_DEMOTE_NOUNS][:N_FOOD_COUNT]
-    used_n.update(n_food)
-
-    rem_n = [w for w in top_pool if w not in used_n]
-    # Strict Storybook Tier 1 Prime Objects: CMUdict + Conc.M >= 4.15 + pk >= 0.92 + non-demoted
-    rem_prime = [
-        w for w in rem_n
-        if w in cmu and w not in PRIME_DEMOTE_NOUNS and brys[w]["conc"] >= 4.15 and brys[w]["pk"] >= 0.92
-    ]
-    rem_prime_set = set(rem_prime)
-    rem_concrete = [
-        w for w in rem_n
-        if w not in rem_prime_set and brys[w]["conc"] >= 3.65 and brys[w]["pk"] >= 0.85
-    ]
-    rem_concrete_set = set(rem_concrete)
-    rem_other = [w for w in rem_n if w not in rem_prime_set and w not in rem_concrete_set]
-
-    need_obj_t1 = N_T1_PRIME - (len(n_anim) + len(n_force) + len(n_food))
+    rem_after_t1 = scored_t2_pool + tail_kept
     need_obj_t2 = N_T2_URBAN - N_T1_PRIME
     need_obj_t3 = N_T3_RURAL - N_T2_URBAN
+    need_t4 = N_TOTAL_COUNT - N_T3_RURAL
+    assert len(rem_after_t1) >= need_obj_t2 + need_obj_t3 + need_t4, (
+        f"Only {len(rem_after_t1)} clean tail nouns; need {need_obj_t2 + need_obj_t3 + need_t4}"
+    )
 
-    all_concrete_ordered = rem_prime + rem_concrete + rem_other
-    assert len(rem_prime) >= need_obj_t1, f"Only {len(rem_prime)} strict storybook T1 objects; need {need_obj_t1}"
-
-    n_obj_t1 = all_concrete_ordered[:need_obj_t1]
-    n_obj_t2 = all_concrete_ordered[need_obj_t1 : need_obj_t1 + need_obj_t2]
-    n_obj_t3 = all_concrete_ordered[need_obj_t1 + need_obj_t2 : need_obj_t1 + need_obj_t2 + need_obj_t3]
-    n_deep_t4 = all_concrete_ordered[need_obj_t1 + need_obj_t2 + need_obj_t3 :]
+    n_obj_t2 = rem_after_t1[:need_obj_t2]
+    n_obj_t3 = rem_after_t1[need_obj_t2 : need_obj_t2 + need_obj_t3]
+    n_deep_t4 = rem_after_t1[need_obj_t2 + need_obj_t3 : need_obj_t2 + need_obj_t3 + need_t4]
 
     assert len(n_anim) == N_ANIM_COUNT, f"N_ANIM: {len(n_anim)} != {N_ANIM_COUNT}"
     assert len(n_force) == N_FORCE_COUNT, f"N_FORCE: {len(n_force)} != {N_FORCE_COUNT}"
@@ -792,7 +782,7 @@ def main() -> None:
     assert len(n_obj_t1) == need_obj_t1
     assert len(n_obj_t2) == need_obj_t2
     assert len(n_obj_t3) == need_obj_t3
-    assert len(n_deep_t4) == N_TOTAL_COUNT - N_T3_RURAL
+    assert len(n_deep_t4) == need_t4
 
     nouns = n_anim + n_force + n_food + n_obj_t1 + n_obj_t2 + n_obj_t3 + n_deep_t4
     assert len(nouns) == N_TOTAL_COUNT

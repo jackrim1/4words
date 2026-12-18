@@ -60,13 +60,13 @@ VI_COUNT = 180
 VI_PRIME_COUNT = 150
 
 N_ANIM_COUNT = 345
-N_FORCE_COUNT = 115
-N_AGENT_END = N_ANIM_COUNT + N_FORCE_COUNT  # 460
-N_FOOD_COUNT = 320
-N_FOOD_END = N_AGENT_END + N_FOOD_COUNT     # 780
-N_T1_PRIME = 2200   # Ultra-storybook Tier 1 Prime Populated (67.7B cells — 16.8x smaller than v0.2!)
-N_T2_URBAN = 3600   # Clean concrete Tier 2 Global Urban (572.4B cells)
-N_T3_RURAL = 5200   # Concrete Tier 3 Rural Habited (1,291.6B cells; scored core)
+N_FORCE_COUNT = 135
+N_AGENT_END = N_ANIM_COUNT + N_FORCE_COUNT  # 480
+N_FOOD_COUNT = 345
+N_FOOD_END = N_AGENT_END + N_FOOD_COUNT     # 825
+N_T1_PRIME = 2300   # Ultra-storybook Tier 1 Prime Populated (100% 10yo-verified concrete nouns, 0 manual exclusions!)
+N_T2_URBAN = 3600   # Clean concrete Tier 2 Global Urban (587.7B cells)
+N_T3_RURAL = 5200   # Concrete Tier 3 Rural Habited (1,291.7B cells; scored core)
 N_TOTAL_COUNT = 8600
 
 # Backwards-compatible aliases

@@ -144,9 +144,9 @@ test('v0.3 semantic blocks place vivid animals, genuine forces, foods, storybook
   const viPrime = new Set(verbsIntr.slice(0, 150));
 
   const animNouns = new Set(nouns.slice(0, 345));
-  const forceNouns = new Set(nouns.slice(345, 460));
-  const foodNouns = new Set(nouns.slice(460, 780));
-  const primeObjNouns = new Set(nouns.slice(780, 2200));
+  const forceNouns = new Set(nouns.slice(345, 480));
+  const foodNouns = new Set(nouns.slice(480, 825));
+  const primeObjNouns = new Set(nouns.slice(825, 2300));
 
   for (const w of [
     'warm', 'tiny', 'tall', 'round', 'hot', 'new', 'straight', 'open', 'blank',
@@ -211,27 +211,66 @@ test('v0.3 semantic blocks place vivid animals, genuine forces, foods, storybook
   ]) {
     assert.ok(animNouns.has(w), `Expected 10yo-verified animate creature in [0..344]: ${w}`);
   }
-  // Confirm zero verified 10yo animals from animals_scored.tsv leaked into N_OBJ [780..8600)
+  // Confirm zero verified 10yo animals from animals_scored.tsv leaked into N_OBJ [825..8600)
   const animalsTsv = fs.readFileSync(path.join(GEN_DIR, 'animals_scored.tsv'), 'utf8').trim().split('\n');
   const verifiedAnimalSet = new Set(animalsTsv.slice(1).map((line) => line.split('\t')[1]));
-  for (let i = 780; i < nouns.length; i++) {
+  for (let i = 825; i < nouns.length; i++) {
     assert.ok(
       !verifiedAnimalSet.has(nouns[i]),
       `Verified animal "${nouns[i]}" leaked into inanimate N_OBJ at index ${i}`
     );
   }
-  for (const w of ['boat', 'ship', 'train', 'moon', 'sun', 'comet']) {
-    assert.ok(forceNouns.has(w), `Expected genuine force/vehicle noun in [345..459]: ${w}`);
+  for (const w of [
+    'boat', 'ship', 'train', 'moon', 'sun', 'comet', 'cloud', 'storm', 'wind',
+    'rain', 'snow', 'breeze', 'tram', 'tsunami', 'helicopter', 'motorcycle',
+    'thunderstorm', 'spaceship', 'motorboat', 'skateboard', 'ambulance',
+    'steamboat', 'lifeboat', 'houseboat', 'hovercraft',
+  ]) {
+    assert.ok(forceNouns.has(w), `Expected 10yo force/vehicle noun in [345..479]: ${w}`);
   }
   // Stationary household appliances must NOT masquerade as verb-capable forces/vehicles!
-  for (const stationary of ['lamp', 'clock', 'stove', 'fan', 'oven', 'toaster']) {
+  for (const stationary of ['lamp', 'clock', 'stove', 'fan', 'oven', 'toaster', 'wheelbarrow']) {
     assert.ok(!forceNouns.has(stationary), `Stationary object "${stationary}" must NOT be in Force/Vehicle block`);
   }
-  for (const w of ['apple', 'pizza', 'pie', 'peach']) {
-    assert.ok(foodNouns.has(w), `Expected food/plant noun in [460..779]: ${w}`);
+  for (const w of [
+    'apple', 'pizza', 'pie', 'peach', 'chocolate', 'cauliflower', 'wildflower',
+    'bluebell', 'honey', 'milk', 'bread', 'cheese', 'soup', 'butter', 'rice',
+    'coffee', 'corn', 'juice', 'sugar', 'jam', 'syrup', 'tea', 'flower',
+  ]) {
+    assert.ok(foodNouns.has(w), `Expected 10yo food/plant noun in [480..824]: ${w}`);
   }
-  for (const w of ['teapot', 'book', 'boot', 'tent']) {
-    assert.ok(primeObjNouns.has(w), `Expected concrete object noun in Tier 1 Prime [780..2199]: ${w}`);
+  for (const w of [
+    'teapot', 'book', 'boot', 'tent', 'water', 'ice', 'sand', 'mud', 'paper',
+    'soap', 'chalk', 'clay', 'ocean', 'sea', 'sky', 'beach', 'telescope',
+    'wheelbarrow', 'farmhouse', 'riverbank', 'candlestick', 'honeycomb',
+    'skyscraper', 'xylophone', 'doghouse', 'birdcage', 'chalkboard', 'lampshade',
+    'windowsill', 'slide', 'comb', 'sail', 'straw', 'home', 'airport',
+  ]) {
+    assert.ok(primeObjNouns.has(w), `Expected 10yo concrete object noun in Tier 1 Prime [825..2299]: ${w}`);
+  }
+  // Verify 100% of all 1,955 non-animal Tier 1 Prime nouns [345..2300) pass the 6-dataset 10yo gate in nouns_scored.tsv
+  const nounsTsv = fs.readFileSync(path.join(GEN_DIR, 'nouns_scored.tsv'), 'utf8').trim().split('\n');
+  const nHdr = nounsTsv[0].split('\t');
+  const iNWord = nHdr.indexOf('word');
+  const iNPass10 = nHdr.indexOf('passes_10yo');
+  const verified10yoNouns = new Set();
+  for (let i = 1; i < nounsTsv.length; i++) {
+    const cols = nounsTsv[i].split('\t');
+    if (cols[iNPass10] === '1') verified10yoNouns.add(cols[iNWord]);
+  }
+  for (let i = 345; i < 2300; i++) {
+    assert.ok(verified10yoNouns.has(nouns[i]), `Tier 1 Prime noun "${nouns[i]}" (#${i}) did not pass 10yo gate in nouns_scored.tsv`);
+  }
+  const nounSetAll = new Set(nouns);
+  for (const badNoun of [
+    'hemlock', 'lesion', 'clot', 'plasma', 'serum', 'pimple', 'cognac', 'sherry',
+    'keg', 'hemp', 'roulette', 'butane', 'propane', 'toner', 'platoon', 'auntie',
+    'momma', 'vet', 'welder', 'courier', 'bellhop', 'nudge', 'bite', 'sip',
+    'squat', 'limp', 'crouch', 'snort', 'smirk', 'golf', 'soccer', 'hockey',
+    'rugby', 'judo', 'polo', 'scuba', 'jockstrap', 'spitball', 'hairball',
+    'vaseline', 'velcro', 'lego', 'ipod', 'xbox',
+  ]) {
+    assert.ok(!nounSetAll.has(badNoun), `v0.3.4 banned leak "${badNoun}" appeared in noun.txt`);
   }
   for (const w of ['covered', 'framed', 'mirrored', 'shaded', 'lit', 'filled', 'blanketed', 'reflected']) {
     assert.ok(vPhys.has(w), `Expected strictly physical verb in V_PHYS[0..79]: ${w}`);

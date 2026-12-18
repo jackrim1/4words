@@ -235,3 +235,27 @@ Leveraging the **16.8× smaller Tier 1**, eliminated `-ly` adverbs globally (`ad
 | **Bottom 1k Floor (T1 Prime) — Mental Imagery** | `71.6` | **`72.6`** | **`+1.0 pts`** |
 | **Top 1k Ceiling (T1 Prime) — GPT-2 / Visual `logP`** | `-36.85 / -55.89` | **`-36.48 / -55.17`** | **`+0.37 / +0.72 nats`** |
 | **Offline `neural_tables.bin` Size (gzip)** | `0.95 MB` | **`1.02 MB`** (`3.95 MB` raw) | `+70 KB` for `+40` scored adjs |
+
+---
+
+## Experiment 9: 6-Dataset + WordNet 26-Supersense + 4-Axis GPT-2 Concrete Noun Lexicon (`v0.3.4`)
+
+**Motivation:** With Animals (`v0.3.1`), Verbs & Preps (`v0.3.2`), and Adjectives (`v0.3.3`) all 100% 10-year-old verified, auditing the remaining non-animal noun blocks (`N_FORCE`, `N_FOOD`, `N_OBJ`) revealed `109` pure non-concrete leaks in Tier 1 Prime (`nudge`, `bite`, `golf`, `hockey`, `lesion`, `clot`, `cognac`, `auntie`, `smirk`, `hemlock`, `current`, `present`) alongside `121+` trapped 10yo concrete nouns (`helicopter`, `motorcycle`, `telescope`, `wheelbarrow`, `cauliflower`, `wildflower`, `chocolate`, `farmhouse`, `riverbank`, `skyscraper`, `xylophone`) and iconic missing countable & storybook mass nouns (`cloud`, `storm`, `ocean`, `sea`, `sky`, `water`, `snow`, `rain`, `ice`, `sand`, `mud`, `honey`, `milk`, `bread`, `cheese`, `soup`, `butter`, `tea`).
+
+**Implementation ([`pipeline/build_nouns_lexicon.py`](../pipeline/build_nouns_lexicon.py) → [`nouns_scored.tsv`](../data/generated/nouns_scored.tsv)):**
+- Intersected all ~60k WordNet single-word nouns and 26 lexicographer supersenses with SUBTLEX-UK (`CBBC`/`CBeebies`), Kuperman AoA, Brysbaert 2019 Prevalence, Brysbaert 2014 Concreteness (`Conc.M >= 3.85`, `>= 4.25` for non-concrete primary senses), Lancaster Sensorimotor Norms, and a 4-axis offline GPT-2 noun prober.
+- Preserved all `345` animals, `405` Prime adjectives, `280` Prime transitive verbs, `150` Prime intransitives, and `26` prepositions bit-for-bit; deduplicated homophones globally by merit score (`beach > beech`, `flower > flour`, `tea` unlocked by yielding golf `tee`).
+- Expanded active Tier 1 Prime nouns from `2,081` → **`2,300`** (`345` Anim + `135` Force + `345` Food + `1,475` Concrete Objects, `100%` 10yo-verified, zero manual `PRIME_NOUN_EXCLUSIONS`), raising Tier 1 Prime-only capacity (`S >= 34`) to `112.24B` and tightening all 5 Tier 1 DP thresholds to **`S >= [36, 38, 40, 36, 36]`**!
+
+| Benchmark Cohort & Metric (1,000 live-verified phrases each) | `v0.3-alpha` | `v0.3.3` (+Adjs) | **`v0.3.4` (All 5 Slots 100% 10yo)** | `v0.3-alpha → v0.3.4` Cumulative |
+|---|---:|---:|---:|---:|
+| **Control 1k (T1 Prime) — Mental Imagery** | `94.6` (`99.6%` vivid) | `95.2` (`99.9%` vivid) | **`95.1`** (`99.9%` vivid, **`100%`** Clash-Free!) | **`+0.5 pts`** |
+| **Control 1k (T1 Prime) — GPT-2 `logP`** | `-50.68` | `-49.40` | **`-49.22`** (med `-49.26`) | **`+1.46 nats` (`4.3×` prob!)** |
+| **Control 1k (T1 Prime) — Visual-Caption `logP`** | `-69.76` | `-68.26` | **`-68.18`** (visPPL `321.0`) | **`+1.58 nats` (`4.9×` prob!)** |
+| **Urban Ctrl 1k (T2 Urban) — GPT-2 `logP`** | `-54.53` | `-54.08` | **`-54.07`** | **`+0.46 nats`** |
+| **Rural Ctrl 1k (T3 Rural) — GPT-2 / Visual `logP`** | `-57.42 / -76.64` | `-57.21 / -76.09` | **`-56.92 / -75.96`** | **`+0.50 / +0.68 nats`** |
+| **Bottom 1k Floor (T1 Prime) — GPT-2 `logP`** | `-61.23` | `-57.38` | **`-56.21`** (medPPL `756.7`!) | **`+5.02 nats` (`151×` prob!!)** |
+| **Bottom 1k Floor (T1 Prime) — Visual-Caption `logP`** | `-82.67` | `-79.02` | **`-78.49`** (visPPL `353.2`!) | **`+4.18 nats` (`65×` prob!!)** |
+| **Bottom 1k Floor (T1 Prime) — Structural Imagery / Clash-Free** | `70.5` | `72.6` (`83.7%`) | **`74.3` (`100.0%` Clash-Free!!)** | **`+3.8 pts` (`0` clashes!)** |
+| **Top 1k Ceiling (T1 Prime) — GPT-2 / Visual `logP`** | `-36.15 / -55.03` | `-36.48 / -55.17` | **`-36.46 / -55.15`** | **`100.0/100` Imagery** |
+| **Offline `neural_tables.bin` Size (gzip)** | `1.09 MB` | `1.02 MB` | **`1.01 MB`** (`3.95 MB` raw) | **`-7%` smaller** |

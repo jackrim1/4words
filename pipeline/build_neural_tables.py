@@ -578,10 +578,21 @@ def main() -> None:
     v_core = verbs[:V_HAB_COUNT]
     a_core = adjs[:A_HAB_COUNT]
 
-    # Exact wordlist content hash for GPT-2 raw score cache
+    nouns_meta: dict[str, dict] = {}
+    mass_nouns: set[str] = set()
+    nouns_tsv = GEN_DIR / "nouns_scored.tsv"
+    if nouns_tsv.exists():
+        with nouns_tsv.open(encoding="utf-8") as nf:
+            for row in csv.DictReader(nf, delimiter="\t"):
+                nouns_meta[row["word"]] = row
+                if row.get("is_mass") == "1":
+                    mass_nouns.add(row["word"])
+
+    # Exact wordlist content hash for GPT-2 raw score cache (includes mass_nouns tag set!)
     h = hashlib.sha256()
     for lst in (preps, a_core, v_core, verbs_intr, n_core):
         h.update(("\n".join(lst) + "\n").encode("utf-8"))
+    h.update(("MASS:" + ",".join(sorted(mass_nouns)) + "\n").encode("utf-8"))
     cache_key = h.hexdigest()[:14]
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_npz = CACHE_DIR / f"gpt2_pair_scores_v03_{cache_key}.npz"
@@ -608,7 +619,7 @@ def main() -> None:
             model, tok, [f"The {n}" for n in n_core], v_core, "The fox", device
         )
         nv_vis = score_pair_matrix_fast_exact_cont(
-            model, tok, [f"A vivid illustration of {indef_article(n, cmu)} {n} that" for n in n_core], v_core, "A vivid illustration of a fox that", device
+            model, tok, [f"A vivid illustration of {'the' if n in mass_nouns else indef_article(n, cmu)} {n} that" for n in n_core], v_core, "A vivid illustration of a fox that", device
         )
         raw_nv = (0.55 * nv_story + 0.45 * nv_vis).astype(np.float32)
 
@@ -619,16 +630,18 @@ def main() -> None:
         vn_the = score_pair_matrix_fast_exact_cont(
             model, tok, [f"A painting of a fox that {v} the" for v in v_core], n_core, "A painting of a fox that found the", device
         )
-        raw_vn = (0.55 * vn_a + 0.45 * vn_the).astype(np.float32)
+        # Use pure `"the"` prompt for mass nouns (`"ate the honey"`, `"splashed the water"`)!
+        is_mass_vec = np.array([n in mass_nouns for n in n_core], dtype=bool)
+        raw_vn = np.where(is_mass_vec[None, :], vn_the, 0.55 * vn_a + 0.45 * vn_the).astype(np.float32)
 
-        print("  [3/6] Q_an  (440 x 5200): Adj -> N (story + visual-caption)...")
+        print("  [3/6] Q_an  (480 x 5200): Adj -> N (story + visual-caption)...")
         an_a = score_pair_matrix_fast_exact_cont(
             model, tok, [f"A {a}" for a in a_core], n_core, "A golden", device
         )
-        an_vis = score_pair_matrix_fast_exact_cont(
-            model, tok, [f"A clear picture of {indef_article(a, cmu)} {a}" for a in a_core], n_core, "A clear picture of a golden", device
+        an_the = score_pair_matrix_fast_exact_cont(
+            model, tok, [f"A clear picture of the {a}" for a in a_core], n_core, "A clear picture of the golden", device
         )
-        raw_an = (0.50 * an_a + 0.50 * an_vis).astype(np.float32)
+        raw_an = np.where(is_mass_vec[None, :], an_the, 0.50 * an_a + 0.50 * an_the).astype(np.float32)
 
         print("  [4/6] Q_nvi (5200 x 180): N -> V_intr (visual scene)...")
         nvi_a = score_pair_matrix_fast_exact_cont(
@@ -641,7 +654,7 @@ def main() -> None:
 
         print("  [5/6] Q_n1p (5200 x 26): N1 -> Prep (spatial scene)...")
         raw_n1p = score_pair_matrix_fast_exact_cont(
-            model, tok, [f"A painting of {indef_article(n, cmu)} {n}" for n in n_core], preps, "A painting of a teapot", device
+            model, tok, [f"A painting of {'the' if n in mass_nouns else indef_article(n, cmu)} {n}" for n in n_core], preps, "A painting of a teapot", device
         ).astype(np.float32)
 
         print("  [6/6] Q_pn2 (26 x 5200): Prep -> N2 (spatial scene)...")
@@ -651,7 +664,7 @@ def main() -> None:
         pn2_b = score_pair_matrix_fast_exact_cont(
             model, tok, [f"A fox {p} a" for p in preps], n_core, "A fox beside a", device
         )
-        raw_pn2 = (0.55 * pn2_a + 0.45 * pn2_b).astype(np.float32)
+        raw_pn2 = np.where(is_mass_vec[None, :], pn2_a, 0.55 * pn2_a + 0.45 * pn2_b).astype(np.float32)
 
         np.savez_compressed(
             cache_npz,
@@ -683,7 +696,7 @@ def main() -> None:
         model = AutoModelForCausalLM.from_pretrained("gpt2", local_files_only=True).to(device).eval()
         u_n_the = (
             0.5 * score_pair_matrix_fast_exact_cont(model, tok, ["The"], n_core, "The", device)[0]
-            + 0.5 * score_pair_matrix_fast_exact_cont(model, tok, ["A vivid illustration of a"], n_core, "A vivid illustration of a", device)[0]
+            + 0.5 * score_pair_matrix_fast_exact_cont(model, tok, ["A vivid illustration of the"], n_core, "A vivid illustration of the", device)[0]
         ).astype(np.float32)
         u_a_indef = (
             0.5 * score_pair_matrix_fast_exact_cont(model, tok, ["The"], a_core, "The", device)[0]
@@ -735,10 +748,38 @@ def main() -> None:
     # ------------------------------------------------------------------
     # Per-word Mental Imagery + Everyday Familiarity + Speech Crispness priors
     # ------------------------------------------------------------------
-    def word_imagery_prior(w: str, is_verified_animal: bool = False, is_verb: bool = False, is_adj: bool = False) -> float:
+    def word_imagery_prior(w: str, is_verified_animal: bool = False, is_verb: bool = False, is_adj: bool = False, is_noun: bool = False) -> float:
         d = brys.get(w)
         vm = verbs_meta.get(w) if is_verb else None
         am = adjs_meta.get(w) if is_adj else None
+        nm = nouns_meta.get(w) if is_noun else None
+        if nm is not None:
+            conc = d["conc"] if d else (float(nm["conc_m"]) if nm.get("conc_m") else 4.55)
+            sd = d["conc_sd"] if d else (float(nm["conc_sd"]) if nm.get("conc_sd") else 0.70)
+            pk = float(nm["prev_pk"]) if nm.get("prev_pk") else (d["pk"] if d else 0.96)
+            freq = max(d["freq"] if d else 0.0, float(nm.get("kids_freq") or 0.0), 25.0)
+            lanc_v = float(nm.get("lanc_vis") or 3.8)
+            aoa_v = float(nm["aoa"]) if nm.get("aoa") else 7.5
+            syl = syllable_count(w, cmu)
+            p = (
+                (conc - 4.0) * 0.65
+                + (0.9 - sd) * 0.40
+                + (lanc_v - 3.6) * 0.45
+                + max(-0.8, min(0.8, (7.5 - aoa_v) * 0.16))
+                + (pk - 0.95) * 3.0
+                + math.log10(max(1.0, freq)) * 0.25
+            )
+            if syl <= 2:
+                p += 0.35
+            elif syl >= 4:
+                p -= 0.70
+            if len(w) <= 6:
+                p += 0.25
+            elif len(w) >= 10:
+                p -= 0.50
+            if is_spelling_tricky(w):
+                p -= 0.80
+            return float(p)
         if am is not None:
             conc = d["conc"] if d else (float(am["conc_m"]) if am.get("conc_m") else 3.5)
             pk = float(am["prev_pk"]) if am.get("prev_pk") else (d["pk"] if d else 0.96)
@@ -808,7 +849,7 @@ def main() -> None:
             p -= 0.80
         return float(p)
 
-    n_pri = np.array([word_imagery_prior(w, i < N_ANIM_COUNT) for i, w in enumerate(n_core)], dtype=np.float32)
+    n_pri = np.array([word_imagery_prior(w, i < N_ANIM_COUNT, is_noun=(i >= N_ANIM_COUNT)) for i, w in enumerate(n_core)], dtype=np.float32)
     v_pri = np.array([word_imagery_prior(w, is_verb=True) for w in v_core], dtype=np.float32)
     a_pri = np.array([word_imagery_prior(w, is_adj=True) for w in a_core], dtype=np.float32)
     vi_pri = np.array([word_imagery_prior(w, is_verb=True) for w in verbs_intr], dtype=np.float32)
@@ -837,10 +878,11 @@ def main() -> None:
     a_is_t2[A_R1_END : A_R1_END + A_R2_UNIV_T2] = True
     a_is_t2[r2_taste_start : r2_taste_start + A_R2_TASTE_T2] = True
 
-    n_is_prime = np.array(
-        [(i < N_T1_PRIME) and (n_core[i] not in PRIME_NOUN_EXCLUSIONS) for i in range(N_T3_RURAL)],
-        dtype=bool,
-    )
+    # v0.3.4: All Tier 1 Prime nouns in [0..N_T1_PRIME) are 100% 10yo-verified & physically concrete by construction!
+    n_is_prime = np.arange(N_T3_RURAL) < N_T1_PRIME
+    non_edible_plants = set(NON_EDIBLE_PLANT_NOUNS) | {
+        nw for nw, nm in nouns_meta.items() if nm.get("non_edible_plant") == "1"
+    }
     n_is_agent = np.arange(N_T3_RURAL) < N_AGENT_END
     n_is_t2 = np.arange(N_T3_RURAL) < N_T2_URBAN
     v_is_prime = np.arange(V_HAB_COUNT) < V_PRIME_COUNT
@@ -873,7 +915,7 @@ def main() -> None:
             m_vn[vi, :N_AGENT_END] = False
             m_vn[vi, N_FOOD_END:] = False
             for ni in range(N_AGENT_END, N_FOOD_END):
-                if n_core[ni] in NON_EDIBLE_PLANT_NOUNS:
+                if n_core[ni] in non_edible_plants:
                     m_vn[vi, ni] = False
         elif v in strict_inanim_obj:
             m_vn[vi, :N_ANIM_COUNT] = False
