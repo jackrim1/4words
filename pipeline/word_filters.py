@@ -9,11 +9,12 @@ ASCII_WORD_RE = re.compile(r"^[a-z]{3,12}$")
 
 # Unambiguous singular nouns ending in 's' explicitly reviewed per Section 3.1
 ALLOWED_SINGULAR_S_NOUNS = {
-    "abacus", "albatross", "atlas", "brass", "cactus", "canvas", "chassis",
-    "citrus", "compass", "crocus", "cutlass", "cypress", "fortress", "glass",
-    "grass", "harness", "hibiscus", "ibis", "iris", "lotus", "mantis",
-    "mattress", "moss", "nautilus", "octopus", "papyrus", "platypus",
-    "thermos", "trellis", "walrus",
+    "abacus", "albatross", "atlas", "brass", "brontosaurus", "cactus", "canvas",
+    "chassis", "citrus", "compass", "crocus", "cutlass", "cypress", "fortress",
+    "glass", "grass", "harness", "hibiscus", "hippopotamus", "ibis", "iris",
+    "loris", "lotus", "mantis", "mattress", "moss", "nautilus", "octopus",
+    "papyrus", "platypus", "rhinoceros", "stegosaurus", "thermos", "trellis",
+    "triceratops", "walrus",
 }
 
 # Short, unambiguous, high-frequency transitive irregular past-tense verbs

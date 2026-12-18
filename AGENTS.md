@@ -22,6 +22,7 @@ pipeline/                 Python 3 data curation, spatial audit, mask & offline 
   word_scoring.py         Smooth psycholinguistic + mental-imagery (Conc.M / Conc.SD) merit scorer
   semantic_classes.py     v0.3 5-slot semantic blocks & exact boundary constants (synchronized with FWPK v2 header)
   english_prevalence.py   Country-level L1+L2 English prevalence & Anglosphere core definitions
+  build_animals_lexicon.py 4-dataset 10yo animal pipeline (WordNet animal.n.01 + SUBTLEX-UK CBBC/CBeebies + Kuperman AoA + Brysbaert 2019 Prevalence) -> data/generated/animals_scored.tsv
   build_lexicon.py        Unified builder -> all 5 disjoint, 0-cross-slot-homophone wordlists + phonemes.tsv (no adv.txt)
   build_mask.py           Generates data/generated/tier_mask.bin (FWMK v4, 3.54 MB raw / 1.43 MB gz, 4 tiers, 2 km tiles)
   spatial_eval.py         1,000-random-per-tier spatial audit + exact 2.02M-hex global population & landmark recall matrix
@@ -99,7 +100,7 @@ Never break any of the following without updating `docs/SPEC.md`, `docs/DECISION
    - Tier 3 (`Rural Habited`): `1,291,707,482,112n` cells `<= packer.tierCapacities[3]` (`1.44T`).
    - Tier 4 (`Wilderness & Oceans`): `29,985,508,549,098n` cells `<= packer.tierCapacities[4]` (`53.50T`; Mongolia steppe `47.49853, 101.31074` MUST be Tier 4).
 3. **Exact 5-Slot Adverb-Free Wordlist Sizes, Global Disjointness & Zero Cross-Slot Homophones**:
-   - `prep.txt = 26` (`[0..22]` singular-grammatical Prime; `[23..25]` `amid/among/between` demoted out of Tier 1), **NO `adv.txt`**, `adj.txt = 600` (`170` R1_UNIV / `50` R1_MOOD / `190` R2_UNIV / `30` R2_TASTE / `160` T4), `verb.txt = 600` (`100` `V_PHYS` / `340` `V_AGENT` / `160` T4), `verb_intr.txt = 180`, `noun.txt = 8,600` (`275` Anim / `115` active Force-Veh / `320` Food-Plant / `N_T1_PRIME = 2,200` / `N_T2_URBAN = 3,600` / `N_T3_RURAL = 5,200` scored core / `3,400` T4 tail).
+   - `prep.txt = 26` (`[0..22]` singular-grammatical Prime; `[23..25]` `amid/among/between` demoted out of Tier 1), **NO `adv.txt`**, `adj.txt = 600` (`170` R1_UNIV / `50` R1_MOOD / `190` R2_UNIV / `30` R2_TASTE / `160` T4), `verb.txt = 600` (`100` `V_PHYS` / `340` `V_AGENT` / `160` T4), `verb_intr.txt = 180`, `noun.txt = 8,600` (`345` 10yo-verified Anim from `animals_scored.tsv` / `115` active Force-Veh -> `N_AGENT_END = 460` / `320` Food-Plant / `N_T1_PRIME = 2,200` / `N_T2_URBAN = 3,600` / `N_T3_RURAL = 5,200` scored core / `3,400` T4 tail).
    - All 5 lists MUST be pairwise disjoint (`∅` intersection) with **ZERO** US ARPAbet or UK-RP coda-R homophone collisions *within or across* all 5 slots!
    - `NeuralStorybookPacker` asserts exact bit-for-bit capacity parity against Python's `FWPK` v2 header at load time.
 4. **Strict Bijection, Zero Repetition & Strict Prime Tier-Gating**: `decode(encode(grid_id)) === grid_id`, `N1 !== N2` across 100% of T1/T2/T4/T5 addresses, Royal Order `a1 < aR1 <= a2` for T3, `0.0%` inanimate verb subjects and `0.0%` plural-prep clashes in Tier 1 Prime, and `TOTAL_PHRASES === 55,627,214,880,000n`.

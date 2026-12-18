@@ -87,14 +87,14 @@ All 5 lists are built sequentially with a shared US ARPAbet + UK RP coda-`R` pho
   - `440..599` (`160`): Tier 4 Wilderness/Ocean tail adjectives
 - **`verb.txt`** (`600`, transitive past verbs; scored core = `440`, Prime `0..269`):
   - `0..99` (`100`): **`V_PHYS`** strictly spatial/optical/physical contact verbs
-  - `100..439` (`340`): **`V_AGENT`** agentive verbs (**Animate `N1 < 275` ONLY** for `ANIMATE_ONLY_TRANS_VERBS`; active Forces/Vehicles `< 390` allowed only on physical/motion verbs)
+  - `100..439` (`340`): **`V_AGENT`** agentive verbs (**Animate `N1 < 345` ONLY** for `ANIMATE_ONLY_TRANS_VERBS`; active Forces/Vehicles `[345..460)` allowed only on physical/motion verbs)
   - `440..599` (`160`): Tier 4 tail verbs
 - **`verb_intr.txt`** (`180`, Prime `0..149`): Vivid drawable intransitive past verbs (`glowed`, `fell`, `vanished`, `creaked`, `sparkled`, …; animate-only & plant-only verbs hard-gated in `Q_nvi`).
-- **`noun.txt`** (`8,600`, 100% real Brysbaert English nouns; scored core `N_CORE = 5,200`):
-  - `0..274` (`275`): **Animate** creatures (`dog`, `cat`, `fox`, `bear`, `owl`, `otter`, …)
-  - `275..389` (`115`): **Active Natural Forces & Moving Vehicles** (`boat`, `ship`, `train`, `moon`, `sun`, `comet`, …; stationary appliances purged)
-  - `390..709` (`320`): **Foods & Plants** (`apple`, `pie`, `peach`, `oak`, `fern`, …; non-edible plants blocked from eating verbs)
-  - `710..2,199` (Prime pool `N_T1_PRIME = 2,200` minus clinical/non-storybook exclusions): **Tier 1 Prime Concrete Storybook Objects**
+- **`noun.txt`** (`8,600`, scored core `N_CORE = 5,200`):
+  - `0..344` (`345`): **10-Year-Old-Verified Real Animals** built by intersecting Princeton WordNet (`animal.n.01`) + SUBTLEX-UK (`CBBC` & `CBeebies`) + Kuperman (2012) AoA + Brysbaert (2019) Word Prevalence ([`animals_scored.tsv`](../data/generated/animals_scored.tsv))
+  - `345..459` (`115`): **Active Natural Forces & Moving Vehicles** (`boat`, `ship`, `train`, `moon`, `sun`, `comet`, …; stationary appliances purged)
+  - `460..779` (`320`): **Foods & Plants** (`apple`, `pie`, `peach`, `oak`, `fern`, …; non-edible plants blocked from eating verbs)
+  - `780..2,199` (Prime pool `N_T1_PRIME = 2,200` minus clinical/non-storybook exclusions): **Tier 1 Prime Concrete Storybook Objects**
   - `2,200..3,599`: **Tier 2 Global Urban Concrete Nouns** (`N_T2_URBAN = 3,600`)
   - `3,600..5,199`: **Tier 3 Rural Concrete Nouns** (`N_T3_RURAL = 5,200`)
   - `5,200..8,599` (`3,400`): **Tier 4 Deep Wilderness & Ocean Nouns**

@@ -140,6 +140,7 @@ ANIMATE_ONLY_TRANS_VERBS = frozenset({
     "washed", "rinsed", "dried", "brushed", "combed", "shaved", "trimmed",
     "planted", "watered", "weeded", "harvested", "mowed", "raked", "dug",
     "watched", "spotted", "noticed", "admired", "searched", "explored", "visited",
+    "heard", "smelled", "knew", "loved", "liked", "feared", "hosed", "seated",
     "guarded", "protected", "rescued", "helped", "befriended", "greeted",
     "tracked", "stalked", "hunted", "captured", "trapped", "tamed", "trained",
     "found", "discovered", "invented", "designed", "crafted", "built", "rebuilt",
@@ -680,12 +681,12 @@ def main() -> None:
     # ------------------------------------------------------------------
     # Per-word Mental Imagery + Everyday Familiarity + Speech Crispness priors
     # ------------------------------------------------------------------
-    def word_imagery_prior(w: str) -> float:
+    def word_imagery_prior(w: str, is_verified_animal: bool = False) -> float:
         d = brys.get(w)
-        conc = d["conc"] if d else 4.0
-        sd = d["conc_sd"] if d else 0.9
+        conc = d["conc"] if d else (4.75 if is_verified_animal else 4.0)
+        sd = d["conc_sd"] if d else (0.55 if is_verified_animal else 0.9)
         pk = d["pk"] if d else 0.96
-        freq = d["freq"] if d else 30.0
+        freq = d["freq"] if d else (40.0 if is_verified_animal else 30.0)
         syl = syllable_count(w, cmu)
         p = (conc - 4.0) * 0.70 + (0.9 - sd) * 0.45 + (pk - 0.95) * 3.0 + math.log10(max(1.0, freq)) * 0.28
         if syl <= 2:
@@ -700,7 +701,7 @@ def main() -> None:
             p -= 0.80
         return float(p)
 
-    n_pri = np.array([word_imagery_prior(w) for w in n_core], dtype=np.float32)
+    n_pri = np.array([word_imagery_prior(w, i < N_ANIM_COUNT) for i, w in enumerate(n_core)], dtype=np.float32)
     v_pri = np.array([word_imagery_prior(w) for w in v_core], dtype=np.float32)
     a_pri = np.array([word_imagery_prior(w) for w in a_core], dtype=np.float32)
     vi_pri = np.array([word_imagery_prior(w) for w in verbs_intr], dtype=np.float32)
@@ -808,13 +809,13 @@ def main() -> None:
     p_pn2 = p_is_prime[:, None] & n_is_prime[None, :]
     t2_pn2 = np.ones((PREP_COUNT, 1), dtype=bool) & n_is_t2[None, :]
 
-    # Quantize all 6 matrices into 4-bit tier-gated [0..15] (pruning bottom weirdest Prime pairs!)
-    Q_nv = quantize_tiered_4bit(s_nv, m_nv, p_nv, t2_nv, drop_frac_prime=0.08, drop_frac_rest=0.10)
-    Q_vn = quantize_tiered_4bit(s_vn, m_vn, p_vn, t2_vn, drop_frac_prime=0.12, drop_frac_rest=0.10)
-    Q_an = quantize_tiered_4bit(s_an, m_an, p_an, t2_an, drop_frac_prime=0.12, drop_frac_rest=0.10)
-    Q_nvi = quantize_tiered_4bit(s_nvi, m_nvi, p_nvi, t2_nvi, drop_frac_prime=0.10, drop_frac_rest=0.10)
-    Q_n1p = quantize_tiered_4bit(s_n1p, m_n1p, p_n1p, t2_n1p, drop_frac_prime=0.09, drop_frac_rest=0.08)
-    Q_pn2 = quantize_tiered_4bit(s_pn2, m_pn2, p_pn2, t2_pn2, drop_frac_prime=0.09, drop_frac_rest=0.08)
+    # Quantize all 6 matrices into 4-bit tier-gated [0..15] (pruning bottom 12-16% weirdest Prime pairs!)
+    Q_nv = quantize_tiered_4bit(s_nv, m_nv, p_nv, t2_nv, drop_frac_prime=0.12, drop_frac_rest=0.10)
+    Q_vn = quantize_tiered_4bit(s_vn, m_vn, p_vn, t2_vn, drop_frac_prime=0.16, drop_frac_rest=0.10)
+    Q_an = quantize_tiered_4bit(s_an, m_an, p_an, t2_an, drop_frac_prime=0.16, drop_frac_rest=0.10)
+    Q_nvi = quantize_tiered_4bit(s_nvi, m_nvi, p_nvi, t2_nvi, drop_frac_prime=0.12, drop_frac_rest=0.10)
+    Q_n1p = quantize_tiered_4bit(s_n1p, m_n1p, p_n1p, t2_n1p, drop_frac_prime=0.12, drop_frac_rest=0.08)
+    Q_pn2 = quantize_tiered_4bit(s_pn2, m_pn2, p_pn2, t2_pn2, drop_frac_prime=0.12, drop_frac_rest=0.08)
 
     # ------------------------------------------------------------------
     # Exact DP Score Histograms for ALL 5 Templates!

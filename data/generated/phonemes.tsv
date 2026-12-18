@@ -971,7 +971,6 @@ produced	P R AH D UW S T
 crumbled	K R AH M B AH L D
 divided	D IH V AY D IH D
 aired	EH R D
-towed	T OW D
 composed	K AH M P OW Z D
 kindled	K IH N D AH L D
 unzipped	AH N Z IH P T
@@ -1181,6 +1180,7 @@ crackled	K R AE K AH L D
 puzzled	P AH Z AH L D
 expanded	IH K S P AE N D AH D
 enacted	EH N AE K T AH D
+fished	F IH SH T
 rose	R OW Z
 danced	D AE N S T
 called	K AO L D
@@ -1349,271 +1349,315 @@ bubbled	B AH B AH L D
 chanted	CH AE N T IH D
 coasted	K OW S T IH D
 drifted	D R IH F T AH D
-fish	F IH SH
 dog	D AO G
+spider	S P AY D ER
 bird	B ER D
-horse	HH AO R S
-pig	P IH G
-cow	K AW
-bug	B AH G
-bat	B AE T
-bear	B EH R
-fox	F AA K S
-cat	K AE T
-frog	F R AA G
-snake	S N EY K
-goat	G OW T
-hawk	HH AO K
-mule	M Y UW L
-swan	S W AA N
-bull	B UH L
-duck	D AH K
-whale	W EY L
-rat	R AE T
-colt	K OW L T
-owl	AW L
-shark	SH AA R K
-crow	K R OW
-elk	EH L K
-sheep	SH IY P
-moose	M UW S
-crab	K R AE B
-deer	D IH R
-mouse	M AW S
-crane	K R EY N
-hen	HH EH N
-lion	L AY AH N
-ant	AE N T
-bee	B IY
-dove	D AH V
-wolf	W UH L F
-tiger	T AY G ER
-clam	K L AE M
-bunny	B AH N IY
-snail	S N EY L
-goose	G UW S
-buck	B AH K
-pet	P EH T
-skunk	S K AH NG K
-seal	S IY L
-chimp	CH IH M P
-eagle	IY G AH L
-ape	EY P
-pony	P OW N IY
-hog	HH AA G
-tuna	T UW N AH
-ram	R AE M
-monkey	M AH NG K IY
-pup	P AH P
-turtle	T ER T AH L
-camel	K AE M AH L
-rabbit	R AE B AH T
-mare	M EH R
-cobra	K OW B R AH
-turkey	T ER K IY
-boar	B AO R
-sloth	S L OW TH
-cub	K AH B
-squid	S K W IH D
-moth	M AO TH
-rhino	R AY N OW
-shrimp	SH R IH M P
-donkey	D AA NG K IY
-hippo	HH IH P OW
-stork	S T AO R K
-trout	T R AW T
-puppy	P AH P IY
-mole	M OW L
-parrot	P EH R AH T
-eel	IY L
-coyote	K AY OW T IY
-hound	HH AW N D
-falcon	F AE L K AH N
-yak	Y AE K
-zebra	Z IY B R AH
-pug	P AH G
-kiwi	K IY W IY
-ferret	F EH R AH T
-baboon	B AH B UW N
-carp	K AA R P
-walrus	W AO L R AH S
-piglet	P IH G L IH T
-raven	R EY V AH N
-salmon	S AE M AH N
-fowl	F AW L
-robin	R AA B AH N
-poodle	P UW D AH L
-python	P AY TH AA N
-jaguar	JH AE G W AA R
-otter	AA T ER
-oyster	OY S T ER
-llama	L AA M AH
-kitten	K IH T AH N
-quail	K W EY L
 chicken	CH IH K AH N
-panda	P AE N D AH
-beetle	B IY T AH L
-lizard	L IH Z ER D
-leopard	L EH P ER D
-viper	V AY P ER
-peacock	P IY K AA K
-possum	P AA S AH M
-pigeon	P IH JH AH N
-penguin	P EH NG G W AH N
-bronco	B R AA NG K OW
-weasel	W IY Z AH L
-beagle	B IY G AH L
-dolphin	D AA L F AH N
-lobster	L AA B S T ER
-mustang	M AH S T AE NG
-panther	P AE N TH ER
-seagull	S IY G AH L
-gopher	G OW F ER
-collie	K AA L IY
-sparrow	S P EH R OW
-gerbil	JH ER B IH L
-stag	S T AE G
-boa	B OW AH
-muskrat	M AH S K R AE T
-hamster	HH AE M S T ER
-wildcat	W AY L D K AE T
-squirrel	S K W ER AH L
-cricket	K R IH K AH T
-buzzard	B AH Z ER D
-emu	IY M Y UW
-puma	P UW M AH
-tadpole	T AE D P OW L
-marlin	M AA R L AH N
-bulldog	B UH L D AO G
-rooster	R UW S T ER
-bobcat	B AA B K AE T
-chipmunk	CH IH P M AH NG K
-bluebird	B L UW B ER D
-vulture	V AH L CH ER
-perch	P ER CH
-finch	F IH N CH
-cheetah	CH IY T AH
-sow	S AW
-mermaid	M ER M EY D
-gecko	G EH K OW
-steer	S T IH R
-tortoise	T AO R T AH S
-dragon	D R AE G AH N
-starfish	S T AA R F IH SH
-lark	L AA R K
-giraffe	JH ER AE F
-mongoose	M AA NG G UW S
-sphinx	S F IH NG K S
-gazelle	G AH Z EH L
-koala	K OW AA L AH
-ostrich	AO S T R IH CH
-goldfish	G OW L D F IH SH
-bison	B AY S AH N
-dingo	D IH NG G OW
-bullfrog	B UH L F R AO G
-stallion	S T AE L Y AH N
-mantis	M AE N T IH S
-gorilla	G ER IH L AH
-reindeer	R EY N D IH R
-newt	N UW T
-loon	L UW N
-foal	F OW L
-iguana	AY G W AA N AH
-hyena	HH AY IY N AH
-buffalo	B AH F AH L OW
-octopus	AA K T AH P UH S
-snapper	S N AE P ER
-macaw	M AH K AO
-bluejay	B L UW JH EY
-pelican	P EH L AH K AH N
-elephant	EH L AH F AH N T
-canary	K AH N EH R IY
-jay	JH EY
-badger	B AE JH ER
-jackal	JH AE K AH L
-cuckoo	K AH K UW
-firefly	F AY ER F L AY
-hedgehog	HH EH JH HH AA G
-mosquito	M AH S K IY T OW
-antelope	AE N T AH L OW P
-parakeet	P EH R AH K IY T
-spaniel	S P AE N Y AH L
-kangaroo	K AE NG G ER UW
-tabby	T AE B IY
-terrier	T EH R IY ER
-heifer	HH AY F ER
-flamingo	F L AH M IH NG G OW
-sunfish	S AH N F IH SH
-raptor	R AE P T ER
-aardvark	AA R D V AA R K
-prawn	P R AO N
-pheasant	F EH Z AH N T
-ladybug	L EY D IY B AH G
-puffin	P AH F IH N
-mastiff	M AE S T AH F
-mammoth	M AE M AH TH
-gull	G AH L
-caribou	K EH R IH B UW
-griffin	G R IH F IH N
-honeybee	HH AH N IY B IY
-condor	K AA N D ER
-manatee	M AE N AH T IY
-heron	HH EH R AH N
-anteater	AE N T IY T ER
-yeti	Y EH T IY
-wombat	W AA M B AE T
-phoenix	F IY N IH K S
-thrush	TH R AH SH
-cockatoo	K AA K AH T UW
-opossum	OW P AA S AH M
-oriole	AO R IY OW L
-groundhog	G R AW N D HH AA G
-sailfish	S EY L F IH SH
-greyhound	G R EY HH AW N D
-blackbird	B L AE K B ER D
-centaur	S EH N T AO R
-alpaca	AE L P AE K AH
-sunbird	S AH N B ER D
-skylark	S K AY L AA R K
-labrador	L AE B R AH D AO R
-swordfish	S AO R D F IH SH
-unicorn	Y UW N IH K AO R N
-warbler	W AO R B L ER
-woodchuck	W UH D CH AH K
-mallard	M AE L ER D
-ocelot	AA S AH L AA T
-beluga	B IH L UW G AH
+cow	K AW
+rabbit	R AE B AH T
+bear	B EH R
+duck	D AH K
+cat	K AE T
+pig	P IH G
+lamb	L AE M
+fish	F IH SH
+lion	L AY AH N
+horse	HH AO R S
+monkey	M AH NG K IY
+tiger	T AY G ER
+sheep	SH IY P
 butterfly	B AH T ER F L AY
-dachshund	D AA K S HH UH N D
-jellyfish	JH EH L IY F IH SH
-porcupine	P AO R K Y AH P AY N
-bumblebee	B AH M B AH L B IY
-rattlesnake	R AE T AH L S N EY K
+frog	F R AA G
+puppy	P AH P IY
+bunny	B AH N IY
+ant	AE N T
+fox	F AA K S
+squirrel	S K W ER AH L
+turkey	T ER K IY
+turtle	T ER T AH L
+kitten	K IH T AH N
+elephant	EH L AH F AH N T
+bat	B AE T
+snake	S N EY K
+mouse	M AW S
+bee	B IY
+hamster	HH AE M S T ER
+wolf	W UH L F
+zebra	Z IY B R AH
+bluebird	B L UW B ER D
+bull	B UH L
+rat	R AE T
+camel	K AE M AH L
+goat	G OW T
+whale	W EY L
+shark	SH AA R K
+dinosaur	D AY N AH S AO R
+reindeer	R EY N D IH R
+crab	K R AE B
+parrot	P EH R AH T
+penguin	P EH NG G W AH N
+gorilla	G ER IH L AH
+pony	P OW N IY
+giraffe	JH ER AE F
+goose	G UW S
+snail	S N EY L
+deer	D IH R
+hippo	HH IH P OW
+moose	M UW S
+piglet	P IH G L IH T
+skunk	S K AH NG K
+owl	AW L
+rhino	R AY N OW
 crocodile	K R AA K AH D AY L
-hummingbird	HH AH M IH NG B ER D
-woodpecker	W UH D P EH K ER
-wolverine	W UH L V ER IY N
-grasshopper	G R AE S HH AA P ER
-partridge	P AA R T R AH JH
-centipede	S EH N T IH P IY D
-albatross	AE L B AH T R AA S
+peacock	P IY K AA K
+wasp	W AA S P
+eagle	IY G AH L
+seagull	S IY G AH L
+dolphin	D AA L F AH N
+goldfish	G OW L D F IH SH
+crow	K R OW
+donkey	D AA NG K IY
 alligator	AE L AH G EY T ER
-roadrunner	R OW D R AH N ER
-armadillo	AA R M AH D IH L OW
-mockingbird	M AA K IH NG B ER D
-chihuahua	CH AH W AA W AA
-barracuda	B EH R AH K UW D AH
-retriever	R IY T R IY V ER
-jackrabbit	JH AE K R AE B AH T
-schnauzer	SH N AW Z ER
-kingfisher	K IH NG F IH SH ER
-orangutan	AO R AE NG AH T AE N
-tarantula	T AH R AE N CH UW L AH
+tuna	T UW N AH
+tortoise	T AO R T AH S
+chipmunk	CH IH P M AH NG K
+walrus	W AO L R AH S
+bumblebee	B AH M B AH L B IY
+pup	P AH P
+beetle	B IY T AH L
 caterpillar	K AE T AH P IH L ER
-hornbill	HH AO R N B IH L
-chameleon	K AH M IY L IY AH N
-nightingale	N AY T IH NG G EY L
+seal	S IY L
+kangaroo	K AE NG G ER UW
+toad	T OW D
+otter	AA T ER
+octopus	AA K T AH P UH S
+panda	P AE N D AH
+starfish	S T AA R F IH SH
+swan	S W AA N
+lizard	L IH Z ER D
+cub	K AH B
+hen	HH EH N
+koala	K OW AA L AH
+leopard	L EH P ER D
+moth	M AO TH
+hare	HH EH R
+hog	HH AA G
+jellyfish	JH EH L IY F IH SH
+buffalo	B AH F AH L OW
+chimp	CH IH M P
+pigeon	P IH JH AH N
+ape	EY P
+flamingo	F L AH M IH NG G OW
+hawk	HH AO K
+hound	HH AW N D
+ostrich	AO S T R IH CH
+poodle	P UW D AH L
+mule	M Y UW L
+tadpole	T AE D P OW L
+firefly	F AY ER F L AY
+python	P AY TH AA N
+robin	R AA B AH N
+shrimp	SH R IH M P
+crane	K R EY N
+falcon	F AE L K AH N
+woodpecker	W UH D P EH K ER
+blackbird	B L AE K B ER D
+lobster	L AA B S T ER
+eel	IY L
+clam	K L AE M
+porcupine	P AO R K Y AH P AY N
+scorpion	S K AO R P IY AH N
+hedgehog	HH EH JH HH AA G
+cobra	K OW B R AH
+ladybug	L EY D IY B AH G
+cricket	K R IH K AH T
+panther	P AE N TH ER
+squid	S K W IH D
+salmon	S AE M AH N
+rooster	R UW S T ER
+weasel	W IY Z AH L
+grasshopper	G R AE S HH AA P ER
+dove	D AH V
+mole	M OW L
+hyena	HH AY IY N AH
+elk	EH L K
+pelican	P EH L AH K AH N
+ferret	F EH R AH T
+rattlesnake	R AE T AH L S N EY K
+chimpanzee	CH IH M P AE N Z IY
+cheetah	CH IY T AH
+sparrow	S P EH R OW
+catfish	K AE T F IH SH
+buck	B AH K
+tarantula	T AH R AE N CH UW L AH
+hippopotamus	HH IH P AH P AA T AH M AH S
+honeybee	HH AH N IY B IY
+sloth	S L OW TH
+coyote	K AY OW T IY
+jaguar	JH AE G W AA R
+rhinoceros	R AY N AA S ER AH S
+hornet	HH AO R N IH T
+centipede	S EH N T IH P IY D
+antelope	AE N T AH L OW P
+raven	R EY V AH N
+iguana	AY G W AA N AH
+baboon	B AH B UW N
+serpent	S ER P AH N T
+hummingbird	HH AH M IH NG B ER D
+sardine	S AA R D IY N
+gerbil	JH ER B IH L
+kiwi	K IY W IY
+collie	K AA L IY
+bison	B AY S AH N
+possum	P AA S AH M
+bulldog	B UH L D AO G
+platypus	P L AE T AH P UH S
+trout	T R AW T
+parakeet	P EH R AH K IY T
+anteater	AE N T IY T ER
+bullfrog	B UH L F R AO G
+llama	L AA M AH
+oyster	OY S T ER
+beagle	B IY G AH L
+canary	K AH N EH R IY
+vulture	V AH L CH ER
+armadillo	AA R M AH D IH L OW
+ram	R AE M
+stork	S T AO R K
+badger	B AE JH ER
+spaniel	S P AE N Y AH L
+boa	B OW AH
+mantis	M AE N T IH S
+greyhound	G R EY HH AW N D
+piranha	P IH R AE N HH AH
+bobcat	B AA B K AE T
+newt	N UW T
+mammoth	M AE M AH TH
 salamander	S AE L AH M AE N D ER
+groundhog	G R AW N D HH AA G
+dalmatian	D AE L M EY SH AH N
+crayfish	K R EY F IH SH
+viper	V AY P ER
+emu	IY M Y UW
+yak	Y AE K
+mare	M EH R
+terrier	T EH R IY ER
+locust	L OW K AH S T
+boar	B AO R
+ladybird	L EY D IY B ER D
+wildcat	W AY L D K AE T
+anaconda	AE N AH K AA N D AH
+chameleon	K AH M IY L IY AH N
+gazelle	G AH Z EH L
+jay	JH EY
+gecko	G EH K OW
+triceratops	T R AY S EH R AH T AO P S
+alpaca	AE L P AE K AH
+mamba	M AA M B AH
+anchovy	AE N CH OW V IY
+puma	P UW M AH
+wolverine	W UH L V ER IY N
+mackerel	M AE K ER AH L
+cockatoo	K AA K AH T UW
+labrador	L AE B R AH D AO R
+bronco	B R AA NG K OW
+aardvark	AA R D V AA R K
+gopher	G OW F ER
+snapper	S N AE P ER
+gibbon	G IH B AH N
+barracuda	B EH R AH K UW D AH
+fawn	F AO N
+pheasant	F EH Z AH N T
+puffin	P AH F IH N
+stallion	S T AE L Y AH N
+colt	K OW L T
+mongoose	M AA NG G UW S
+blowfish	B L OW F IH SH
+swordfish	S AO R D F IH SH
+finch	F IH N CH
+woodchuck	W UH D CH AH K
+buzzard	B AH Z ER D
+orca	AO R K AH
+opossum	OW P AA S AH M
+macaw	M AH K AO
+retriever	R IY T R IY V ER
+guppy	G AH P IY
+angelfish	EY N JH AH L F IH SH
+magpie	M AE G P AY
+porpoise	P AO R P AH S
+chihuahua	CH AH W AA W AA
+stegosaurus	S T EH G AH S AO R AH S
+mussel	M AH S AH L
+barnacle	B AA R N AH K AH L
+foal	F OW L
+minnow	M IH N OW
+orangutan	AO R AE NG AH T AE N
+mustang	M AH S T AE NG
+lynx	L IH NG K S
+quail	K W EY L
+nightingale	N AY T IH NG G EY L
+bluejay	B L UW JH EY
+sunfish	S AH N F IH SH
+lemur	L IY M ER
+gull	G AH L
+roadrunner	R OW D R AH N ER
+caribou	K EH R IH B UW
+mallard	M AE L ER D
+sailfish	S EY L F IH SH
+crawfish	K R AO F IH SH
+mullet	M AH L AH T
+brontosaurus	B R AO N T AH S AO R AH S
+mink	M IH NG K
+dingo	D IH NG G OW
+wombat	W AA M B AE T
+partridge	P AA R T R AH JH
+prawn	P R AO N
+dachshund	D AA K S HH UH N D
+tabby	T AE B IY
+stag	S T AE G
+albatross	AE L B AH T R AA S
+scallop	S K AE L AH P
+wallaby	W AA L AH B IY
+ocelot	AA S AH L AA T
+dormouse	D AO R M AW S
+heron	HH EH R AH N
+lark	L AA R K
+carp	K AA R P
+impala	IH M P AA L AH
+jackrabbit	JH AE K R AE B AH T
+pug	P AH G
+halibut	HH AE L AH B AH T
+marlin	M AA R L AH N
+manatee	M AE N AH T IY
+haddock	HH AE D AH K
+jackal	JH AE K AH L
+goldfinch	G OW L D F IH N CH
+chinchilla	CH IH N CH IH L AH
+bloodhound	B L AH D HH AW N D
+muskrat	M AH S K R AE T
+peregrine	P EH R AH G R IY N
+mockingbird	M AA K IH NG B ER D
+kingfisher	K IH NG F IH SH ER
+sturgeon	S T ER JH AH N
+marmoset	M AA R M AH Z EH T
+mastiff	M AE S T AH F
+foxhound	F AA K S HH AW N D
+skylark	S K AY L AA R K
+filly	F IH L IY
+osprey	AO S P R IY
+wren	R EH N
+cuttlefish	K AH T AH L F IH SH
+condor	K AA N D ER
+beluga	B IH L UW G AH
+grouse	G R AW S
+corgi	K AO R G IY
+krill	K R IH L
+heifer	HH AY F ER
+moray	M ER EY
+ibis	AY B AH S
+schnauzer	SH N AW Z ER
+joey	JH OW IY
+komodo	K AH M OW D OW
 car	K AA R
 boat	B OW T
 ship	SH IH P
@@ -2085,6 +2129,7 @@ doll	D AA L
 egg	EH G
 wall	W AO L
 tail	T EY L
+bug	B AH G
 bag	B AE G
 cage	K EY JH
 rake	R EY K
@@ -2220,7 +2265,6 @@ tuba	T UW B AH
 gem	JH EH M
 vest	V EH S T
 banjo	B AE N JH OW
-hare	HH EH R
 photo	F OW T OW
 sponge	S P AH N JH
 bead	B IY D
@@ -2234,6 +2278,7 @@ motel	M OW T EH L
 beast	B IY S T
 file	F AY L
 cradle	K R EY D AH L
+pet	P EH T
 pile	P AY L
 mill	M IH L
 rug	R AH G
@@ -2372,7 +2417,6 @@ sleet	S L IY T
 pint	P AY N T
 fuse	F Y UW Z
 buckle	B AH K AH L
-mink	M IH NG K
 movie	M UW V IY
 dryer	D R AY ER
 cube	K Y UW B
@@ -2478,6 +2522,7 @@ tripod	T R AY P AA D
 piggy	P IH G IY
 kiln	K IH L N
 nudge	N AH JH
+fowl	F AW L
 garden	G AA R D AH N
 opal	OW P AH L
 pouch	P AW CH
@@ -2626,7 +2671,6 @@ packet	P AE K AH T
 hubcap	HH AH B K AE P
 gadget	G AE JH AH T
 skillet	S K IH L AH T
-serpent	S ER P AH N T
 compass	K AH M P AH S
 mantel	M AE N T AH L
 tag	T AE G
@@ -2798,7 +2842,7 @@ pothole	P AA T HH OW L
 brooch	B R UW CH
 cookbook	K UH K B UH K
 envelope	EH N V AH L OW P
-fawn	F AO N
+mermaid	M ER M EY D
 doornail	D AO R N EY L
 leech	L IY CH
 platoon	P L AH T UW N
@@ -2815,6 +2859,7 @@ podium	P OW D IY AH M
 cobweb	K AA B W EH B
 cleft	K L EH F T
 plaque	P L AE K
+dragon	D R AE G AH N
 propane	P R OW P EY N
 braid	B R EY D
 flyer	F L AY ER
@@ -2839,6 +2884,7 @@ punt	P AH N T
 stairway	S T EH R W EY
 trapeze	T R AH P IY Z
 flagpole	F L AE G P OW L
+sphinx	S F IH NG K S
 cinema	S IH N AH M AH
 hillside	HH IH L S AY D
 antler	AE N T L ER
@@ -2896,6 +2942,7 @@ slicer	S L AY S ER
 mildew	M IH L D UW
 pyramid	P IH R AH M IH D
 manhole	M AE N HH OW L
+loon	L UW N
 bellhop	B EH L HH AA P
 manual	M AE N Y UW AH L
 sunlight	S AH N L AY T
@@ -2985,7 +3032,6 @@ pinkie	P IH NG K IY
 aircraft	EH R K R AE F T
 lesion	L IY ZH AH N
 whey	W EY
-blowfish	B L OW F IH SH
 pallet	P AE L AH T
 machine	M AH SH IY N
 strobe	S T R OW B
@@ -3006,6 +3052,7 @@ stirrup	S T ER AH P
 ballpark	B AO L P AA R K
 spoonful	S P UW N F UH L
 manger	M EY N JH ER
+cuckoo	K AH K UW
 balcony	B AE L K AH N IY
 lifeboat	L AY F B OW T
 tailpipe	T EY L P AY P
@@ -3034,7 +3081,6 @@ mailbag	M EY L B AE G
 cubicle	K Y UW B IH K AH L
 surface	S ER F AH S
 scythe	S IH TH
-dinosaur	D AY N AH S AO R
 raceway	R EY S W EY
 loafer	L OW F ER
 grocery	G R OW S ER IY
@@ -3047,6 +3093,7 @@ bushel	B UH SH AH L
 sunroof	S AH N R UW F
 woodpile	W UH D P AY L
 counter	K AW N T ER
+mosquito	M AH S K IY T OW
 steeple	S T IY P AH L
 cartoon	K AA R T UW N
 tundra	T AH N D R AH
@@ -3113,7 +3160,6 @@ shutter	SH AH T ER
 seaport	S IY P AO R T
 eggshell	EH G SH EH L
 sunshine	S AH N SH AY N
-lynx	L IH NG K S
 carnival	K AA R N AH V AH L
 snowfall	S N OW F AA L
 treetop	T R IY T AO P
@@ -3356,6 +3402,7 @@ teakwood	T IY K W UH D
 landslide	L AE N D S L AY D
 tentacle	T EH N T AH K AH L
 flatware	F L AE T W EH R
+sunbird	S AH N B ER D
 talisman	T AE L IH S M AH N
 boutique	B UW T IY K
 worksheet	W ER K SH IY T
@@ -3368,7 +3415,6 @@ entryway	EH N T R IY W EY
 greenery	G R IY N ER IY
 fairground	F EH R G R AW N D
 whetstone	W EH T S T OW N
-foxhound	F AA K S HH AW N D
 spaceship	S P EY S SH IH P
 gazette	G AH Z EH T
 scorecard	S K AO R K AA R D
@@ -3418,7 +3464,6 @@ classroom	K L AE S R UW M
 warehouse	W EH R HH AW S
 spreadsheet	S P R EH D SH IY T
 pockmark	P AA K M AA R K
-chimpanzee	CH IH M P AE N Z IY
 showroom	SH OW R UH M
 storybook	S T AO R IY B UH K
 uranium	Y ER EY N IY AH M
@@ -3432,7 +3477,6 @@ backstroke	B AE K S T R OW K
 timepiece	T AY M P IY S
 seacoast	S IY K OW S T
 sandpaper	S AE N D P EY P ER
-angelfish	EY N JH AH L F IH SH
 trampoline	T R AE M P AH L IY N
 lieutenant	L UW T EH N AH N T
 sleepwear	S L IY P W EH R
@@ -3877,7 +3921,6 @@ smartphone	S M AA R T F OW N
 plasterwork	P L AE S T ER W ER K
 videophone	V IH D IY OW F OW N
 meadowland	M EH D OW L AE N D
-wasp	W AA S P
 hug	HH AH G
 bump	B AH M P
 jazz	JH AE Z
@@ -3885,7 +3928,6 @@ test	T EH S T
 gauge	G EY JH
 scroll	S K R OW L
 nap	N AE P
-spider	S P AY D ER
 pitch	P IH CH
 gal	G AE L
 beep	B IY P
@@ -3907,6 +3949,7 @@ flap	F L AE P
 weight	W EY T
 pinch	P IH N CH
 dose	D OW S
+perch	P ER CH
 fleet	F L IY T
 joust	JH AW S T
 tang	T AE NG
@@ -3916,7 +3959,6 @@ copy	K AA P IY
 tax	T AE K S
 smog	S M AA G
 haze	HH EY Z
-hornet	HH AO R N IH T
 flank	F L AE NG K
 glow	G L OW
 batch	B AE CH
@@ -4003,7 +4045,6 @@ spore	S P AO R
 pew	P Y UW
 trio	T R IY OW
 duet	D UW EH T
-locust	L OW K AH S T
 muck	M AH K
 padre	P AE D R EY
 cutter	K AH T ER
@@ -4027,7 +4068,6 @@ blotch	B L AA T CH
 winch	W IH N CH
 java	JH AA V AH
 stance	S T AE N S
-sardine	S AA R D IY N
 turnip	T ER N AH P
 crimp	K R IH M P
 hazard	HH AE Z ER D
@@ -4045,7 +4085,6 @@ jumper	JH AH M P ER
 message	M EH S AH JH
 sensor	S EH N S ER
 clef	K L EH F
-mullet	M AH L AH T
 biter	B AY T ER
 wreck	R EH K
 smiley	S M AY L IY
@@ -4099,7 +4138,6 @@ holder	HH OW L D ER
 duffel	D AH F AH L
 payer	P EY ER
 pauper	P AO P ER
-catfish	K AE T F IH SH
 weather	W EH DH ER
 cowl	K AW L
 scion	S AY AH N
@@ -4148,12 +4186,13 @@ sorter	S AO R T ER
 cutout	K AH T AW T
 cortex	K AO R T EH K S
 shiner	SH AY N ER
+yeti	Y EH T IY
 puree	P Y UH R EY
 burrow	B ER OW
 suction	S AH K SH AH N
 resin	R EH Z AH N
-minnow	M IH N OW
 circuit	S ER K AH T
+raptor	R AE P T ER
 alcove	AE L K OW V
 hoodlum	HH UH D L AH M
 takeout	T EY K AW T
@@ -4188,6 +4227,7 @@ cyan	S AY AE N
 portion	P AO R SH AH N
 signal	S IH G N AH L
 guinea	G IH N IY
+thrush	TH R AH SH
 hangout	HH AE NG AW T
 mutton	M AH T AH N
 breaker	B R EY K ER
@@ -4204,7 +4244,6 @@ ratchet	R AE CH AH T
 kale	K EY L
 chuckle	CH AH K AH L
 cherub	CH EH R AH B
-mussel	M AH S AH L
 ramrod	R AE M R AA D
 disguise	D IH S G AY Z
 clapper	K L AE P ER
@@ -4303,7 +4342,6 @@ searcher	S ER CH ER
 blockage	B L AA K IH JH
 cayenne	K AY EH N
 bankroll	B AE NG K R OW L
-crawfish	K R AO F IH SH
 workday	W ER K D EY
 wingspan	W IH NG S P AE N
 amulet	AE M Y AH L AH T
@@ -4349,7 +4387,6 @@ turbine	T ER B AY N
 bulkhead	B AH L K HH EH D
 seaboard	S IY B AO R D
 backwash	B AE K W AA SH
-guppy	G AH P IY
 sniffer	S N IH F ER
 microbe	M AY K R OW B
 roadster	R OW D S T ER
@@ -4363,8 +4400,6 @@ beltway	B EH L T W EY
 soprano	S AH P R AA N OW
 database	D EY T AH B EY S
 backseat	B AE K S IY T
-piranha	P IH R AE N HH AH
-scorpion	S K AO R P IY AH N
 benzene	B EH N Z IY N
 monitor	M AA N AH T ER
 misprint	M IH S P R IH N T
@@ -4372,8 +4407,6 @@ logjam	L AA G JH AE M
 spacer	S P EY S ER
 fullback	F UH L B AE K
 blotter	B L AA T ER
-barnacle	B AA R N AH K AH L
-scallop	S K AE L AH P
 framer	F R EY M ER
 property	P R AA P ER T IY
 glop	G L AA P
@@ -4384,6 +4417,7 @@ spreader	S P R EH D ER
 wormwood	W ER M W UH D
 oxcart	AA K S K AA R T
 fissure	F IH SH ER
+oriole	AO R IY OW L
 tinder	T IH N D ER
 recital	R AH S AY T AH L
 seepage	S IY P IH JH
@@ -4421,6 +4455,7 @@ offender	AH F EH N D ER
 venison	V EH N AH S AH N
 fragment	F R AE G M AH N T
 fulcrum	F UH L K R AH M
+centaur	S EH N T AO R
 aphid	AE F AH D
 launcher	L AO N CH ER
 copycat	K AA P IY K AE T
@@ -4443,15 +4478,14 @@ skittle	S K IH T AH L
 winker	W IH NG K ER
 gumbo	G AH M B OW
 splitter	S P L IH T ER
-anchovy	AE N CH OW V IY
 equator	IH K W EY T ER
 pursuer	P ER S UW ER
-ladybird	L EY D IY B ER D
 matinee	M AE T IH N EY
 stencil	S T EH N S IH L
 divider	D IH V AY D ER
 discharge	D IH S CH AA R JH
 hotspot	HH AA T S P AA T
+warbler	W AO R B L ER
 signer	S AY N ER
 southpaw	S AW TH P AW
 masonry	M EY S AH N R IY
@@ -4485,7 +4519,6 @@ barrier	B AE R IY ER
 streamer	S T R IY M ER
 subtitle	S AH B T AY T AH L
 corridor	K AO R AH D ER
-mackerel	M AE K ER AH L
 cornmeal	K AO R N M IY L
 mainframe	M EY N F R EY M
 lunchtime	L AH N CH T AY M
@@ -4499,10 +4532,8 @@ newsflash	N UW S F L AE SH
 abductor	AE B D AH K T ER
 horseplay	HH AO R S P L EY
 humpback	HH AH M P B AE K
-flounder	F L AW N D ER
 sunspot	S AH N S P AA T
 hornpipe	HH AO R N P AY P
-crayfish	K R EY F IH SH
 strangler	S T R AE NG G L ER
 intercom	IH N T ER K AA M
 plywood	P L AY W UH D
@@ -4699,12 +4730,12 @@ mousetrap	M AW S T R AE P
 softwood	S AO F T W UH D
 mincer	M IH N S ER
 marinade	M AA R IH N EY D
-anaconda	AE N AH K AA N D AH
 allergen	AE L ER JH AH N
 millet	M IH L AH T
 kilogram	K IH L AH G R AE M
 concourse	K AA N K AO R S
 pectin	P EH K T AH N
+flounder	F L AW N D ER
 pneumonia	N UW M OW N Y AH
 snorer	S N AO R ER
 washcloth	W AA SH K L AO TH
@@ -4730,7 +4761,6 @@ hacienda	HH AE S IY EH N D AH
 albacore	AE L B AH K AO R
 aquifer	AE K W AH F ER
 chartreuse	SH AA R T R UW Z
-sturgeon	S T ER JH AH N
 stockholder	S T AA K HH OW L D ER
 odorant	OW D ER AH N T
 teriyaki	T EH R IH Y AA K IY
@@ -4741,7 +4771,6 @@ transponder	T R AE N S P AA N D ER
 promenade	P R AA M AH N EY D
 equation	IH K W EY ZH AH N
 jetliner	JH EH T L AY N ER
-platypus	P L AE T AH P UH S
 sediment	S EH D AH M AH N T
 panhandle	P AE N HH AE N D AH L
 pickpocket	P IH K P AA K AH T
@@ -4844,7 +4873,6 @@ canola	K AH N OW L AH
 macadamia	M AE K AH D EY M IY AH
 towboat	T OW B OW T
 mademoiselle	M AE D AH M AH Z EH L
-cuttlefish	K AH T AH L F IH SH
 forebrain	F AO R B R EY N
 atomizer	AE T AH M AY Z ER
 pollutant	P AH L UW T AH N T
@@ -4896,7 +4924,6 @@ constructor	K AH N S T R AH K T ER
 interrogator	IH N T EH R AH G EY T ER
 waterlog	W AO T ER L AA G
 ellipse	IH L IH P S
-chinchilla	CH IH N CH IH L AH
 repository	R IY P AA Z AH T AO R IY
 username	Y UW Z ER N EY M
 harpsichord	HH AA R P S AH K AO R D
@@ -5076,7 +5103,6 @@ icon	AY K AA N
 volt	V OW L T
 whirl	W ER L
 crunch	K R AH N CH
-gander	G AE N D ER
 rhyme	R AY M
 venue	V EH N Y UW
 aid	EY D
@@ -5242,6 +5268,7 @@ matrix	M EY T R IH K S
 shift	SH IH F T
 growth	G R OW TH
 sleeper	S L IY P ER
+gander	G AE N D ER
 spatter	S P AE T ER
 standup	S T AE N D AH P
 tenor	T EH N ER
@@ -5482,6 +5509,7 @@ viceroy	V AY S R OY
 dowry	D AW R IY
 temper	T EH M P ER
 ripper	R IH P ER
+unicorn	Y UW N IH K AO R N
 fortune	F AO R CH AH N
 filler	F IH L ER
 rampage	R AE M P EY JH
@@ -8601,35 +8629,3 @@ defeatism	D IH F IY T IH Z AH M
 spirituality	S P IH R IH CH UW AE L AH T IY
 devaluation	D IH V AE L Y UW EY SH AH N
 dissociation	D IH S OW S IY EY SH AH N
-romanticism	R OW M AE N T AH S IH Z AH M
-degeneracy	D IH JH EH N ER AH S IY
-incapacity	IH N K AH P AE S AH T IY
-origination	ER IH JH AH N EY SH AH N
-monotheism	M AA N AH TH IY IH Z AH M
-xenophobia	Z EH N AH F OW B IY AH
-numerology	N UW M ER AA L AH JH IY
-reinvestment	R IY IH N V EH S T M AH N T
-mutuality	M Y UW CH UW AE L IH T IY
-seismology	S AY Z M AA L AH JH IY
-sophisticate	S AH F IH S T AH K EY T
-selectivity	S IH L EH K T IH V AH T IY
-geniality	JH IY N IY AE L AH T IY
-legalization	L IY G AH L AH Z EY SH AH N
-diminishment	D IH M IH N IH SH M AH N T
-austerity	AO S T EH R IH T IY
-preeminence	P R IY EH M AH N AH N S
-impartiality	IH M P AA R SH IY AE L IH T IY
-fanaticism	F AH N AE T AH S IH Z AH M
-precondition	P R IY K AH N D IH SH AH N
-racialism	R EY SH AH L IH Z AH M
-mitigation	M IH T IH G EY SH AH N
-subjectivity	S AH B JH EH K T IH V IH T IY
-attribution	AE T R IH B Y UW SH AH N
-partiality	P AA R SH IY AE L AH T IY
-abolitionism	AE B AH L IH SH AH N IH Z AH M
-deregulation	D IY R EH G Y AH L EY SH AH N
-editorship	EH D AH T ER SH IH P
-musicality	M Y UW Z IH K AE L AH T IY
-invalidation	IH N V AE L AH D EY SH AH N
-extremism	EH K S T R EH M IH Z AH M
-perpetuation	P ER P EH CH AH W EY SH AH N

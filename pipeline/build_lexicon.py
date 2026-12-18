@@ -183,6 +183,8 @@ V03_BANNED_VERBS = frozenset({
     "stripped", "mounted", "balled", "pricked", "jawed", "pierced", "jabbed",
     "ditched", "sacked", "cramped", "spiked", "keyed", "barred", "tweaked",
     "shaved", "smoked", "tooted",
+    # Yield Tier-2/3 verb `towed` so iconic 10yo animal `toad` enters N_ANIM cleanly!
+    "towed",
 })
 
 # v0.3 Storybook Prime demotions (kept in T2/T3/T4 for capacity, demoted out of Tier 1 Prime!)
@@ -642,9 +644,36 @@ def main() -> None:
     deduplicate_phonetic(preps + advs + adjs + verbs + verbs_intr, cmu, used_prons)
 
     # ------------------------------------------------------------------
-    # 6. CONCRETE NOUNS (noun.txt, 8,500)
+    # 6. CONCRETE NOUNS (noun.txt, 8,600)
+    #    [0..345) N_ANIM driven directly by 4-dataset WordNet + SUBTLEX-UK (CBBC/CBeebies)
+    #             + Kuperman AoA + Brysbaert 2019 Prevalence (`animals_scored.tsv`)!
     # ------------------------------------------------------------------
-    anim_clean_set = (animals_raw | EXTRA_ANIMATE_NOUNS) - NON_ANIMAL_FINAL
+    animals_tsv = GEN_DIR / "animals_scored.tsv"
+    assert animals_tsv.exists(), "Run pipeline/build_animals_lexicon.py first to generate animals_scored.tsv"
+    verified_animals_ordered: list[str] = []
+    verified_animals_meta: dict[str, dict] = {}
+    with animals_tsv.open(encoding="utf-8") as af:
+        hdr = af.readline().rstrip("\n").split("\t")
+        for line in af:
+            cols = line.rstrip("\n").split("\t")
+            row = dict(zip(hdr, cols))
+            w = row["word"]
+            if w in used_words or not is_valid_noun(w):
+                continue
+            verified_animals_ordered.append(w)
+            verified_animals_meta[w] = row
+
+    # Phonetic-deduplicate verified 10yo animals first against all 4 non-noun slots!
+    temp_prons = dict(used_prons)
+    anim_kept, anim_drop = deduplicate_phonetic(verified_animals_ordered, cmu, temp_prons)
+    assert len(anim_kept) >= N_ANIM_COUNT, f"Only {len(anim_kept)} phonetically clean 10yo animals; need {N_ANIM_COUNT}"
+    n_anim = anim_kept[:N_ANIM_COUNT]
+    all_verified_anim_set = set(verified_animals_ordered)
+    # Lock phonetic keys of ALL 345 chosen animals so zero non-animal nouns collide with them!
+    used_prons.clear()
+    deduplicate_phonetic(preps + advs + adjs + verbs + verbs_intr + n_anim, cmu, used_prons)
+    used_words.update(n_anim)
+
     obj_pri = set(OBJECT_PRIORITY)
     ocean_tech = set(OCEAN_TECH_PRIORITY)
     banned_n = EXTRA_NOUN_BLOCKLIST | VAGUE_OR_NONTHING_NOUNS | STAGE1_EXTRA_BAD_NOUNS
@@ -654,7 +683,6 @@ def main() -> None:
         kp = known_points(d["pk"]) * 0.95
         bp = brevity_points(w, cmu) * 1.1
         sp = speech_imagery_bonus(w, d, cmu)
-        # Mental-imagery-first concreteness curve: sharply rewards >= 4.0, penalizes < 3.6
         conc = d["conc"]
         conc_pts = max(-10.0, (conc - 2.0) / 3.0 * 30.0)
         if conc < 3.65:
@@ -673,7 +701,6 @@ def main() -> None:
             bonus -= 18.0
         if w in PRIME_DEMOTE_NOUNS:
             bonus -= 38.0
-        # v0.3 storybook familiarity & brevity boost so everyday visual nouns dominate [0..2050)
         if d["freq"] >= 25 and d["conc"] >= 4.4 and d["pk"] >= 0.95 and len(w) <= 8:
             bonus += 14.0
         elif d["freq"] < 5:
@@ -688,14 +715,14 @@ def main() -> None:
 
     n_scored: list[tuple[float, str]] = []
     for w, d in brys.items():
-        if w in used_words or w in banned_n or is_role_noun(w) or not is_valid_noun(w):
+        # Exclude already-placed animals AND any leftover verified animals so zero animals leak into N_OBJ!
+        if w in used_words or w in all_verified_anim_set or w in banned_n or is_role_noun(w) or not is_valid_noun(w):
             continue
-        is_anim = w in anim_clean_set
         is_force = w in FORCE_AND_VEHICLE_NOUNS
-        is_curated = (is_anim or is_force or w in obj_pri or w in FOOD_PLANT_NOUNS) and d["pk"] >= 0.85
+        is_curated = (is_force or w in obj_pri or w in FOOD_PLANT_NOUNS) and d["pk"] >= 0.85
         if is_curated:
             d_eff = {**d, "pos": "Noun"}
-            n_scored.append((score_noun(w, d_eff, is_anim, is_force), w))
+            n_scored.append((score_noun(w, d_eff, False, is_force), w))
         elif d["pos"] == "Noun" and d["pk"] >= 0.72:
             n_scored.append((score_noun(w, d, False, False), w))
         elif d["pos"] == "#N/A" and d["conc"] >= 3.9 and d["pk"] >= 0.90 and w in cmu:
@@ -703,19 +730,11 @@ def main() -> None:
 
     n_scored.sort(key=lambda x: (-x[0], x[1]))
     temp_prons = dict(used_prons)
-    n_kept, n_drop = deduplicate_phonetic([w for _, w in n_scored], cmu, temp_prons)
-    assert len(n_kept) >= N_TOTAL_COUNT, f"Only {len(n_kept)} clean Brysbaert nouns; need {N_TOTAL_COUNT}"
+    n_rem_kept, n_drop = deduplicate_phonetic([w for _, w in n_scored], cmu, temp_prons)
+    need_non_anim = N_TOTAL_COUNT - N_ANIM_COUNT
+    assert len(n_rem_kept) >= need_non_anim, f"Only {len(n_rem_kept)} clean non-animal nouns; need {need_non_anim}"
 
-    # Partition top 8,800 into exact v0.3 4-tier blocks:
-    #   [0..320)      N_ANIM     (iconic creatures)
-    #   [320..460)    N_FORCE    (natural forces & moving vehicles; zero appliances!)
-    #   [460..820)    N_FOOD     (foods, fruits, trees & flowers)
-    #   [820..2050)   N_OBJ_T1   (1,230 ultra-storybook everyday objects, Conc>=4.15, pk>=0.92, CMUdict)
-    #   [2050..3600)  N_OBJ_T2   (1,550 clean concrete objects for Global Urban Tier 2)
-    #   [3600..5200)  N_OBJ_T3   (1,600 concrete objects for Rural Habited Tier 3)
-    #   [5200..8800)  N_DEEP_T4  (3,600 remaining Brysbaert nouns for Wilderness Tier 4)
-    top_pool = n_kept[:N_TOTAL_COUNT]
-    n_anim = [w for w in top_pool if w in anim_clean_set and brys[w]["conc"] >= 3.6 and w not in PRIME_DEMOTE_NOUNS][:N_ANIM_COUNT]
+    top_pool = n_rem_kept[:need_non_anim]
     used_n = set(n_anim)
 
     n_force = [w for w in top_pool if w not in used_n and w in FORCE_AND_VEHICLE_NOUNS and brys[w]["conc"] >= 3.4 and w not in PRIME_DEMOTE_NOUNS][:N_FORCE_COUNT]
@@ -797,8 +816,8 @@ def main() -> None:
 
     # Summary stats
     t1_nouns = nouns[:N_T1_PRIME]
-    avg_conc_t1 = sum(brys[w]["conc"] for w in t1_nouns) / len(t1_nouns)
-    avg_sd_t1 = sum(brys[w]["conc_sd"] for w in t1_nouns) / len(t1_nouns)
+    avg_conc_t1 = sum((brys[w]["conc"] if w in brys else 4.75) for w in t1_nouns) / len(t1_nouns)
+    avg_sd_t1 = sum((brys[w]["conc_sd"] if w in brys else 0.55) for w in t1_nouns) / len(t1_nouns)
     avg_syl_t1 = sum(syllable_count(w, cmu) for w in t1_nouns) / len(t1_nouns)
     tricky_t1 = sum(1 for w in t1_nouns if is_spelling_tricky(w))
 

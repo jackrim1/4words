@@ -134,10 +134,10 @@ test('v0.3 semantic blocks place vivid animals, genuine forces, foods, storybook
   const vPhys = new Set(verbs.slice(0, 100));
   const vAgent = new Set(verbs.slice(100, 440));
 
-  const animNouns = new Set(nouns.slice(0, 275));
-  const forceNouns = new Set(nouns.slice(275, 390));
-  const foodNouns = new Set(nouns.slice(390, 710));
-  const primeObjNouns = new Set(nouns.slice(710, 1950));
+  const animNouns = new Set(nouns.slice(0, 345));
+  const forceNouns = new Set(nouns.slice(345, 460));
+  const foodNouns = new Set(nouns.slice(460, 780));
+  const primeObjNouns = new Set(nouns.slice(780, 2200));
 
   for (const w of ['warm', 'tiny', 'tall', 'round']) {
     assert.ok(r1Univ.has(w), `Expected R1 universal adj in [0..169]: ${w}`);
@@ -151,21 +151,37 @@ test('v0.3 semantic blocks place vivid animals, genuine forces, foods, storybook
   for (const w of ['tasty', 'spicy', 'crispy', 'ripe']) {
     assert.ok(r2Taste.has(w), `Expected R2 food-taste adj in [410..439]: ${w}`);
   }
-  for (const w of ['dog', 'cat', 'fox', 'owl', 'otter', 'parrot']) {
-    assert.ok(animNouns.has(w), `Expected animate creature in [0..274]: ${w}`);
+  // Comprehensive 10-year-old-recognizable animal spot-checks (WordNet + SUBTLEX-UK CBBC + Kuperman AoA + Brysbaert Prevalence)
+  for (const w of [
+    'dog', 'cat', 'fox', 'owl', 'otter', 'parrot', 'lamb', 'toad', 'spider',
+    'dinosaur', 'marlin', 'robin', 'minnow', 'kingfisher', 'tarantula', 'bulldog',
+    'platypus', 'narwhal', 'capybara', 'meerkat', 'dragonfly', 'seahorse', 'orca',
+    'dalmatian', 'clownfish', 'wildebeest', 'corgi', 'budgie', 'wallaby', 'wombat',
+    'chameleon', 'alpaca', 'toucan', 'lemur', 'magpie', 'kestrel', 'osprey', 'wren',
+  ]) {
+    assert.ok(animNouns.has(w), `Expected 10yo-verified animate creature in [0..344]: ${w}`);
+  }
+  // Confirm zero verified 10yo animals from animals_scored.tsv leaked into N_OBJ [780..8600)
+  const animalsTsv = fs.readFileSync(path.join(GEN_DIR, 'animals_scored.tsv'), 'utf8').trim().split('\n');
+  const verifiedAnimalSet = new Set(animalsTsv.slice(1).map((line) => line.split('\t')[1]));
+  for (let i = 780; i < nouns.length; i++) {
+    assert.ok(
+      !verifiedAnimalSet.has(nouns[i]),
+      `Verified animal "${nouns[i]}" leaked into inanimate N_OBJ at index ${i}`
+    );
   }
   for (const w of ['boat', 'ship', 'train', 'moon', 'sun', 'comet']) {
-    assert.ok(forceNouns.has(w), `Expected genuine force/vehicle noun in [275..389]: ${w}`);
+    assert.ok(forceNouns.has(w), `Expected genuine force/vehicle noun in [345..459]: ${w}`);
   }
   // Stationary household appliances must NOT masquerade as verb-capable forces/vehicles!
   for (const stationary of ['lamp', 'clock', 'stove', 'fan', 'oven', 'toaster']) {
     assert.ok(!forceNouns.has(stationary), `Stationary object "${stationary}" must NOT be in Force/Vehicle block`);
   }
   for (const w of ['apple', 'pizza', 'pie', 'peach']) {
-    assert.ok(foodNouns.has(w), `Expected food/plant noun in [390..709]: ${w}`);
+    assert.ok(foodNouns.has(w), `Expected food/plant noun in [460..779]: ${w}`);
   }
   for (const w of ['teapot', 'book', 'boot', 'tent']) {
-    assert.ok(primeObjNouns.has(w), `Expected concrete object noun in Tier 1 Prime [710..1949]: ${w}`);
+    assert.ok(primeObjNouns.has(w), `Expected concrete object noun in Tier 1 Prime [780..2199]: ${w}`);
   }
   for (const w of ['covered', 'framed', 'mirrored', 'shaded']) {
     assert.ok(vPhys.has(w), `Expected strictly physical verb in V_PHYS[0..99]: ${w}`);

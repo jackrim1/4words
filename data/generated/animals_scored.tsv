@@ -1,0 +1,349 @@
+rank	word	score	paths	clade	wn_rank	aoa	kids_freq	kids_cd	cbbc_zipf	cbeebies_zipf	prev_pk	us_zipf	uk_zipf	conc_m	conc_sd	in_cmu	in_brys	v03_status	gloss
+1	dog	65.11	ABC	dog_breed	1	2.8	6784	1689	5.58	5.42	1.0	5.29	5.17	4.85	0.46	True	True	in_v03_anim	a member of the genus Canis (probably descended from the common wolf) that has been domesticated by man since prehistori
+2	spider	64.77	ABC	arachnid	1	3.43	1851	513	4.9	5.11	1.0	4.0	4.24	4.97	0.18	True	True	leaked_noun_#2562	predatory arachnid with eight legs, two poison fangs, two feelers, and usually two silk-spinning organs at the back end 
+3	bird	63.64	ABC	bird	1	3.52	3693	1238	5.06	5.56	1.0	4.66	4.85	5.0	0.0	True	True	in_v03_anim	warm-blooded egg-laying vertebrates characterized by feathers and forelimbs modified as wings
+4	chicken	63.3	ABC	bird	2	3.26	2224	815	5.11	4.9	1.0	4.79	4.82	4.8	0.55	True	True	in_v03_anim	a domestic fowl bred for flesh or eggs; believed to have been developed from the red jungle fowl
+5	cow	63.25	ABC	mammal	1	3.94	1296	525	4.72	5.0	1.0	4.41	4.44	4.96	0.19	True	True	in_v03_anim	female of domestic cattle: "`moo-cow' is a child's term"
+6	rabbit	62.9	ABC	mammal	1	3.94	1407	479	4.67	5.11	1.0	4.32	4.39	4.93	0.26	True	True	in_v03_anim	any of various burrowing animals of the family Leporidae having long ears and short tails; some domesticated and raised 
+7	bear	62.88	ABC	mammal	1	3.58	4881	1016	5.23	5.64	0.99	4.76	4.88	4.88	0.43	True	True	in_v03_anim	massive plantigrade carnivorous or omnivorous mammals with long shaggy coats and strong claws
+8	duck	62.76	ABC	bird	1	3.5	1469	512	4.74	5.09	0.99	4.39	4.53	4.86	0.52	True	True	in_v03_anim	small wild or domesticated web-footed broad-billed swimming bird usually having a depressed body and short legs
+9	cat	62.56	ABC	mammal	1	3.68	3962	1402	5.22	5.46	1.0	4.82	4.83	4.86	0.52	True	True	in_v03_anim	feline mammal usually having thick soft fur and no ability to roar: domestic cats; wildcats
+10	pig	62.45	ABC	mammal	1	3.84	1636	538	4.8	5.12	0.99	4.59	4.51	5.0	0.0	True	True	in_v03_anim	domestic swine
+11	lamb	62.27	ABC	mammal	1	4.15	709	247	4.34	4.85	1.0	4.03	4.61	4.97	0.18	True	True	new_discovery	(common English animal supplement)
+12	fish	62.16	ABC	fish	1	4.05	6008	1400	5.48	5.52	1.0	4.92	5.19	5.0	0.0	True	True	in_v03_anim	any of various mostly cold-blooded aquatic vertebrates usually having scales and breathing through gills; "the shark is 
+13	lion	61.91	ABC	mammal	1	4.42	1788	580	4.88	5.11	1.0	4.19	4.45	4.96	0.19	True	True	in_v03_anim	large gregarious predatory feline of Africa and India having a tawny coat with a shaggy mane in the male
+14	horse	61.88	ABC	horse_equine	1	4.15	1871	697	4.91	5.11	1.0	4.97	4.99	5.0	0.0	True	True	in_v03_anim	solid-hoofed herbivorous quadruped domesticated since prehistoric times
+15	monkey	61.84	ABC	mammal	1	4.21	1873	722	4.9	5.13	1.0	4.53	4.38	4.9	0.31	True	True	in_v03_anim	any of various long-tailed primates (excluding the prosimians)
+16	tiger	61.73	ABC	mammal	2	4.0	1152	346	4.82	4.62	1.0	4.27	4.36	5.0	0.0	True	True	in_v03_anim	large feline of forests in most of Asia having a tawny coat with black stripes; endangered
+17	sheep	61.47	ABC	mammal	1	4.25	2024	584	4.87	5.24	1.0	4.13	4.67	4.9	0.41	True	True	in_v03_anim	woolly usually horned ruminant mammal related to the goat
+18	butterfly	61.3	ABC	insect	1	3.67	735	282	4.26	4.92	0.99	3.74	4.03	4.93	0.26	True	True	in_v03_anim	diurnal insect typically having a slender body with knobbed antennae and broad colorful wings
+19	frog	61.29	ABC	amphibian	1	4.32	1163	386	4.66	4.96	1.0	4.07	4.05	5.0	0.0	True	True	in_v03_anim	any of various tailless stout-bodied amphibians with long hind limbs for leaping; semiaquatic and terrestrial species
+20	puppy	60.61	ABC	dog_breed	1	3.28	357	190	4.33	4.04	1.0	4.06	3.85	4.78	0.7	True	True	in_v03_anim	a young dog
+21	bunny	60.19	ABC	mammal	2	4.5	548	262	4.52	4.24	1.0	4.27	3.89	4.97	0.19	True	True	in_v03_anim	(usually informal) especially a young rabbit
+22	ant	59.79	ABC	insect	1	4.32	742	254	4.45	4.79	0.99	3.73	3.95	4.86	0.52	True	True	in_v03_anim	social insect living in organized colonies; characteristically the males and fertile queen have wings during breeding se
+23	fox	59.39	ABC	mammal	1	5.02	672	227	4.43	4.72	1.0	4.33	4.46	4.97	0.19	True	True	in_v03_anim	alert carnivorous mammal with pointed muzzle and ears and a bushy tail; most are predators that do not hunt in packs
+24	squirrel	59.32	ABC	mammal	1	4.44	573	180	4.17	4.8	1.0	3.74	3.94	4.89	0.42	True	True	in_v03_anim	a kind of arboreal rodent having a long bushy tail
+25	turkey	59.32	ABC	bird	1	3.95	192	107	4.11	3.51	0.99	4.35	4.35	4.89	0.32	True	True	in_v03_anim	large gallinaceous bird with fan-shaped tail; widely domesticated for food
+26	turtle	59.32	ABC	reptile	2	4.17	305	123	4.19	4.22	1.0	4.23	3.64	5.0	0.0	True	True	in_v03_anim	any of various aquatic and land reptiles having a bony shell and flipper-like limbs for swimming
+27	kitten	59.21	ABC	mammal	1	3.64	240	131	4.09	4.11	1.0	3.68	3.6	4.86	0.76	True	True	in_v03_anim	(common English animal supplement)
+28	elephant	59.16	ABC	mammal	1	4.8	1771	654	4.76	5.23	1.0	4.06	4.34	5.0	0.0	True	True	in_v03_anim	five-toed pachyderm
+29	bat	59.0	ABC	mammal	1	4.85	1193	353	4.81	4.74	0.99	4.31	4.3	5.0	0.0	True	True	in_v03_anim	nocturnal mouselike mammal with forelimbs modified to form membranous wings and anatomical adaptations for echolocation 
+30	snake	58.92	ABC	reptile	1	5.1	2284	492	5.14	4.82	0.99	4.35	4.36	5.0	0.0	True	True	in_v03_anim	limbless scaly elongate reptile; some are venomous
+31	mouse	58.67	ABC	mammal	1	4.94	2703	626	4.62	5.56	1.0	4.28	4.41	4.83	0.59	True	True	in_v03_anim	any of numerous small rodents typically resembling diminutive rats having pointed snouts and small ears on elongated bod
+32	bee	58.51	ABC	insect	1	5.0	1136	440	4.38	5.14	1.0	4.01	4.19	4.88	0.71	True	True	in_v03_anim	any of numerous hairy-bodied insects including social and solitary species
+33	hamster	58.3	ABC	mammal	1	4.37	494	215	4.52	3.9	0.98	3.33	3.67	4.86	0.59	True	True	in_v03_anim	short-tailed Old World burrowing rodent with large cheek pouches
+34	wolf	58.23	ABC	mammal	1	4.5	1036	247	4.72	4.74	1.0	4.31	4.17	4.79	0.83	True	True	in_v03_anim	any of various predatory carnivorous canine mammals of North America and Eurasia that usually hunt in packs
+35	zebra	58.12	ABC	horse_equine	1	4.79	470	180	4.21	4.63	1.0	3.4	3.69	4.86	0.58	True	True	in_v03_anim	any of several fleet black-and-white striped African equines
+36	bluebird	58.07	ABC	bird	1	5.37	562	80	2.34	4.98	0.99	2.89	3.52	4.97	0.18	True	True	in_v03_anim	fruit-eating mostly brilliant blue songbird of the East Indies
+37	bull	58.03	ABC	mammal	1	4.53	371	169	4.36	4.02	1.0	4.44	4.28	4.85	0.53	True	True	in_v03_anim	uncastrated adult male of domestic cattle
+38	rat	58.02	ABC	mammal	1	5.11	1326	434	4.92	4.53	1.0	4.51	4.23	4.85	0.6	True	True	in_v03_anim	any of various long-tailed rodents similar to but larger than a mouse
+39	camel	57.96	ABC	mammal	1	5.11	439	143	4.29	4.47	1.0	3.7	3.8	4.93	0.25	True	True	in_v03_anim	cud-chewing mammal used as a draft or saddle animal in desert regions
+40	goat	57.9	ABC	mammal	1	5.21	604	236	4.37	4.68	1.0	4.02	4.12	5.0	0.0	True	True	in_v03_anim	any of numerous agile ruminants related to sheep but having a beard and straight horns
+41	whale	57.9	ABC	mammal	2	5.47	674	218	4.46	4.68	1.0	4.05	4.14	4.96	0.2	True	True	in_v03_anim	any of the larger cetacean mammals having a streamlined body and breathing through a blowhole on the head
+42	shark	57.82	ABC	fish	1	5.47	1183	266	4.84	4.61	1.0	4.17	4.17	4.93	0.37	True	True	in_v03_anim	any of numerous elongate mostly marine carnivorous fishes with heterocercal caudal fins and tough skin covered with smal
+43	dinosaur	57.71	ABC	reptile	1	4.91	943	273	4.59	4.85	0.99	3.6	3.98	4.87	0.43	True	True	leaked_noun_#1710	any of numerous extinct terrestrial reptiles of the Mesozoic era
+44	reindeer	57.47	ABC	mammal	1	3.58	184	63	3.75	4.27	0.99	3.53	3.59	4.7	0.87	True	True	in_v03_anim	Arctic deer with large antlers in both sexes; called `reindeer' in Eurasia and `caribou' in North America
+45	crab	57.22	ABC	crustacean	1	5.28	826	226	4.54	4.78	0.99	3.84	4.21	4.9	0.56	True	True	in_v03_anim	decapod having eyes on short stalks and a broad flattened carapace with a small abdomen folded under the thorax and pinc
+46	parrot	57.09	ABC	bird	1	5.58	637	209	4.35	4.75	1.0	3.52	3.84	5.0	0.0	True	True	in_v03_anim	usually brightly colored zygodactyl tropical birds with short hooked beaks and the ability to mimic sounds
+47	penguin	56.92	ABC	bird	1	5.68	569	195	4.19	4.79	1.0	3.46	3.88	5.0	0.0	True	True	in_v03_anim	short-legged flightless birds of cold southern especially Antarctic regions having webbed feet and wings modified as fli
+48	gorilla	56.59	ABC	mammal	1	5.74	460	153	4.47	3.98	1.0	3.75	3.73	4.97	0.19	True	True	in_v03_anim	largest anthropoid ape; terrestrial and vegetarian; of forests of central west Africa
+49	pony	56.59	ABC	horse_equine	1	5.39	366	139	4.16	4.46	1.0	3.91	3.96	4.9	0.4	True	True	in_v03_anim	a range horse of the western United States
+50	giraffe	56.38	ABC	mammal	1	5.0	617	232	4.37	4.71	1.0	3.18	3.78	4.73	0.83	True	True	in_v03_anim	tallest living quadruped; having a spotted coat and small horns and very long neck and legs; of savannahs of tropical Af
+51	goose	56.38	ABC	bird	1	5.15	531	159	4.55	3.89	1.0	4.12	4.03	4.81	0.65	True	True	in_v03_anim	web-footed long-necked typically gregarious migratory aquatic birds usually larger and less aquatic than ducks
+52	snail	56.32	ABC	mollusk	1	5.79	440	184	4.09	4.67	0.99	3.25	3.69	4.93	0.27	True	True	in_v03_anim	freshwater or marine or terrestrial gastropod mollusk usually having an external enclosing spiral shell
+53	deer	56.27	ABC	mammal	1	5.17	531	159	4.49	4.28	0.99	3.94	4.26	4.86	0.59	True	True	in_v03_anim	distinguished from Bovidae by the male's having solid deciduous antlers
+54	hippo	56.11	ABC	mammal	2	5.79	411	128	4.12	4.6	0.99	3.15	3.58	4.93	0.27	True	True	in_v03_anim	massive thick-skinned herbivorous animal living in or around rivers of tropical Africa
+55	moose	56.11	ABC	mammal	1	5.22	133	68	3.77	3.96	0.99	3.74	3.35	4.97	0.19	True	True	in_v03_anim	large northern deer with enormous flattened antlers in the male; called `elk' in Europe and `moose' in North America
+56	piglet	56.07	ABC	mammal	1	5.68	201	66	3.26	4.48	1.0	3.33	3.2	4.93	0.38	True	True	in_v03_anim	(common English animal supplement)
+57	skunk	56.04	ABC	mammal	4	5.32	222	93	3.78	4.38	0.99	3.52	3.36	4.88	0.43	True	True	in_v03_anim	American musteline mammal typically ejecting an intensely malodorous fluid when startled; in some classifications put in
+58	owl	55.93	ABC	bird	1	6.21	829	249	4.43	4.9	0.99	3.75	4.07	4.93	0.26	True	True	in_v03_anim	nocturnal bird of prey with hawk-like beak and claws and large head with front-facing eyes
+59	rhino	55.93	ABC	mammal	1	5.89	717	171	4.62	4.42	1.0	3.32	3.9	4.9	0.3	True	True	in_v03_anim	massive powerful herbivorous odd-toed ungulate of southeast Asia and Africa having very thick skin and one or two horns 
+60	crocodile	55.84	ABC	reptile	1	5.11	882	279	4.52	4.86	1.0	3.36	3.95	4.83	0.64	True	True	in_v03_anim	large voracious aquatic reptile having a long snout with massive jaws and sharp teeth and a body covered with bony plate
+61	peacock	55.82	ABC	insect	1	5.76	251	75	3.65	4.51	1.0	3.71	3.67	5.0	0.0	True	True	in_v03_anim	European butterfly having reddish-brown wings each marked with a purple eyespot
+62	wasp	55.62	ABC	insect	2	5.58	218	66	4.14	3.71	0.99	3.16	3.45	4.96	0.19	True	True	leaked_noun_#2553	social or solitary hymenopterans typically having a slender body with the abdomen attached by a narrow stalk and having 
+63	eagle	55.46	ABC	bird	1	5.83	616	178	4.56	4.33	0.99	4.06	4.11	5.0	0.0	True	True	in_v03_anim	any of various large keen-sighted diurnal birds of prey noted for their broad wings and strong soaring flight
+64	seagull	55.45	ABC	bird	1	5.42	167	94	3.75	4.19	0.99	3.09	3.3	5.0	0.0	True	True	in_v03_anim	mostly white aquatic bird having long pointed wings and short legs
+65	dolphin	55.41	ABC	fish	1	6.05	369	131	4.22	4.4	1.0	3.44	3.77	4.96	0.19	True	True	in_v03_anim	large slender food and game fish widely distributed in warm seas (especially around Hawaii)
+66	goldfish	55.41	ABC	fish	1	4.5	235	113	4.11	4.02	1.0	3.48	3.51	4.79	0.79	True	True	in_v03_anim	small golden or orange-red freshwater fishes of Eurasia used as pond or aquarium fishes
+67	crow	55.27	ABC	bird	1	5.74	176	74	3.8	4.19	1.0	3.65	3.65	4.93	0.26	True	True	in_v03_anim	black birds having a raucous call
+68	donkey	55.24	ABC	horse_equine	2	6.0	524	202	4.37	4.54	1.0	3.73	3.99	5.0	0.0	True	True	in_v03_anim	domestic beast of burden descended from the African wild ass; patient but stubborn
+69	alligator	55.08	ABC	reptile	2	4.78	132	65	3.84	3.83	0.99	3.54	3.21	4.96	0.19	True	True	in_v03_anim	either of two amphibious reptiles related to crocodiles but with shorter broader snouts
+70	tuna	55.03	ABC	fish	3	5.73	297	109	4.31	3.57	1.0	3.9	3.76	4.89	0.42	True	True	in_v03_anim	any very large marine food and game fish of the genus Thunnus; related to mackerel; chiefly of warm waters
+71	tortoise	54.98	ABC	reptile	1	5.88	669	234	4.28	4.84	0.99	3.06	3.82	4.87	0.43	True	True	in_v03_anim	usually herbivorous land turtles having clawed elephant-like limbs; worldwide in arid area except Australia and Antarcti
+72	chipmunk	54.93	ABC	mammal	1	4.7	54	35	3.56	3.01	1.0	2.92	2.91	4.97	0.19	True	True	in_v03_anim	a burrowing ground squirrel of western America and Asia; has cheek pouches and a light and dark stripe running down the 
+73	walrus	54.88	ABC	mammal	1	5.06	85	35	3.42	3.94	0.99	3.06	3.17	5.0	0.0	True	True	in_v03_anim	either of two large northern marine mammals having ivory tusks and tough hide over thick blubber
+74	bumblebee	54.78	ABC	insect	1	4.11	40	27	3.17	3.57	0.99	2.82	2.88	4.96	0.19	True	True	in_v03_anim	robust hairy social bee of temperate regions
+75	pup	54.6	ABC	mammal	1	5.11	382	142	4.23	4.41	0.99	3.51	3.74	4.61	0.63	True	True	in_v03_anim	(common English animal supplement)
+76	beetle	54.48	ABC	insect	1	5.32	287	114	4.13	4.25	0.99	3.32	3.72	4.83	0.76	True	True	in_v03_anim	insect having biting mouthparts and front wings modified to form horny covers overlying the membranous rear wings
+77	caterpillar	54.44	ABC	other	1	5.17	566	159	3.88	4.9	0.99	3.06	3.66	4.87	0.43	True	True	in_v03_anim	a wormlike and often brightly colored and hairy or spiny larva of a butterfly or moth
+78	seal	54.31	ABC	mammal	9	5.42	608	237	4.55	4.34	1.0	4.17	4.28	4.63	0.74	True	True	in_v03_anim	any of numerous marine mammals that come on shore to breed; chiefly of cold regions
+79	kangaroo	54.29	ABC	mammal	1	5.55	358	137	3.93	4.62	0.99	3.37	3.62	4.86	0.76	True	True	in_v03_anim	any of several herbivorous leaping marsupials of Australia and New Guinea having large powerful hind legs and a long thi
+80	toad	54.14	ABC	amphibian	1	6.11	357	135	4.2	4.39	0.99	3.76	3.69	5.0	0.0	True	True	new_discovery	any of various tailless stout-bodied amphibians with long hind limbs for leaping; semiaquatic and terrestrial species
+81	otter	54.04	ABC	mammal	2	5.47	230	71	4.17	3.71	0.99	3.14	3.8	4.86	0.74	True	True	in_v03_anim	freshwater carnivorous mammal having webbed and clawed feet and dark brown fur
+82	octopus	53.92	ABC	mollusk	2	6.26	520	147	4.45	4.36	0.99	3.29	3.78	5.0	0.0	True	True	in_v03_anim	bottom-living cephalopod having a soft oval body with eight long tentacles
+83	panda	53.62	ABC	mammal	1	5.67	338	136	3.95	4.57	0.99	3.33	3.73	4.75	0.93	True	True	in_v03_anim	large black-and-white herbivorous mammal of bamboo forests of China and Tibet; in some classifications considered a memb
+84	starfish	53.6	ABC	mollusk	1	5.76	207	63	3.91	4.23	0.99	2.88	3.27	4.9	0.4	True	True	in_v03_anim	(common English animal supplement)
+85	swan	53.54	ABC	bird	1	6.32	239	92	4.07	4.14	0.99	3.83	3.98	4.96	0.19	True	True	in_v03_anim	stately heavy-bodied aquatic bird with very long neck and usually white plumage as adult
+86	lizard	53.52	ABC	reptile	1	5.42	435	156	4.4	4.22	0.99	3.69	3.73	4.68	0.86	True	True	in_v03_anim	relatively long-bodied reptile with usually two pairs of legs and a tapering tail
+87	cub	53.44	ABC	mammal	1	5.4	248	120	4.04	4.23	0.99	3.33	3.83	4.67	0.68	True	True	in_v03_anim	(common English animal supplement)
+88	hen	53.44	ABC	bird	1	6.39	232	75	3.68	4.46	0.99	3.51	3.96	4.9	0.41	True	True	in_v03_anim	adult female chicken
+89	koala	53.33	ABC	mammal	1	6.0	469	136	3.81	4.81	0.96	2.8	3.5	4.77	0.68	True	True	in_v03_anim	sluggish tailless Australian arboreal marsupial with grey furry ears and coat; feeds on eucalyptus leaves and bark
+90	leopard	52.18	ABC	mammal	2	6.84	422	121	4.42	4.06	0.99	3.73	3.8	5.0	0.0	True	True	in_v03_anim	large feline of African and Asian forests usually having a tawny coat with black spots
+91	moth	51.93	ABC	insect	1	5.74	171	63	4.05	3.51	1.0	3.36	3.64	4.69	0.84	True	True	in_v03_anim	typically crepuscular or nocturnal insect having a stout body and feathery or hairlike antennae
+92	hare	51.89	ABC	mammal	1	6.78	232	71	3.82	4.39	0.98	3.58	3.98	4.88	0.34	True	True	leaked_noun_#896	swift timid long-eared mammal larger than a rabbit having a divided upper lip and long hind legs; young born furred and 
+93	hog	51.87	ABC	mammal	3	5.7	143	78	3.92	3.72	1.0	3.71	3.47	4.66	0.67	True	True	in_v03_anim	domestic swine
+94	jellyfish	51.74	ABC	mollusk	1	6.61	356	214	4.09	4.51	0.99	3.17	3.56	4.93	0.26	True	True	in_v03_anim	(common English animal supplement)
+95	buffalo	51.56	ABC	mammal	1	6.7	407	99	4.37	4.18	0.99	4.08	3.86	4.83	0.54	True	True	in_v03_anim	large shaggy-haired brown bison of North American plains
+96	chimp	51.33	ABC	mammal	1	7.17	221	60	4.2	3.01	0.99	3.48	3.42	4.96	0.2	True	True	in_v03_anim	intelligent somewhat arboreal ape of equatorial African forests
+97	pigeon	51.13	ABC	bird	1	6.21	354	122	4.34	3.99	1.0	3.77	4.03	4.71	1.05	True	True	in_v03_anim	wild and domesticated birds having a heavy body and short legs
+98	ape	51.09	ABC	mammal	1	5.89	76	46	3.74	2.71	1.0	3.99	3.39	4.79	0.79	True	True	in_v03_anim	any of various primates with short tails or no tail at all
+99	flamingo	51.09	ABC	bird	1	6.32	190	67	3.59	4.37	0.99	3.08	3.21	4.81	0.75	True	True	in_v03_anim	large pink to scarlet web-footed wading bird with down-bent bill; inhabits brackish lakes
+100	hawk	51.03	ABC	bird	1	6.74	139	74	3.94	3.59	0.98	4.11	3.66	4.93	0.27	True	True	in_v03_anim	diurnal bird of prey typically having short rounded wings and a long tail
+101	hound	51.03	ABC	dog_breed	1	5.74	281	87	4.31	2.71	0.99	3.7	3.65	4.48	0.91	True	True	in_v03_anim	any of several breeds of dog used for hunting typically having large drooping ears
+102	ostrich	50.72	ABC	bird	2	6.42	264	85	3.94	4.4	0.99	2.98	3.52	4.71	0.94	True	True	in_v03_anim	fast-running African flightless bird with two-toed feet; largest living bird
+103	poodle	50.71	ABC	dog_breed	1	6.53	114	58	3.77	3.78	1.0	3.46	3.27	4.89	0.57	True	True	in_v03_anim	an intelligent dog with a heavy curly solid-colored coat that is usually clipped; an old breed sometimes trained as spor
+104	mule	50.66	ABC	horse_equine	1	5.65	32	26	3.21	3.34	0.99	3.85	3.26	5.0	0.0	True	True	in_v03_anim	hybrid offspring of a male donkey and a female horse; usually sterile
+105	tadpole	50.16	ABC	other	1	6.37	77	27	3.33	3.93	0.99	2.78	2.84	4.86	0.44	True	True	in_v03_anim	a larval frog or toad
+106	firefly	49.97	ABC	insect	1	6.39	64	19	2.34	4.03	0.99	2.75	2.73	4.9	0.41	True	True	in_v03_anim	tropical American click beetle having bright luminous spots
+107	python	49.32	ABC	reptile	1	7.89	223	77	4.19	3.27	0.99	3.19	3.59	4.96	0.19	True	True	in_v03_anim	large Old World boas
+108	robin	49.27	ABC	bird	1	6.69	613	133	4.54	4.36	0.99	4.4	4.42	4.61	1.16	True	True	in_v03_anim	small Old World songbird with a reddish breast
+109	shrimp	49.26	ABC	crustacean	3	7.11	273	58	4.24	3.81	0.99	3.94	3.63	4.8	0.76	True	True	in_v03_anim	small slender-bodied chiefly marine decapod crustaceans with a long tail and single pair of pincers; many species are ed
+110	crane	49.19	ABC	bird	5	6.78	123	56	3.65	4.04	0.99	4.53	3.74	4.68	0.61	True	True	in_v03_anim	large long-necked wading bird of marshes and plains in many parts of the world
+111	falcon	49.12	ABC	bird	1	7.42	142	45	3.99	3.27	0.99	3.52	3.53	4.9	0.31	True	True	in_v03_anim	diurnal birds of prey having long pointed powerful wings adapted for swift flight
+112	woodpecker	49.03	ABC	bird	1	6.5	116	36	3.4	4.16	0.99	3.0	3.24	4.93	0.38	True	True	in_v03_anim	bird with strong claws and a stiff tail adapted for climbing and a hard chisel-like bill for boring into wood for insect
+113	blackbird	49.0	ABC	bird	1	6.11	45	27	2.98	3.76	0.99	2.92	3.17	5.0	0.0	True	True	in_v03_anim	any bird of the family Icteridae whose male is black or predominantly black
+114	lobster	48.96	ABC	crustacean	2	7.44	185	81	3.99	3.97	1.0	3.87	4.08	4.86	0.45	True	True	in_v03_anim	any of several edible marine crustaceans of the families Homaridae and Nephropsidae and Palinuridae
+115	eel	48.95	ABC	fish	2	6.47	154	59	3.98	3.61	0.98	3.16	3.56	4.69	0.89	True	True	in_v03_anim	voracious snakelike marine or freshwater fishes with smooth slimy usually scaleless skin and having a continuous vertica
+116	seahorse	48.6	ABC	mammal	1	5.83	46	19	3.42	3.34	0.99	2.19	2.8	4.89	0.42	False	True	in_v03_anim	either of two large northern marine mammals having ivory tusks and tough hide over thick blubber
+117	clam	48.5	ABC	mollusk	1	7.37	148	40	3.69	4.15	0.98	3.6	3.35	4.89	0.57	True	True	in_v03_anim	burrowing marine mollusk living on sand or mud; the shell closes with viselike firmness
+118	porcupine	48.45	ABC	mammal	1	6.89	107	43	3.69	3.85	1.0	2.82	3.06	5.0	0.0	True	True	in_v03_anim	relatively large rodents with sharp erectile bristles mingled with the fur
+119	scorpion	48.3	ABC	arachnid	3	7.84	1116	149	4.91	3.19	0.98	3.43	3.81	4.84	0.8	True	True	leaked_noun_#3121	arachnid of warm dry regions having a long segmented tail ending in a venomous stinger
+120	hedgehog	48.28	ABC	mammal	1	8.63	523	139	4.03	4.81	1.0	2.5	3.72	4.93	0.25	True	True	in_v03_anim	relatively large rodents with sharp erectile bristles mingled with the fur
+121	cobra	48.22	ABC	reptile	1	7.47	116	37	3.93	2.53	0.99	3.52	3.37	5.0	0.0	True	True	in_v03_anim	venomous Asiatic and African elapid snakes that can expand the skin of the neck into a hood
+122	ladybug	48.11	ABC	insect	1	4.84	6	6	2.56	2.71	0.99	2.61	1.97	4.92	0.28	True	True	in_v03_anim	small round bright-colored and spotted beetle that usually feeds on aphids and other insect pests
+123	cricket	48.09	ABC	insect	1	7.72	380	177	4.23	4.4	0.99	3.45	4.45	4.77	0.68	True	True	in_v03_anim	leaping insect; male makes chirping noises by rubbing the forewings together
+124	panther	48.06	ABC	mammal	1	6.67	53	22	3.5	3.31	0.98	3.41	3.28	4.93	0.26	True	True	in_v03_anim	a large spotted feline of tropical America similar to the leopard; in some classifications considered a member of the ge
+125	squid	48.04	ABC	mollusk	2	7.32	252	81	4.17	3.94	0.99	3.44	3.82	4.71	0.71	True	True	in_v03_anim	widely distributed fast-moving ten-armed cephalopod mollusk having a long tapered body with triangular tail fins
+126	salmon	47.94	ABC	fish	1	8.0	386	99	4.39	3.93	1.0	3.82	4.34	4.81	0.63	True	True	in_v03_anim	any of various large food and game fishes of northern waters; usually migrate from salt to fresh water to spawn
+127	rooster	47.72	ABC	bird	1	6.41	96	27	3.73	3.65	0.99	3.59	3.13	4.75	0.85	True	True	in_v03_anim	adult male chicken
+128	weasel	47.56	ABC	mammal	2	7.25	147	59	4.02	2.93	0.99	3.69	3.33	4.74	0.86	True	True	in_v03_anim	small carnivorous mammal with short legs and elongated body and neck
+129	grasshopper	47.26	ABC	insect	1	5.78	33	27	3.14	3.44	1.0	2.97	2.91	4.91	0.43	True	True	in_v03_anim	terrestrial plant-eating insect with hind legs adapted for leaping
+130	dragonfly	47.22	ABC	insect	1	6.8	139	30	3.8	3.96	1.0	3.46	3.2	4.83	0.6	False	True	in_v03_anim	slender-bodied non-stinging insect having iridescent wings that are outspread at rest; adults and nymphs feed on mosquit
+131	dove	47.13	ABC	bird	1	6.63	34	22	3.24	3.34	1.0	3.75	3.46	4.88	0.6	True	True	in_v03_anim	any of numerous small pigeons
+132	mole	47.03	ABC	mammal	6	7.33	427	81	4.16	4.6	1.0	3.91	3.73	4.41	1.05	True	True	in_v03_anim	small velvety-furred burrowing mammal having small eyes and fossorial forefeet
+133	warthog	47.02	ABC	mammal	1	7.82	125	50	3.55	4.13	0.94	2.52	2.98	5.0	0.0	False	True	in_v03_anim	African wild swine with warty protuberances on the face and large protruding tusks
+134	hyena	46.96	ABC	mammal	1	6.61	172	51	3.86	4.1	0.95	3.15	3.2	4.57	1.03	True	True	in_v03_anim	doglike nocturnal mammal of Africa and southern Asia that feeds chiefly on carrion
+135	elk	46.44	ABC	mammal	1	7.05	63	15	3.67	2.23	0.98	3.78	3.16	4.93	0.37	True	True	in_v03_anim	large northern deer with enormous flattened antlers in the male; called `elk' in Europe and `moose' in North America
+136	pelican	46.29	ABC	bird	1	8.22	87	41	3.66	3.66	0.99	3.25	3.08	4.96	0.19	True	True	in_v03_anim	large long-winged warm-water seabird having a large bill with a distensible pouch for fish
+137	ferret	46.23	ABC	mammal	1	8.47	122	47	3.84	3.69	0.98	3.22	3.23	4.97	0.19	True	True	in_v03_anim	musteline mammal of prairie regions of United States; nearly extinct
+138	rattlesnake	46.08	ABC	reptile	1	6.78	108	28	3.88	3.01	1.0	3.23	2.94	5.0	0.0	True	True	in_v03_anim	pit viper with horny segments at the end of the tail that rattle when shaken
+139	chimpanzee	46.07	ABC	mammal	1	7.26	82	37	3.67	3.53	0.99	3.09	3.19	4.96	0.19	True	True	leaked_noun_#2094	intelligent somewhat arboreal ape of equatorial African forests
+140	cheetah	45.79	ABC	mammal	1	8.16	412	109	4.35	4.27	0.99	3.36	3.45	4.7	0.87	True	True	in_v03_anim	long-legged spotted cat of Africa and southwestern Asia having nonretractile claws; the swiftest mammal; can be trained 
+141	sparrow	45.77	ABC	bird	1	7.49	47	33	3.43	3.31	0.99	3.42	3.38	4.85	0.46	True	True	in_v03_anim	any of several small dull-colored singing birds feeding on seeds or insects
+142	catfish	45.75	ABC	fish	2	6.61	32	17	3.26	3.19	1.0	3.1	2.97	4.85	0.77	True	True	leaked_noun_#2784	large ferocious northern deep-sea food fishes with strong teeth and no pelvic fins
+143	buck	45.62	ABC	mammal	5	7.68	162	73	3.91	3.97	0.99	4.53	3.96	4.67	0.92	True	True	in_v03_anim	mature male of various mammals (especially deer or antelope)
+144	tarantula	45.54	ABC	arachnid	1	7.76	205	67	4.17	3.01	0.98	2.96	3.15	4.83	0.66	True	True	in_v03_anim	large southern European spider once thought to be the cause of tarantism (uncontrollable bodily movement)
+145	hippopotamus	45.52	ABC	mammal	1	7.0	76	39	3.14	4.0	0.99	2.75	3.0	4.93	0.38	True	True	new_discovery	massive thick-skinned herbivorous animal living in or around rivers of tropical Africa
+146	honeybee	45.45	ABC	insect	1	6.22	26	8	2.47	3.61	0.97	2.33	2.54	4.86	0.44	True	True	in_v03_anim	social bee often domesticated for the honey it produces
+147	sloth	45.42	ABC	mammal	2	8.37	149	38	4.0	3.38	1.0	3.17	3.18	4.83	0.54	True	True	in_v03_anim	any of several slow-moving arboreal mammals of South America and Central America; they hang from branches back downward 
+148	coyote	45.4	ABC	mammal	1	6.68	12	7	2.47	3.23	0.99	3.56	2.87	4.96	0.19	True	True	in_v03_anim	small wolf native to western North America
+149	jaguar	45.37	ABC	mammal	1	7.78	92	24	3.77	3.38	0.99	3.38	3.55	4.9	0.56	True	True	in_v03_anim	a large spotted feline of tropical America similar to the leopard; in some classifications considered a member of the ge
+150	rhinoceros	45.29	ABC	mammal	1	6.0	57	38	3.5	3.44	0.96	2.88	3.07	4.75	0.85	True	True	new_discovery	massive powerful herbivorous odd-toed ungulate of southeast Asia and Africa having very thick skin and one or two horns 
+151	hornet	45.24	ABC	insect	1	7.28	56	8	3.62	2.23	0.99	3.13	2.86	4.96	0.19	True	True	leaked_noun_#2593	large stinging paper wasp
+152	centipede	45.16	ABC	other	1	7.39	121	47	3.82	3.74	0.99	2.65	2.94	4.79	0.77	True	True	in_v03_anim	chiefly nocturnal predacious arthropod having a flattened body of 15 to 173 segments each with a pair of legs, the forem
+153	antelope	45.13	ABC	mammal	1	8.39	83	58	3.76	3.08	1.0	3.0	3.2	5.0	0.0	True	True	in_v03_anim	graceful Old World ruminant with long legs and horns directed upward and backward; includes gazelles; springboks; impala
+154	raven	45.12	ABC	bird	1	8.56	134	56	3.99	2.23	1.0	3.5	3.31	4.86	0.74	True	True	in_v03_anim	large black bird with a straight bill and long wedge-shaped tail
+155	sheepdog	45.12	ABC	dog_breed	1	7.11	73	28	3.41	3.83	0.99	2.74	3.1	4.72	0.84	False	True	in_v03_anim	any of various usually long-haired breeds of dog reared to herd and guard sheep
+156	meerkat	45.1	BC	mammal	1		292	70	4.16	4.22	0.93	2.37	3.45	5.0	0.0	False	True	in_v03_anim	a mongoose-like viverrine of South Africa having a face like a lemur and only four toes
+157	iguana	45.05	ABC	reptile	1	7.61	94	30	3.75	3.53	0.98	2.9	2.98	4.83	0.76	True	True	in_v03_anim	large herbivorous tropical American arboreal lizards with a spiny crest along the back; used as human food in Central Am
+158	baboon	44.84	ABC	mammal	1	9.11	221	71	4.04	4.09	0.98	3.24	3.32	4.92	0.27	True	True	in_v03_anim	large terrestrial monkeys having doglike muzzles
+159	serpent	44.83	ABC	reptile	1	8.0	32	24	3.37	2.53	0.99	3.29	3.16	4.97	0.19	True	True	leaked_noun_#1302	limbless scaly elongate reptile; some are venomous
+160	hummingbird	44.76	ABC	bird	1	6.95	65	20	3.6	3.34	1.0	2.8	2.9	4.96	0.19	True	True	in_v03_anim	tiny American bird having brilliant iridescent plumage and long slender bills; wings are specialized for vibrating fligh
+161	sardine	44.74	ABC	fish	2	7.74	44	29	3.34	3.44	0.97	2.96	3.1	5.0	0.0	True	True	leaked_noun_#2707	any of various small edible herring or related food fishes frequently canned
+162	gerbil	44.63	ABC	mammal	1	7.06	58	32	3.55	3.31	0.97	2.88	2.82	4.71	0.94	True	True	in_v03_anim	small Old World burrowing desert rodent with long soft pale fur and hind legs adapted for leaping
+163	kiwi	44.55	ABC	bird	4	7.56	27	20	2.91	3.49	0.99	2.9	3.27	4.86	0.52	True	True	in_v03_anim	nocturnal flightless bird of New Zealand having a long neck and stout legs; only surviving representative of the order A
+164	collie	44.07	ABC	dog_breed	1	7.05	59	36	3.64	2.53	0.91	3.02	3.08	4.77	0.82	True	True	in_v03_anim	a silky-coated sheepdog with a long ruff and long narrow head developed in Scotland
+165	bison	43.97	ABC	mammal	1	8.11	127	41	3.89	3.59	0.99	2.55	3.31	4.68	0.86	True	True	in_v03_anim	any of several large humped bovids having shaggy manes and large heads and short horns
+166	possum	43.69	ABC	mammal	1	6.61	20	19	3.09	2.93	0.97	3.32	2.8	4.73	0.83	True	True	in_v03_anim	nocturnal arboreal marsupial having a naked prehensile tail found from southern North America to northern South America
+167	bulldog	43.34	ABC	dog_breed	1	7.28	41	21	3.37	3.27	0.99	3.66	3.27	4.71	0.85	True	True	in_v03_anim	a sturdy thickset short-haired breed with a large head and strong undershot lower jaw; developed originally in England f
+168	platypus	43.34	ABC	mammal	1	7.71	64	22	3.51	3.57	0.99	1.89	2.82	4.83	0.6	True	True	leaked_noun_#3739	small densely furred aquatic monotreme of Australia and Tasmania having a broad bill and tail and webbed feet; only spec
+169	trout	43.29	ABC	fish	2	8.56	106	54	3.82	3.46	1.0	3.61	3.96	4.72	0.92	True	True	in_v03_anim	any of various game and food fishes of cool fresh waters mostly smaller than typical salmons
+170	parakeet	43.13	ABC	bird	1	6.53	14	9	2.82	3.08	0.96	3.04	2.5	4.9	0.41	True	True	in_v03_anim	any of numerous small slender long-tailed parrots
+171	anteater	43.0	ABC	mammal	1	8.5	151	37	3.99	3.51	0.95	2.37	2.98	4.86	0.44	True	True	in_v03_anim	toothless mammal of southern Africa and Asia having a body covered with horny scales and a long snout for feeding on ant
+172	bullfrog	42.87	ABC	amphibian	1	6.33	8	5	2.56	2.93	1.0	2.72	2.13	4.9	0.56	True	True	in_v03_anim	largest North American frog; highly aquatic with a deep-pitched voice
+173	llama	42.8	ABC	mammal	1	8.61	101	32	3.82	3.34	0.99	3.15	3.12	4.78	0.7	True	True	in_v03_anim	wild or domesticated South American cud-chewing animal related to camels but smaller and lacking a hump
+174	oyster	42.71	ABC	mollusk	1	8.0	35	20	3.23	3.38	0.99	3.49	3.82	4.85	0.6	True	True	in_v03_anim	marine mollusks having a rough irregular shell; found on the sea bed mostly in coastal waters
+175	beagle	42.52	ABC	dog_breed	1	7.39	19	13	3.17	2.23	0.99	3.1	3.03	4.81	0.62	True	True	in_v03_anim	a small short-legged smooth-coated breed of hound
+176	canary	42.43	ABC	bird	4	7.32	34	22	3.21	3.38	0.99	3.47	3.47	4.63	1.03	True	True	in_v03_anim	any of several small Old World finches
+177	vulture	42.18	ABC	bird	1	8.89	111	46	3.78	3.72	0.99	3.25	3.2	4.73	0.78	True	True	in_v03_anim	any of various large diurnal birds of prey having naked heads and weak claws and feeding chiefly on carrion
+178	armadillo	41.96	ABC	mammal	1	8.61	102	29	3.74	3.69	0.99	3.48	2.93	4.9	0.41	True	True	in_v03_anim	burrowing chiefly nocturnal mammal with body covered with strong horny plates
+179	ram	41.89	ABC	mammal	5	8.32	55	40	3.55	3.13	0.99	3.81	3.65	4.55	0.69	True	True	in_v03_anim	uncastrated adult male sheep; "a British term is `tup'"
+180	stork	41.88	ABC	bird	1	7.65	30	17	3.24	3.13	0.99	3.22	2.87	4.72	0.7	True	True	in_v03_anim	large mostly Old World wading birds typically having white-and-black plumage
+181	badger	41.83	ABC	mammal	2	8.74	419	137	4.3	4.41	1.0	3.25	3.97	4.37	1.21	True	True	in_v03_anim	sturdy carnivorous burrowing mammal with strong claws; widely distributed in the northern hemisphere
+182	spaniel	41.79	ABC	dog_breed	1	7.94	49	29	3.55	2.53	0.94	2.94	3.2	4.7	0.63	True	True	in_v03_anim	any of several breeds of small to medium-sized gun dogs with a long silky coat and long frilled ears
+183	boa	41.71	ABC	reptile	2	9.56	100	79	3.52	3.99	0.93	3.12	3.14	4.92	0.28	True	True	in_v03_anim	any of several chiefly tropical constrictors with vestigial hind limbs
+184	mantis	41.38	ABC	insect	1	9.28	234	32	4.23	2.53	0.94	2.67	3.22	4.85	0.61	True	True	in_v03_anim	predacious long-bodied large-eyed insect of warm regions; rests with forelimbs raised as in prayer
+185	greyhound	41.25	ABC	other	1	8.0	38	14	3.44	2.53	0.99	2.96	3.25	5.0	0.0	True	True	in_v03_anim	a tall slender dog of an ancient breed noted for swiftness and keen sight; used as a racing dog
+186	piranha	40.9	ABC	fish	2	8.74	107	40	3.89	2.71	0.93	3.08	2.95	4.76	0.83	True	True	leaked_noun_#3120	small voraciously carnivorous freshwater fishes of South America that attack and destroy living animals
+187	bobcat	40.75	ABC	mammal	1	7.06	10	3	2.91	2.23	0.98	2.61	2.25	4.93	0.38	True	True	in_v03_anim	small lynx of North America
+188	newt	40.73	AB	amphibian	1	7.56	202	46	4.14	3.44	0.95	3.13	3.36	4.17	1.49	True	True	in_v03_anim	small usually bright-colored semiaquatic salamanders of North America and Europe and northern Asia
+189	mammoth	40.57	AB	mammal	1	7.72	112	65	3.83	3.57	0.99	2.9	3.54	4.11	1.37	True	True	in_v03_anim	any of numerous extinct elephants widely distributed in the Pleistocene; extremely large with hairy coats and long upcur
+190	salamander	40.35	ABC	amphibian	1	6.89	29	14	3.34	2.23	0.98	2.25	2.61	4.7	0.87	True	True	in_v03_anim	any of various typically terrestrial amphibians that resemble lizards and that return to water only to breed
+191	groundhog	40.05	AC	mammal	1	6.0	2	2	2.34	2.23	0.99	3.18	2.73	4.93	0.26	True	True	in_v03_anim	reddish brown North American marmot
+192	dalmatian	40.04	ABC	dog_breed	2	6.06	8	7	2.71	2.71	0.95	2.87	2.65	4.81	0.8	True	True	new_discovery	a large breed having a smooth white coat with black or brown spots; originated in Dalmatia
+193	crayfish	40.02	ABC	crustacean	3	9.35	75	21	3.75	2.23	0.97	1.77	3.4	4.93	0.27	True	True	leaked_noun_#3339	small freshwater decapod crustacean that resembles a lobster
+194	viper	39.86	ABC	reptile	1	9.84	150	44	4.04	2.71	0.99	3.41	3.32	4.69	0.84	True	True	in_v03_anim	venomous Old World snakes characterized by hollow venom-conducting fangs in the upper jaw
+195	emu	39.32	ABC	bird	2	9.0	56	21	3.36	3.66	0.95	2.65	3.07	4.79	0.62	True	True	in_v03_anim	large Australian flightless bird similar to the ostrich but smaller
+196	yak	39.27	ABC	mammal	2	7.78	36	21	3.31	3.23	0.93	3.15	3.02	4.65	0.98	True	True	in_v03_anim	large long-haired wild ox of Tibet often domesticated
+197	mare	39.02	ABC	horse_equine	1	8.84	31	24	3.3	3.01	0.96	3.46	3.65	4.75	0.59	True	True	in_v03_anim	female equine animal
+198	terrier	38.87	ABC	dog_breed	1	8.68	39	28	3.46	2.53	0.97	2.99	3.44	4.62	0.98	True	True	in_v03_anim	any of several usually small short-bodied breeds originally trained to hunt animals living underground
+199	locust	38.75	ABC	insect	1	8.67	20	14	3.19	2.23	0.99	2.94	2.71	4.8	0.76	True	True	leaked_noun_#2681	migratory grasshoppers of warm regions having short antennae
+200	boar	38.71	ABC	mammal	1	9.83	72	24	3.41	3.82	0.99	3.34	3.57	4.8	0.76	True	True	in_v03_anim	Old World wild swine having a narrow body and prominent tusks from which most domestic swine come; introduced in United 
+201	ladybird	38.62	BC	insect	1	10.53	252	76	3.37	4.58	0.93	2.19	3.35	4.76	0.44	True	True	leaked_noun_#3248	small round bright-colored and spotted beetle that usually feeds on aphids and other insect pests
+202	wildcat	38.57	ABC	mammal	3	7.44	8	3	2.82	2.23	0.99	3.15	2.84	4.79	0.5	True	True	in_v03_anim	any small or medium-sized cat resembling the domestic cat and living in the wild
+203	anaconda	38.52	ABC	reptile	1	10.06	79	23	3.73	3.08	0.98	2.69	2.79	4.93	0.26	True	True	leaked_noun_#3628	large arboreal boa of tropical South America
+204	chameleon	38.42	ABC	reptile	3	10.18	215	70	3.91	4.26	0.99	2.87	3.35	4.68	0.67	True	True	in_v03_anim	lizard of Africa and Madagascar able to change skin color and having a projectile tongue
+205	gazelle	38.37	ABC	mammal	1	9.37	51	23	3.55	2.83	0.99	3.09	2.84	4.72	0.84	True	True	in_v03_anim	small swift graceful antelope of Africa and Asia having lustrous eyes
+206	jay	38.34	AB	bird	2	8.13	522	137	4.27	4.66	0.94	4.21	4.38	3.77	1.45	True	True	in_v03_anim	crested largely blue bird
+207	millipede	37.92	BC	other	1		39	20	3.42	2.93	0.97	1.29	2.65	4.77	0.86	False	True	leaked_noun_#4284	any of numerous herbivorous nonpoisonous arthropods having a cylindrical body of 20 to 100 or more segments most with tw
+208	gecko	37.84	ABC	reptile	1	10.32	120	31	3.94	2.71	0.98	2.59	3.08	4.76	0.72	True	True	in_v03_anim	any of various small chiefly tropical and usually nocturnal insectivorous terrestrial lizards typically with immovable e
+209	triceratops	37.7	AB	reptile	1	5.33	21	16	3.07	3.08	0.94	1.77	2.44	4.11	1.2	True	True	new_discovery	huge ceratopsian dinosaur having three horns and the neck heavily armored with a very solid frill
+210	alpaca	37.43	BC	mammal	3	10.81	170	34	2.98	4.43	0.93	2.33	3.08	4.81	0.57	True	True	in_v03_anim	domesticated llama with long silky fleece; believed to be a domesticated variety of the guanaco
+211	toucan	37.4	ABC	bird	1	8.69	43	20	3.04	3.71	0.92	1.99	2.7	4.66	1.08	False	True	in_v03_anim	brilliantly colored arboreal fruit-eating bird of tropical America having a very large thin-walled beak
+212	mamba	37.24	BC	reptile	1		35	18	3.4	2.71	0.91	2.55	2.61			True	False	new_discovery	arboreal snake of central and southern Africa whose bite is often fatal
+213	anchovy	37.02	ABC	fish	2	9.32	16	12	3.04	2.71	0.94	2.19	3.11	4.96	0.19	True	True	leaked_noun_#3244	small herring-like plankton-eating fishes often canned whole or as paste; abundant in tropical waters worldwide
+214	puma	36.89	ABC	mammal	1	9.0	11	10	2.94	2.23	0.97	2.19	2.92	4.86	0.44	True	True	in_v03_anim	large American feline resembling a lion
+215	wolverine	36.88	ABC	mammal	2	10.22	116	31	3.93	2.23	0.99	2.81	2.97	4.77	0.63	True	True	in_v03_anim	musteline mammal of northern Eurasia
+216	mackerel	36.66	BC	fish	2	10.72	73	41	3.72	2.83	0.96	3.33	3.92	4.89	0.42	True	True	leaked_noun_#3316	any of various fishes of the family Scombridae
+217	cockatoo	36.51	ABC	bird	1	9.44	53	16	3.3	3.68	0.95	2.25	2.76	4.73	0.53	True	True	in_v03_anim	white or light-colored crested parrot of the Australian region; often kept as cage birds
+218	labrador	36.43	BC	dog_breed	1		44	30	3.52	2.23	0.97	2.74	3.23	4.35	1.29	True	True	in_v03_anim	(common English animal supplement)
+219	bronco	36.38	ABC	horse_equine	1	9.0	23	15	3.17	2.93	0.94	3.15	2.74	4.75	0.65	True	True	in_v03_anim	an unbroken or imperfectly broken mustang
+220	aardvark	36.22	ABC	mammal	1	9.89	68	22	2.77	4.02	0.96	2.63	2.74	4.68	0.86	True	True	in_v03_anim	nocturnal burrowing mammal of the grasslands of Africa that feeds on termites; sole extant representative of the order T
+221	gopher	36.19	ABC	mammal	3	7.21	6	3	2.71	2.23	0.96	3.15	2.38	4.67	0.92	True	True	in_v03_anim	any of various terrestrial burrowing rodents of Old and New Worlds; often destroy crops
+222	snapper	36.1	ABC	fish	4	8.39	14	10	2.86	3.01	0.99	2.84	2.86	4.52	0.95	True	True	in_v03_anim	Australian food fish having a pinkish body with blue spots
+223	gibbon	35.88	B	mammal	2		51	23	3.55	2.83	0.83	2.41	3.09			True	False	new_discovery	smallest and most perfectly anthropoid arboreal ape having long arms and no tail; of southern Asia and East Indies
+224	barracuda	35.79	ABC	fish	1	9.89	48	13	3.54	2.71	0.98	2.85	2.75	5.0	0.0	True	True	in_v03_anim	any voracious marine fish of the genus Sphyraena having an elongated cylindrical body and large mouth with projecting lo
+225	fawn	35.74	ABC	mammal	2	8.4	37	13	3.33	3.23	0.99	2.86	3.06	4.3	1.18	True	True	leaked_noun_#1474	a young deer
+226	pheasant	35.5	ABC	bird	1	9.68	47	19	3.47	3.19	0.95	2.92	3.55	4.75	0.59	True	True	in_v03_anim	large long-tailed gallinaceous bird native to the Old World but introduced elsewhere
+227	puffin	35.48	ABC	bird	1	9.23	89	23	3.24	4.06	0.94	2.25	3.3	4.38	1.38	True	True	in_v03_anim	any of two genera of northern seabirds having short necks and brightly colored compressed bills
+228	stallion	35.47	ABC	horse_equine	1	9.42	28	14	3.31	2.53	0.99	3.51	3.24	4.72	0.84	True	True	in_v03_anim	uncastrated adult male horse
+229	colt	35.46	ABC	horse_equine	1	8.98	5	3	2.64	2.23	0.99	3.72	3.12	4.96	0.2	True	True	in_v03_anim	(common English animal supplement)
+230	mongoose	35.45	ABC	mammal	1	9.94	18	13	2.98	3.08	0.99	2.82	2.94	4.89	0.31	True	True	in_v03_anim	agile grizzled Old World viverrine; preys on snakes and rodents
+231	blowfish	35.26	ABC	fish	2	9.19	25	10	3.24	2.71	0.99	2.8	2.25	4.69	0.74	True	True	leaked_noun_#1661	any of numerous marine fishes whose elongated spiny body can inflate itself with water or air to form a globe; several s
+232	clownfish	35.18	BC	fish	1		63	9	3.64	2.93	0.98	1.29	2.56	4.93	0.38	False	True	new_discovery	(common English animal supplement)
+233	swordfish	34.95	ABC	fish	2	9.33	10	10	2.77	2.83	1.0	3.02	2.7	4.89	0.42	True	True	in_v03_anim	large toothless marine food fish with a long swordlike upper jaw; not completely cold-blooded i.e. they are able to warm
+234	finch	34.83	ABC	bird	1	8.91	61	17	3.36	3.74	0.96	3.61	3.47	4.3	1.37	True	True	in_v03_anim	any of numerous small songbirds with short stout bills adapted for crushing seeds
+235	woodchuck	34.77	ABC	mammal	1	8.26	13	3	2.94	2.71	0.96	2.55	2.04	4.89	0.42	True	True	in_v03_anim	reddish brown North American marmot
+236	buzzard	34.69	ABC	bird	1	9.83	21	10	3.04	3.13	0.99	3.27	3.14	4.74	0.59	True	True	in_v03_anim	a New World vulture that is common in South America and Central America and the southern United States
+237	orca	34.58	BC	mammal	1		59	13	3.34	3.72	0.95	2.82	3.03			True	False	new_discovery	predatory black-and-white toothed whale with large dorsal fin; common in cold seas
+238	opossum	34.57	ABC	mammal	1	8.76	9	4	2.86	2.23	0.91	1.99	2.14	4.93	0.26	True	True	in_v03_anim	small furry Australian arboreal marsupials having long usually prehensile tails
+239	macaw	34.56	AB	bird	1	8.8	18	11	3.09	2.71	0.89	2.41	2.63	4.81	0.79	True	True	in_v03_anim	long-tailed brilliantly colored parrot of Central America and South America; among the largest and showiest of parrots
+240	retriever	34.4	AB	dog_breed	1	8.74	38	25	3.46	2.23	0.99	2.88	2.79	4.15	0.99	True	True	in_v03_anim	a dog with heavy water-resistant coat that can be trained to retrieve game
+241	guppy	34.39	AC	fish	1	8.06	2	2	2.17	2.53	0.93	2.57	2.11	4.88	0.34	True	True	leaked_noun_#3098	small freshwater fish of South America and the West Indies; often kept in aquariums
+242	angelfish	34.36	AC	fish	1	7.42	1	1	2.17	2.23	0.99	2.07	1.47	5.0	0.0	True	True	leaked_noun_#2108	a butterfly fish of the genus Pomacanthus
+243	magpie	33.8	ABC	bird	1	10.47	43	18	2.91	3.76	0.94	2.69	3.25			True	False	new_discovery	long-tailed black-and-white crow that utters a raucous chattering call
+244	porpoise	33.7	ABC	mammal	1	8.94	15	12	3.04	2.53	0.93	2.57	2.63			True	False	new_discovery	any of several small gregarious cetacean mammals having a blunt snout and many teeth
+245	chihuahua	33.53	BC	dog_breed	3		29	18	3.24	3.08	0.96	3.15	3.07	4.38	1.24	True	True	in_v03_anim	an old breed of tiny short-haired dog with protruding eyes from Mexico held to antedate Aztec civilization
+246	stegosaurus	33.45	ABC	reptile	1	8.95	19	16	2.91	3.23	0.95	2.07	2.41	4.8	0.82	True	True	new_discovery	herbivorous ornithischian dinosaur with a row of bony plates along its back and a spiked tail probably used as a weapon
+247	stingray	33.42	BC	fish	1		10	8	2.86	2.53	0.99	2.5	2.6	4.9	0.4	False	True	in_v03_anim	large venomous ray with large barbed spines near the base of a thin whiplike tail capable of inflicting severe wounds
+248	mussel	33.3	ABC	mollusk	2	10.0	19	16	2.91	3.23	0.94	2.47	3.25	4.69	0.76	True	True	leaked_noun_#2903	marine or freshwater bivalve mollusk that lives attached to rocks etc.
+249	barnacle	32.53	BC	crustacean	1	11.6	29	19	3.01	3.46	0.98	2.81	2.73	4.92	0.39	True	True	leaked_noun_#3132	marine crustaceans with feathery food-catching appendages; free-swimming as larvae; as adults form a hard shell and live
+250	foal	32.42	ABC	horse_equine	1	8.44	21	9	3.12	2.93	0.93	2.47	3.15	4.32	1.22	True	True	in_v03_anim	(common English animal supplement)
+251	minnow	32.15	ABC	fish	1	9.06	4	4	2.47	2.53	0.92	2.47	2.26	4.84	0.37	True	True	leaked_noun_#2841	very small European freshwater fish common in gravelly streams
+252	orangutan	32.13	AC	mammal	1	7.83	2	2	2.34	2.23	0.94	2.77	2.28	4.81	0.49	True	True	in_v03_anim	large long-armed ape of Borneo and Sumatra having arboreal habits
+253	mustang	32.04	AC	horse_equine	1	9.47	2	2	2.34	2.23	1.0	3.54	2.98	4.89	0.32	True	True	in_v03_anim	small hardy range horse of the western plains descended from horses brought by the Spanish
+254	lynx	32.0	BC	mammal	2	10.53	77	15	3.75	2.53	0.97	1.59	3.16	4.5	1.2	True	True	leaked_noun_#1789	short-tailed wildcats with usually tufted ears; valued for their fur
+255	quail	31.89	ABC	bird	2	9.72	11	8	2.91	2.53	0.98	3.13	3.48	4.65	1.02	True	True	in_v03_anim	small gallinaceous game birds
+256	nightingale	31.81	ABC	bird	1	8.81	32	13	3.01	3.53	0.96	3.46	3.41	4.46	1.14	True	True	in_v03_anim	European songbird noted for its melodious nocturnal song
+257	bluejay	31.49	AC	bird	1	5.84	0	0	0.0	0.0	0.95	2.57	0.0	4.97	0.19	True	True	in_v03_anim	(common English animal supplement)
+258	sunfish	31.35	AB	fish	2	9.44	15	6	3.04	2.53	0.88	2.25	2.14	4.85	0.77	True	True	in_v03_anim	among the largest bony fish; pelagic fish having an oval compressed body with high dorsal and anal fins and caudal fin r
+259	lemur	31.33	BC	mammal	1	11.56	68	32	3.64	3.23	0.93	2.29	3.09			True	False	new_discovery	large-eyed arboreal prosimian having foxy faces and long furry tails
+260	gull	31.25	AB	bird	2	8.65	24	10	3.04	3.27	0.96	3.05	3.11	4.08	1.52	True	True	in_v03_anim	mostly white aquatic bird having long pointed wings and short legs
+261	roadrunner	31.23	AC	bird	1	7.32	1	1	2.17	2.23	0.98	2.63	2.35	4.64	0.62	True	True	in_v03_anim	speedy largely terrestrial bird found from California and Mexico to Texas
+262	caribou	30.91	B	mammal	1	12.06	56	13	3.61	2.53	0.94	2.5	2.93	4.92	0.27	True	True	in_v03_anim	Arctic deer with large antlers in both sexes; called `reindeer' in Eurasia and `caribou' in North America
+263	mallard	30.87	ABC	bird	1	9.94	30	15	3.12	3.38	0.97	2.59	2.86	4.27	1.28	True	True	in_v03_anim	wild dabbling duck from which domestic ducks are descended; widely distributed
+264	sailfish	30.76	AB	fish	2	8.31	59	9	3.56	3.27	0.74	1.77	2.58	4.65	0.75	True	True	in_v03_anim	large pelagic game fish having an elongated upper jaw and long dorsal fin that resembles a sail
+265	crawfish	30.66	AC	crustacean	2	8.74	1	1	2.17	2.23	0.96	2.44	2.11	5.0	0.0	True	True	leaked_noun_#3028	small freshwater decapod crustacean that resembles a lobster
+266	tyrannosaur	30.61	AC	reptile	1	6.42	2	1	2.34	2.23	0.9	1.77	2.13			False	False	new_discovery	large carnivorous bipedal dinosaur having enormous teeth with knifelike serrations; may have been a scavenger rather tha
+267	mullet	30.32	BC	fish	2	11.67	30	14	3.34	2.53	0.98	2.77	3.38	4.78	0.8	True	True	leaked_noun_#2725	freshwater or coastal food fishes a spindle-shaped body; found worldwide
+268	brontosaurus	30.31	ABC	reptile	1	8.17	12	8	2.86	2.83	0.96	2.37	2.29	4.52	0.98	True	True	new_discovery	huge quadrupedal herbivorous dinosaur common in North America in the late Jurassic
+269	mink	29.88	ABC	mammal	3	10.32	20	10	3.14	2.71	0.94	3.57	3.13	4.58	0.99	True	True	leaked_noun_#1048	slender-bodied semiaquatic mammal having partially webbed feet; valued for its fur
+270	dingo	29.86	BC	mammal	1	11.29	23	16	3.23	2.53	0.94	3.12	2.49	4.73	0.78	True	True	in_v03_anim	wolflike yellowish-brown wild dog of Australia
+271	scarab	29.81	B	insect	1	10.88	44	16	3.52	2.23	0.88	2.52	2.65			False	False	new_discovery	scarabaeid beetle considered divine by ancient Egyptians
+272	wombat	29.81	BC	mammal	1	11.31	33	24	3.01	3.55	0.96	2.5	2.53	4.48	1.19	True	True	in_v03_anim	burrowing herbivorous Australian marsupials about the size of a badger
+273	partridge	29.79	AB	bird	2	8.05	15	7	3.07	2.23	0.98	3.53	3.65	4.0	1.55	True	True	in_v03_anim	heavy-bodied small-winged South American game bird resembling a gallinaceous bird but related to the ratite birds
+274	prawn	29.79	B	crustacean	2	13.06	99	51	3.83	3.19	0.95	2.72	3.66	4.62	1.07	True	True	in_v03_anim	shrimp-like decapod crustacean having two pairs of pincers; most are edible
+275	cottontail	29.73	AC	mammal	1	7.71	3	2	2.17	2.71	0.95	2.29	2.09	4.45	0.95	False	True	new_discovery	common small rabbit of North America having greyish or brownish fur and a tail with a white underside; a host for Ixodes
+276	dachshund	29.51	ABC	dog_breed	1	9.17	6	6	2.56	2.71	0.93	2.57	2.48	4.67	0.83	True	True	in_v03_anim	small long-bodied short-legged German breed of dog having a short sleek coat and long drooping ears; suited for followin
+277	tabby	29.42	B	mammal	1		35	16	3.33	3.13	0.93	2.87	2.73	3.61	1.4	True	True	in_v03_anim	a cat with a grey or tawny coat mottled with black
+278	stag	29.38	B	mammal	1	12.35	85	23	3.31	4.0	0.99	3.21	3.88	4.39	0.88	True	True	in_v03_anim	a male deer, especially an adult male red deer
+279	albatross	29.21	BC	bird	2	11.64	54	16	3.56	3.01	0.96	2.9	3.16	4.81	0.79	True	True	in_v03_anim	large web-footed birds of the southern hemisphere having long narrow wings; noted for powerful gliding flight
+280	scallop	29.16	BC	mollusk	4	11.26	16	9	2.86	3.13	1.0	2.29	3.51	4.61	0.92	True	True	leaked_noun_#3134	edible marine bivalve having a fluted fan-shaped shell that swim by expelling water from the shell in a series of snappi
+281	wallaby	28.96	B	mammal	1	12.36	76	27	3.72	3.01	0.93	2.74	2.99			True	False	new_discovery	any of various small or medium-sized kangaroos; often brightly colored
+282	ocelot	28.92	AB	mammal	1	10.0	39	12	3.47	2.23	0.87	1.77	2.52	4.43	1.1	True	True	in_v03_anim	nocturnal wildcat of Central America and South America having a dark-spotted buff-brown coat
+283	bluefin	28.84	B	fish	2		4	4	2.47	2.53	0.86	1.99	2.53	4.96	0.21	False	True	in_v03_anim	largest tuna; to 1500 pounds; of mostly temperate seas: feed in polar regions but breed in tropics
+284	wildebeest	28.8	B	mammal	1	11.31	193	48	3.98	4.04	0.84	2.65	3.27			False	False	new_discovery	large African antelope having a head with horns like an ox and a long tufted tail
+285	dormouse	28.61	AB	mammal	1	7.75	33	13	3.26	3.23	0.62	2.07	2.83			True	False	new_discovery	small furry-tailed squirrel-like Old World rodent that becomes torpid in cold weather
+286	kookaburra	28.44	AB	bird	1	9.91	118	25	3.91	3.23	0.76	1.59	2.92			False	False	new_discovery	Australian kingfisher having a loud cackling cry
+287	heron	28.4	ABC	bird	2	10.35	21	10	2.82	3.38	0.92	2.47	3.25	4.38	1.13	True	True	in_v03_anim	grey or white wading bird with long neck and long legs and (usually) long bill
+288	lark	28.24	BC	bird	1	11.82	47	40	3.38	3.44	0.98	3.22	3.52	4.28	1.31	True	True	in_v03_anim	North American songbirds having a yellow breast
+289	carp	28.12	BC	fish	2	11.42	17	12	2.98	3.01	0.97	2.89	3.14	4.62	0.9	True	True	in_v03_anim	any of various freshwater fish of the family Cyprinidae
+290	impala	28.11	B	mammal	1	11.75	76	21	3.75	2.23	0.86	2.07	2.78			True	False	new_discovery	African antelope with ridged curved horns; moves with enormous leaps
+291	jackrabbit	28.09	AC	mammal	1	7.28	0	0	1.86	2.23	0.95	2.82	1.74	4.66	0.97	True	True	in_v03_anim	large hare of western North America
+292	pug	27.93	AC	dog_breed	1	9.17	1	1	2.17	2.23	0.98	3.02	2.88	4.62	0.9	True	True	in_v03_anim	small compact smooth-coated breed of Asiatic origin having a tightly curled tail and broad flat wrinkled muzzle
+293	halibut	27.9	B	fish	2	12.11	42	15	3.48	2.71	0.94	2.72	3.21			True	False	new_discovery	marine food fish of the northern Atlantic or northern Pacific; the largest flatfish and one of the largest teleost fishe
+294	marlin	27.71	B	fish	1		20	6	3.19	2.23	0.88	3.23	2.58	4.56	1.09	True	True	in_v03_anim	large long-jawed oceanic sport fishes; related to sailfishes and spearfishes; not completely cold-blooded i.e. able to w
+295	manatee	27.58	BC	mammal	1	10.56	9	5	2.82	2.53	0.94	2.33	2.08	4.66	0.86	True	True	in_v03_anim	sirenian mammal of tropical coastal waters of America; the flat tail is rounded
+296	haddock	27.33	B	fish	2	13.0	65	31	3.5	3.61	0.89	2.37	3.61			True	False	new_discovery	important food fish on both sides of the Atlantic; related to cod but usually smaller
+297	tapir	27.12	B	mammal	1	11.23	148	41	4.02	3.08	0.7	1.99	3.07			False	False	new_discovery	large inoffensive chiefly nocturnal ungulate of tropical America and southeast Asia having a heavy body and fleshy snout
+298	jackal	26.94	B	mammal	1	12.17	73	12	3.07	4.0	0.96	3.21	2.99	4.39	1.13	True	True	in_v03_anim	Old World nocturnal canine mammal closely related to the dog; smaller than a wolf; sometimes hunts in a pack but usually
+299	kestrel	26.9	B	bird	1		71	14	3.71	2.71	0.69	1.29	3.09			False	False	new_discovery	small North American falcon
+300	goldfinch	26.33	B	bird	1		7	4	2.34	3.01	0.89	1.77	2.32			True	False	new_discovery	American finch whose male has yellow body plumage in summer
+301	chinchilla	26.21	B	mammal	3	12.67	57	19	3.55	3.27	0.97	2.74	2.66	4.72	0.7	True	True	leaked_noun_#4054	small rodent with soft pearly grey fur; native to the Andes but bred in captivity for fur
+302	terrapin	26.03	B	reptile	1		12	11	2.94	2.53	0.79	2.25	2.23			False	False	new_discovery	any of various edible North American web-footed turtles living in fresh or brackish water
+303	bloodhound	25.77	BC	dog_breed	1	11.32	8	6	2.77	2.53	1.0	3.0	3.03	4.76	0.69	True	True	new_discovery	a breed of large powerful hound of European origin having very acute smell and used in tracking
+304	whippet	25.77	B	other	1	13.07	38	17	3.44	2.53	0.9	2.07	2.86			False	False	new_discovery	small slender dog of greyhound type developed in England
+305	muskrat	25.23	AC	mammal	2	10.39	0	0	1.86	2.23	0.93	2.75	1.95	4.96	0.19	True	True	in_v03_anim	beaver-like aquatic rodent of North America with dark glossy brown fur
+306	pterodactyl	24.46	ABC	reptile	1	10.33	22	18	3.01	3.23	0.93	2.61	2.37	4.2	1.29	False	True	leaked_noun_#4265	extinct flying reptile
+307	peregrine	24.35	B	bird	1	13.29	174	31	4.09	3.19	0.8	1.99	3.39			True	False	new_discovery	a widely distributed falcon formerly used in falconry
+308	mockingbird	24.27	AC	bird	1	9.06	0	0	1.86	2.23	0.99	3.08	2.82	4.75	0.84	True	True	in_v03_anim	long-tailed grey-and-white songbird of the southern United States able to mimic songs of other birds
+309	chickadee	24.1	AC	bird	1	9.79	3	2	2.17	2.71	0.93	2.41	1.95	4.52	1.16	False	True	leaked_noun_#4046	any of various small grey-and-black songbirds of North America
+310	kingfisher	24.01	B	bird	1	12.73	41	18	3.31	3.41	0.93	2.29	3.25	4.71	0.85	True	True	in_v03_anim	nonpasserine large-headed bird with a short tail and long sharp bill; usually crested and bright-colored; feed mostly on
+311	sturgeon	23.89	AC	fish	1	10.5	8	2	2.82	2.23	0.93	2.59	3.45	4.52	0.95	True	True	leaked_noun_#3719	large primitive fishes valued for their flesh and roe; widely distributed in the North Temperate Zone
+312	marmoset	23.64	B	mammal	1	13.0	58	23	3.6	2.93	0.82	1.89	2.72			True	False	new_discovery	small soft-furred South American and Central American monkey with claws instead of nails
+313	budgie	23.59	B	bird	1	12.62	123	38	3.6	4.08	0.7	1.77	3.34			False	False	new_discovery	small Australian parakeet usually light green with black and yellow markings in the wild but bred in many colors
+314	wolfhound	23.49	BC	dog_breed	1	11.71	4	4	2.47	2.53	0.95	1.59	2.06	4.8	0.41	False	True	leaked_noun_#3799	the largest breed of dogs; formerly used to hunt wolves
+315	caiman	23.47	B	reptile	1		110	19	3.84	3.49	0.4	1.29	2.93			False	False	new_discovery	a semiaquatic reptile of Central and South America that resembles an alligator but has a more heavily armored belly
+316	lionfish	23.41	B	fish	1	10.94	39	6	3.44	2.71	0.84	2.14	2.5	4.55	1.22	False	True	leaked_noun_#3447	brightly striped fish of the tropical Pacific having elongated spiny fins
+317	mastiff	23.36	B	dog_breed	1	12.08	9	6	2.86	2.23	0.92	2.14	2.58	4.69	0.88	True	True	in_v03_anim	an old breed of powerful deep-chested smooth-coated dog used chiefly as a watchdog and guard dog
+318	vole	23.23	B	mammal	1	12.0	79	25	3.64	3.57	0.72	3.25	3.34			False	False	new_discovery	any of various small mouselike rodents of the family Cricetidae (especially of genus Microtus) having a stout short-tail
+319	foxhound	23.22	A	dog_breed	1	9.33	0	0	1.86	2.23	0.95	1.77	1.81	4.48	0.91	True	True	leaked_noun_#2044	medium-sized glossy-coated hounds developed for hunting foxes
+320	skylark	23.21	AC	bird	1	10.18	1	1	1.86	2.53	0.91	2.47	2.62	4.52	0.96	True	True	in_v03_anim	brown-speckled European lark noted for singing while hovering at a great height
+321	filly	23.18	A	horse_equine	1	10.0	3	3	2.47	2.23	0.8	3.08	3.43			True	False	new_discovery	(common English animal supplement)
+322	osprey	22.93	B	bird	1	15.11	40	4	3.48	2.23	0.9	1.59	3.15			True	False	new_discovery	large harmless hawk found worldwide that feeds on fish and builds a bulky nest often occupied for years
+323	cockatiel	22.88	A	bird	1	10.45	5	4	2.64	2.23	0.8	1.77	2.06	4.88	0.6	False	True	leaked_noun_#4107	small grey Australian parrot with a yellow crested head
+324	wren	22.77	AB	bird	2	9.35	9	7	2.71	2.83	0.89	2.59	3.35	3.8	1.76	True	True	new_discovery	any of several small active brown birds of the northern hemisphere with short upright tails; they feed on insects
+325	parrotfish	22.34	B	fish	1	13.62	37	8	3.38	3.01	0.83	1.59	2.44	4.96	0.2	False	True	leaked_noun_#4114	gaudy tropical fishes with parrotlike beaks formed by fusion of teeth
+326	cuttlefish	22.23	B	mollusk	1	12.88	146	23	3.98	3.46	0.94	2.33	3.24	4.23	1.48	True	True	leaked_noun_#3951	ten-armed oval-bodied cephalopod with narrow fins as long as the body and a large calcareous internal shell
+327	condor	21.96	B	bird	1	13.57	30	7	3.36	2.23	0.92	3.08	2.9	4.46	1.17	True	True	in_v03_anim	the largest flying birds in the western hemisphere
+328	beluga	21.9	B	fish	1	10.8	6	4	2.34	2.93	0.84	2.75	2.42	4.39	0.99	True	True	in_v03_anim	valuable source of caviar and isinglass; found in Black and Caspian seas
+329	grouse	21.53	B	bird	2	13.0	14	9	2.86	3.01	0.85	2.67	3.5			True	False	new_discovery	popular game bird having a plump body and feathered legs and feet
+330	corgi	20.76	B	dog_breed	1	12.92	12	9	2.86	2.83	0.84	1.59	3.09			True	False	new_discovery	either of two Welsh breeds of long-bodied short-legged dogs with erect ears and a fox-like head
+331	krill	20.04	B	crustacean	1	12.47	23	13	3.12	3.08	0.76	2.25	2.71			True	False	new_discovery	shrimp-like planktonic crustaceans; major source of food for e.g. baleen whales
+332	capybara	19.75	B	mammal	1		38	14	3.44	2.53	0.51	1.29	2.44			False	False	new_discovery	pig-sized tailless South American amphibious rodent with partly webbed feet; largest living rodent
+333	heifer	19.74	A	mammal	1	10.07	2	2	2.34	2.23	0.86	3.08	2.57	4.22	1.28	True	True	in_v03_anim	young cow
+334	narwhal	19.55	B	mammal	1	12.14	20	8	2.98	3.19	0.74	2.14	2.73			False	False	new_discovery	small Arctic whale the male having a long spiral ivory tusk
+335	moray	18.8	B	fish	1	13.29	21	10	3.12	2.93	0.74	2.67	3.56			True	False	new_discovery	family of brightly colored voracious eels of warm coastal waters; generally nonaggressive to humans but larger species a
+336	ibis	18.66	B	bird	1	13.71	20	6	3.12	2.83	0.77	2.14	2.65			True	False	new_discovery	wading birds of warm regions having long slender down-curved bills
+337	schnauzer	17.99	B	dog_breed	1	11.0	5	3	2.64	2.23	0.86	2.33	2.16	4.42	1.35	True	True	in_v03_anim	old German breed of sturdy black or greyish wire-haired terriers having a blunt muzzle ranging in size from fairly small
+338	stoat	17.49	B	mammal	1	13.5	39	12	3.34	3.27	0.66	1.59	2.84			False	False	new_discovery	the ermine in its brown summer coat with black-tipped tail
+339	macaque	16.87	B	mammal	1	13.33	20	13	3.19	2.23	0.65	1.59	2.61			False	False	new_discovery	short-tailed monkey of rocky regions of Asia and Africa
+340	turtledove	16.78	AC	bird	1	8.78	0	0	0.0	0.0	0.96	2.55	0.0	4.61	0.96	False	True	leaked_noun_#4149	small Australian dove
+341	cygnet	16.4	B	bird	1	12.0	12	6	2.77	3.01	0.66	1.29	2.72			False	False	new_discovery	a young swan
+342	diamondback	16.25	AB	reptile	1	10.18	8	3	2.82	2.23	0.89	2.07	1.87	3.85	1.46	False	True	leaked_noun_#4119	large deadly rattlesnake with diamond-shaped markings
+343	joey	15.63	B	mammal	1		235	52	3.64	4.48		0.0	3.95			True	False	new_discovery	(common English animal supplement)
+344	capuchin	14.35	B	mammal	2	14.62	28	13	3.24	3.01	0.59	2.07	2.33			False	False	new_discovery	monkey of Central America and South America having thick hair on the head that resembles a monk's cowl
+345	komodo	11.32	B	reptile	1		121	15	3.95	2.23		0.0	3.07			True	False	new_discovery	(common English animal supplement)
+346	serval	4.26	B	mammal	1		33	9	3.4	2.23		0.0	2.25			False	False	new_discovery	slender long-legged African wildcat having large untufted ears and tawny black-spotted coat
+347	tamarin	3.28	B	mammal	1		19	8	3.17	2.23		0.0	2.28			True	False	new_discovery	small South American marmoset with silky fur and long nonprehensile tail
+348	rottweiler	-0.25	B	dog_breed	1		10	8	2.91	2.23		0.0	2.9			True	False	new_discovery	German breed of large vigorous short-haired cattle dogs

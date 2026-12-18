@@ -131,6 +131,32 @@ export function loadLexiconResources(rootDir) {
     });
   }
 
+  // Supplement verified concrete animals absent from 2014 Brysbaert concreteness using
+  // 4-dataset psycholinguistic norms (WordNet + SUBTLEX-UK + Kuperman AoA + Brysbaert 2019 Prevalence)
+  const animalsTsvPath = path.join(genDir, 'animals_scored.tsv');
+  if (fs.existsSync(animalsTsvPath)) {
+    const aLines = fs.readFileSync(animalsTsvPath, 'utf8').split(/\r?\n/);
+    const aHdr = aLines[0].split('\t');
+    const iWord = aHdr.indexOf('word');
+    const iPrev = aHdr.indexOf('prev_pk');
+    const iKids = aHdr.indexOf('kids_freq');
+    for (let i = 1; i < aLines.length; i++) {
+      if (!aLines[i]) continue;
+      const cols = aLines[i].split('\t');
+      const w = cols[iWord];
+      if (!w || brys.has(w)) continue;
+      const prevPk = cols[iPrev] ? Number(cols[iPrev]) : 0.94;
+      const kidsFreq = cols[iKids] ? Number(cols[iKids]) : 25;
+      brys.set(w, {
+        conc: 4.75,
+        concSd: 0.55,
+        pk: Number.isFinite(prevPk) ? Math.max(prevPk, 0.90) : 0.94,
+        freq: Math.max(30, kidsFreq),
+        pos: 'Noun',
+      });
+    }
+  }
+
   const sylMap = new Map();
   const pronMap = new Map();
   const rpMap = new Map();
@@ -357,8 +383,8 @@ export function evaluateImageryAndSpeech(
 export function diagnosePhrase(indices, res, packer = null) {
   const t = indices.template ?? 1;
   const vPhysEnd = packer?.vPhys ?? 100;
-  const nAnimEnd = 275;
-  const nAgentEnd = 390;
+  const nAnimEnd = 345;
+  const nAgentEnd = 460;
 
   let words, nounIndices, adjWords;
   let verbWord = null;
@@ -578,7 +604,7 @@ export function summarizeCohort(diags) {
  */
 export function computeStructuralTopBottom(res, packer, { k = 1000, maxPerWord = 10 } = {}) {
   const nPrime = Math.min(2200, packer.nCore);
-  const nAgentEnd = 390;
+  const nAgentEnd = 460;
   const vPrime = Math.min(270, packer.vHab);
   const viPrime = Math.min(150, packer.viCnt);
   const prepPrime = Math.min(23, packer.prepCnt);
@@ -594,7 +620,7 @@ export function computeStructuralTopBottom(res, packer, { k = 1000, maxPerWord =
   };
 
   const nScores = new Float64Array(nPrime);
-  for (let i = 0; i < nPrime; i++) nScores[i] = wordVal(res.nouns[i], true) + (i < 275 ? 6 : i < 390 ? 3 : 0);
+  for (let i = 0; i < nPrime; i++) nScores[i] = wordVal(res.nouns[i], true) + (i < 345 ? 6 : i < 460 ? 3 : 0);
   const aScores = new Float64Array(packer.aHab);
   for (let i = 0; i < packer.aHab; i++) aScores[i] = wordVal(res.adjs[i], false);
   const vScores = new Float64Array(vPrime);
