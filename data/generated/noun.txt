@@ -1382,6 +1382,7 @@ trailer
 buzzer
 yoke
 bookcase
+stock
 windmill
 whisk
 wardrobe
@@ -1437,9 +1438,9 @@ haircut
 lapel
 sidewalk
 aisle
+squat
 loom
 prairie
-suite
 rooftop
 slab
 sawdust
@@ -3076,7 +3077,6 @@ checkout
 fishnet
 eyewash
 cubby
-strait
 median
 inlet
 capital
@@ -4790,7 +4790,6 @@ hydro
 dweller
 query
 twain
-ion
 quota
 revolt
 trait
@@ -5255,6 +5254,7 @@ edict
 shutout
 memento
 elite
+content
 preface
 arrival
 pariah
@@ -6843,6 +6843,7 @@ coagulation
 electorate
 acupressure
 excuser
+objective
 discipline
 defiler
 unshaken
@@ -8597,4 +8598,3 @@ exobiology
 dissonance
 exultation
 acclamation
-defeatism

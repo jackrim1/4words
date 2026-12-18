@@ -213,3 +213,25 @@ Leveraging the **16.8× smaller Tier 1**, eliminated `-ly` adverbs globally (`ad
 | **Bottom 1k Floor (T1 Prime) — GPT-2 `logP`** | `-61.23` | `-59.58` | **`-58.87`** | **`+0.71 nats` (`2.0×` prob!)** |
 | **Bottom 1k Floor (T1 Prime) — Visual-Caption `logP`** | `-82.67` | `-80.76` | **`-79.37`** | **`+1.39 nats` (`4.0×` prob!)** |
 | **Offline `neural_tables.bin` Size (gzip)** | `1.09 MB` | `1.09 MB` | **`0.95 MB`** | **`-13%` smaller** |
+
+---
+
+## Experiment 8: Expansion-First 6-Dataset + Lancaster + 4-Axis GPT-2 Adjective Lexicon (`v0.3.3`)
+
+**Motivation:** Rather than over-cutting `adj.txt`, we applied the same 6-dataset psycholinguistic + Lancaster Sensorimotor + 4-axis offline GPT-2 prober ([`pipeline/build_adjs_lexicon.py`](../pipeline/build_adjs_lexicon.py) → [`adjs_scored.tsv`](../data/generated/adjs_scored.tsv)) across all `16,352` WordNet adjectives with an **expansion-first** goal: keep almost all strong existing adjectives (`241/290`, `83.1%`), gently demote only ~28 genuinely archaic/stiff words (`russet`, `spry`, `cobalt`, `tranquil`, `robust`, `musky`, `balmy`, `mauve`, `topaz`, `meek`, `dewy`, `homey`, `bland`, `dull`, `fond`, `spun`), rescue ~100 simple everyday adjectives trapped in T2–T4, add ~60 missing everyday 10-year-old adjectives (including `sweet`, `straight`, and `iron` via 3 surgical low-value noun yields `suite`/`strait`/`ion`), and expand the Tier 1 Prime adjective pool by **`+40%`** (`290 → 405`, 100% 10yo-verified across `175 R1_UNIV + 55 R1_MOOD + 145 R2_UNIV + 30 R2_TASTE`; scored core `440 → 480`).
+
+**Key Discovery (Capacity-Driven Quality Lift):** Expanding Tier 1 Prime adjectives from `290 → 405` grew total Prime-eligible capacity (`S >= 34`) from `69.81B → 96.43B`, enabling `build_neural_tables.py` to automatically tighten all 5 Tier 1 DP thresholds from `[34, 34, 34, 34, 34]` → **`[36, 37, 35, 35, 35]`** — pruning the weakest `26B` Prime combinations while preserving all `345` verified animals, `280` Prime transitive verbs, `150` Prime intransitives, and `26` prepositions bit-for-bit!
+
+| Benchmark Cohort & Metric (1,000 live-verified phrases each) | `v0.3.2` (Animals + Verbs) | **`v0.3.3` (+40% Expanded Prime Adjs)** | `v0.3.2 → v0.3.3` Delta |
+|---|---:|---:|---:|
+| **Control 1k (T1 Prime) — Mental Imagery** | `94.9` (`99.7%` vivid) | **`95.2`** (`99.9%` vivid) | **`+0.3 pts` (`+0.2 pp` vivid)** |
+| **Control 1k (T1 Prime) — GPT-2 `logP`** | `-50.44` | **`-49.40`** (medPPL `933.6`) | **`+1.04 nats` (`2.8×` prob!)** |
+| **Control 1k (T1 Prime) — Visual-Caption `logP`** | `-69.53` | **`-68.26`** (visPPL `312.6`) | **`+1.27 nats` (`3.6×` prob!)** |
+| **Urban Ctrl 1k (T2 Urban) — Mental Imagery** | `86.3` | **`87.3`** (`90.4%` vivid) | **`+1.0 pts`** |
+| **Urban Ctrl 1k (T2 Urban) — GPT-2 / Visual `logP`** | `-54.17 / -73.26` | **`-54.08 / -73.14`** | **`+0.09 / +0.12 nats`** |
+| **Rural Ctrl 1k (T3 Rural) — GPT-2 / Visual `logP`** | `-57.42 / -76.46` | **`-57.21 / -76.09`** | **`+0.21 / +0.37 nats`** |
+| **Bottom 1k Floor (T1 Prime) — GPT-2 `logP`** | `-58.87` | **`-57.38`** | **`+1.49 nats` (`4.4×` prob!)** |
+| **Bottom 1k Floor (T1 Prime) — Visual-Caption `logP`** | `-79.37` | **`-79.02`** | **`+0.35 nats`** |
+| **Bottom 1k Floor (T1 Prime) — Mental Imagery** | `71.6` | **`72.6`** | **`+1.0 pts`** |
+| **Top 1k Ceiling (T1 Prime) — GPT-2 / Visual `logP`** | `-36.85 / -55.89` | **`-36.48 / -55.17`** | **`+0.37 / +0.72 nats`** |
+| **Offline `neural_tables.bin` Size (gzip)** | `0.95 MB` | **`1.02 MB`** (`3.95 MB` raw) | `+70 KB` for `+40` scored adjs |

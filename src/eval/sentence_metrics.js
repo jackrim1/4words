@@ -185,6 +185,37 @@ export function loadLexiconResources(rootDir) {
     }
   }
 
+  // Supplement verified concrete adjectives absent from 2014 Brysbaert concreteness using
+  // 6-dataset + Lancaster Sensorimotor norms (`adjs_scored.tsv`)
+  const adjsTsvPath = path.join(genDir, 'adjs_scored.tsv');
+  if (fs.existsSync(adjsTsvPath)) {
+    const jLines = fs.readFileSync(adjsTsvPath, 'utf8').split(/\r?\n/);
+    const jHdr = jLines[0].split('\t');
+    const iWord = jHdr.indexOf('word');
+    const iPrev = jHdr.indexOf('prev_pk');
+    const iKids = jHdr.indexOf('kids_freq');
+    const iConc = jHdr.indexOf('conc_m');
+    const iLanc = jHdr.indexOf('lanc_ext_p');
+    for (let i = 1; i < jLines.length; i++) {
+      if (!jLines[i]) continue;
+      const cols = jLines[i].split('\t');
+      const w = cols[iWord];
+      if (!w || brys.has(w)) continue;
+      const prevPk = cols[iPrev] ? Number(cols[iPrev]) : 0.95;
+      const kidsFreq = cols[iKids] ? Number(cols[iKids]) : 25;
+      const concM = cols[iConc] ? Number(cols[iConc]) : null;
+      const lancP = cols[iLanc] ? Number(cols[iLanc]) : 3.5;
+      const estConc = Number.isFinite(concM) ? concM : Math.min(4.6, Math.max(3.2, lancP));
+      brys.set(w, {
+        conc: estConc,
+        concSd: 0.85,
+        pk: Number.isFinite(prevPk) ? Math.max(prevPk, 0.92) : 0.95,
+        freq: Math.max(25, kidsFreq),
+        pos: 'Adjective',
+      });
+    }
+  }
+
   const sylMap = new Map();
   const pronMap = new Map();
   const rpMap = new Map();

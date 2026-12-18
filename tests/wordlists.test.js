@@ -128,10 +128,15 @@ test('v0.3 semantic blocks place vivid animals, genuine forces, foods, storybook
   assert.ok(prepPrime.has('upon'), 'Expected crisp 10yo spatial prep "upon" in Tier 1 Prime preps[0..22]');
   assert.ok(!prepPrime.has('atop'), 'Archaic prep "atop" should not be in Tier 1 Prime preps[0..22]');
 
-  const r1Univ = new Set(adjs.slice(0, 170));
-  const r1Mood = new Set(adjs.slice(170, 220));
-  const r2Univ = new Set(adjs.slice(220, 410));
-  const r2Taste = new Set(adjs.slice(410, 440));
+  const r1Univ = new Set(adjs.slice(0, 205));
+  const r1Mood = new Set(adjs.slice(205, 270));
+  const r2Univ = new Set(adjs.slice(270, 445));
+  const r2Taste = new Set(adjs.slice(445, 480));
+  const r1UnivPrime = new Set(adjs.slice(0, 175));
+  const r1MoodPrime = new Set(adjs.slice(205, 260));
+  const r2UnivPrime = new Set(adjs.slice(270, 415));
+  const r2TastePrime = new Set(adjs.slice(445, 475));
+  const adjPrime = new Set([...r1UnivPrime, ...r1MoodPrime, ...r2UnivPrime, ...r2TastePrime]);
 
   const vPhys = new Set(verbs.slice(0, 80));
   const vAgent = new Set(verbs.slice(80, 440));
@@ -143,17 +148,58 @@ test('v0.3 semantic blocks place vivid animals, genuine forces, foods, storybook
   const foodNouns = new Set(nouns.slice(460, 780));
   const primeObjNouns = new Set(nouns.slice(780, 2200));
 
-  for (const w of ['warm', 'tiny', 'tall', 'round']) {
-    assert.ok(r1Univ.has(w), `Expected R1 universal adj in [0..169]: ${w}`);
+  for (const w of [
+    'warm', 'tiny', 'tall', 'round', 'hot', 'new', 'straight', 'open', 'blank',
+    'floppy', 'spooky', 'empty', 'massive', 'ancient', 'modern', 'comfy', 'bumpy',
+    'pointy', 'beautiful', 'wonderful', 'magical', 'gigantic', 'fragile', 'stretchy',
+    'bent', 'jumbo', 'chunky', 'tough', 'firm', 'squeaky', 'creaky', 'good', 'nice',
+  ]) {
+    assert.ok(r1UnivPrime.has(w), `Expected 10yo R1 universal adj in Prime [0..174]: ${w}`);
   }
-  for (const w of ['brave', 'happy', 'shy', 'proud']) {
-    assert.ok(r1Mood.has(w), `Expected R1 animate-mood adj in [170..219]: ${w}`);
+  for (const w of [
+    'brave', 'happy', 'shy', 'proud', 'funny', 'silly', 'cheeky', 'grumpy', 'clumsy',
+    'goofy', 'adorable', 'chirpy', 'jumpy', 'watchful', 'friendly', 'healthy',
+    'helpful', 'handsome', 'thirsty', 'playful', 'cheerful', 'heroic', 'energetic',
+    'chatty', 'crafty', 'scruffy', 'wiggly',
+  ]) {
+    assert.ok(r1MoodPrime.has(w), `Expected 10yo R1 animate-mood adj in Prime [205..259]: ${w}`);
   }
-  for (const w of ['amber', 'wooden', 'copper', 'mossy']) {
-    assert.ok(r2Univ.has(w) || r1Univ.has(w), `Expected vivid visual adj in Core: ${w}`);
+  for (const w of [
+    'amber', 'wooden', 'copper', 'mossy', 'plastic', 'iron', 'sticky', 'soggy',
+    'spotty', 'waterproof', 'overgrown', 'underground', 'concrete', 'outdoor',
+    'indoor', 'prickly', 'spiky', 'glittery', 'colorful', 'silvery', 'turquoise',
+    'bubbly', 'metallic', 'flowery', 'twinkly', 'watery', 'frothy', 'splashy',
+    'scaly', 'rubbery', 'shaggy', 'tropical', 'homemade', 'handmade', 'musical',
+  ]) {
+    assert.ok(r2UnivPrime.has(w) || r1UnivPrime.has(w), `Expected 10yo vivid visual adj in Prime: ${w}`);
   }
-  for (const w of ['tasty', 'spicy', 'crispy', 'ripe']) {
-    assert.ok(r2Taste.has(w), `Expected R2 food-taste adj in [410..439]: ${w}`);
+  for (const w of [
+    'sweet', 'sour', 'bitter', 'salty', 'spicy', 'tasty', 'yummy', 'crispy',
+    'crunchy', 'ripe', 'mushy', 'fizzy', 'crumbly', 'peppery', 'minty', 'tangy',
+    'toasty', 'syrupy',
+  ]) {
+    assert.ok(r2TastePrime.has(w), `Expected 10yo R2 food-taste adj in Prime [445..474]: ${w}`);
+  }
+  // Verify 100% of all 405 Tier 1 Prime adjectives pass the 6-dataset 10-year-old gate in adjs_scored.tsv
+  assert.equal(adjPrime.size, 405, 'Expected 405 Tier 1 Prime adjectives');
+  const adjsTsv = fs.readFileSync(path.join(GEN_DIR, 'adjs_scored.tsv'), 'utf8').trim().split('\n');
+  const aHdr = adjsTsv[0].split('\t');
+  const iAWord = aHdr.indexOf('word');
+  const iAPass10 = aHdr.indexOf('passes_10yo');
+  const verified10yoAdjs = new Set();
+  for (let i = 1; i < adjsTsv.length; i++) {
+    const cols = adjsTsv[i].split('\t');
+    if (cols[iAPass10] === '1') verified10yoAdjs.add(cols[iAWord]);
+  }
+  for (const w of adjPrime) {
+    assert.ok(verified10yoAdjs.has(w), `Tier 1 Prime adj "${w}" did not pass 10yo gate in adjs_scored.tsv`);
+  }
+  for (const stiff of ['russet', 'spry', 'cobalt', 'tranquil', 'robust', 'musky', 'balmy', 'mauve', 'topaz', 'meek', 'dewy', 'homey', 'bland', 'dull', 'fond', 'spun']) {
+    assert.ok(!adjPrime.has(stiff), `Stiff/archaic adj "${stiff}" leaked into Tier 1 Prime`);
+  }
+  const adjSetAll = new Set(adjs);
+  for (const badAdj of ['fetal', 'mock', 'downward', 'pedestrian', 'roundabout', 'residential', 'molecular', 'duplex', 'frontal', 'lateral', 'communal', 'talkative', 'confident']) {
+    assert.ok(!adjSetAll.has(badAdj), `Non-storybook adj "${badAdj}" leaked into adj.txt`);
   }
   // Comprehensive 10-year-old-recognizable animal spot-checks (WordNet + SUBTLEX-UK CBBC + Kuperman AoA + Brysbaert Prevalence)
   for (const w of [

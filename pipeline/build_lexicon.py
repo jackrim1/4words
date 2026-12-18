@@ -174,6 +174,9 @@ STAGE1_EXTRA_BAD_NOUNS = frozenset({
     "contract", "invoice", "methane", "sharpie", "bailiff", "cursor", "template",
     "newscast", "landline", "warplane", "blockade", "wreckage", "werewolf",
     "outhouse", "gizzard", "gristle", "bathroom", "washroom", "drumbeat", "channel",
+    # v0.3.3 surgical yields: yield 3 low-value nouns so iconic 10yo adjectives enter adj.txt homophone-free:
+    # `suite` -> `sweet`, `strait` -> `straight`, `ion` -> `iron`
+    "suite", "strait", "ion",
 }) - {"sextant"}
 
 # v0.3 hard safety & gross/violent/obscure verb bans across ALL tiers
@@ -475,84 +478,61 @@ def main() -> None:
     deduplicate_phonetic(preps, cmu, used_prons)
 
     # ------------------------------------------------------------------
-    # 3. VISUAL / SENSORY ATTRIBUTIVE ADJECTIVES (adj.txt, 600 — 100% CURATED SAFE LISTS ONLY!)
+    # 3. VISUAL / SENSORY ATTRIBUTIVE ADJECTIVES (adj.txt, 600)
+    #    Driven directly by 6-dataset + Lancaster + 4-axis GPT-2 `data/generated/adjs_scored.tsv`!
+    #    Blocks: 205 R1_UNIV (175 Prime) + 65 R1_MOOD (55 Prime) + 175 R2_UNIV (145 Prime)
+    #            + 35 R2_TASTE (30 Prime) = 480 Habited Core (405 Prime!) + 120 T4 tail = 600!
     # ------------------------------------------------------------------
-    adj_pool: set[str] = set()
-    for w in (
-        list(CORE_PRIME_ADJS)
-        + list(SECONDARY_ADJS)
-        + list(EXTRA_VISUAL_ADJS)
-        + list(A_MOOD_ONLY)
-        + list(A_TASTE_ONLY)
-    ):
-        if (
-            w not in used_words
-            and w not in BANNED_POOR_ADJS
-            and w not in BAD_ADJS_STAGE1
-            and is_valid_adj(w)
-            and w in brys
-        ):
-            adj_pool.add(w)
+    adjs_tsv = GEN_DIR / "adjs_scored.tsv"
+    assert adjs_tsv.exists(), "Run pipeline/build_adjs_lexicon.py first to generate adjs_scored.tsv"
+    scored_r1_univ: list[str] = []
+    scored_r1_mood: list[str] = []
+    scored_r2_univ: list[str] = []
+    scored_r2_taste: list[str] = []
+    with adjs_tsv.open(encoding="utf-8") as af:
+        ahdr = af.readline().rstrip("\n").split("\t")
+        for line in af:
+            cols = line.rstrip("\n").split("\t")
+            row = dict(zip(ahdr, cols))
+            w = row["word"]
+            ac = row["adj_class"]
+            if w in used_words or not is_valid_adj(w):
+                continue
+            if ac == "R1_UNIV":
+                scored_r1_univ.append(w)
+            elif ac == "R1_MOOD":
+                scored_r1_mood.append(w)
+            elif ac == "R2_UNIV":
+                scored_r2_univ.append(w)
+            elif ac == "R2_TASTE":
+                scored_r2_taste.append(w)
 
-    adj_scored = []
-    for w in adj_pool:
-        d = brys[w]
-        sc = (
-            freq_points(d["freq"]) * 0.85
-            + known_points(d["pk"]) * 0.9
-            + brevity_points(w, cmu)
-            + speech_imagery_bonus(w, d, cmu)
-            + max(0.0, (d["conc"] - 1.8) * 6.0)
-            + (10.0 if w in HIGH_VERSATILITY_ADJS else 0.0)
-            + (8.0 if w in EXTRA_VISUAL_ADJS else 0.0)
-        )
-        if w.endswith(("ative", "itive", "atory", "ical", "istic", "esque", "arian")):
-            sc -= 12.0
-        if w in PRIME_DEMOTE_ADJS:
-            sc -= 35.0
-        adj_scored.append((sc, w))
-    adj_scored.sort(key=lambda x: (-x[0], x[1]))
-
-    # Deduplicate against preps+advs using a temp copy of used_prons, then select exact 750 blocks
+    # Deduplicate all 4 scored blocks cleanly against preps (preserving exact merit order inside each!)
     temp_prons = dict(used_prons)
-    adj_kept, adj_drop = deduplicate_phonetic([w for _, w in adj_scored], cmu, temp_prons)
+    r1u_kept, _ = deduplicate_phonetic(scored_r1_univ, cmu, temp_prons)
+    r1m_kept, _ = deduplicate_phonetic(scored_r1_mood, cmu, temp_prons)
+    r2u_kept, _ = deduplicate_phonetic(scored_r2_univ, cmu, temp_prons)
+    r2t_kept, _ = deduplicate_phonetic(scored_r2_taste, cmu, temp_prons)
 
-    # Require CMUdict presence for ALL Habited adjectives (0..A_HAB_COUNT) for 100% speech clarity!
-    adj_cmu = [w for w in adj_kept if w in cmu]
-    adj_non_cmu = [w for w in adj_kept if w not in cmu]
-    adj_ordered = adj_cmu + adj_non_cmu
+    assert len(r1u_kept) >= A_R1_UNIV_COUNT, f"R1 Univ: {len(r1u_kept)} < {A_R1_UNIV_COUNT}"
+    assert len(r1m_kept) >= A_R1_MOOD_COUNT, f"R1 Mood: {len(r1m_kept)} < {A_R1_MOOD_COUNT}"
+    assert len(r2u_kept) >= A_R2_UNIV_COUNT, f"R2 Univ: {len(r2u_kept)} < {A_R2_UNIV_COUNT}"
+    assert len(r2t_kept) >= A_R2_TASTE_COUNT, f"R2 Taste: {len(r2t_kept)} < {A_R2_TASTE_COUNT}"
 
-    # Partition into exact Royal Order + Guardrail blocks (preserving merit order inside each!)
-    a_r1_mood = [w for w in adj_ordered if w in A_MOOD_ONLY][:A_R1_MOOD_COUNT]
-    mood_set = set(a_r1_mood)
-    a_r2_taste = [w for w in adj_ordered if w not in mood_set and w in A_TASTE_ONLY][:A_R2_TASTE_COUNT]
-    taste_set = set(a_r2_taste)
+    a_r1_univ = r1u_kept[:A_R1_UNIV_COUNT]
+    a_r1_mood = r1m_kept[:A_R1_MOOD_COUNT]
+    a_r2_univ = r2u_kept[:A_R2_UNIV_COUNT]
+    a_r2_taste = r2t_kept[:A_R2_TASTE_COUNT]
 
-    # Royal Order 1 Universal vs Royal Order 2 Universal (Color/Material/Texture/Weather)
-    # CRITICAL: NEVER let unused A_MOOD_ONLY or A_TASTE_ONLY words overflow into Universal Adjs!
-    rem_adj = [w for w in adj_ordered if w not in A_MOOD_ONLY and w not in A_TASTE_ONLY]
-    r1_cands = [w for w in rem_adj if w in A_ROYAL_1_UNIV]
-    r2_cands = [w for w in rem_adj if w not in A_ROYAL_1_UNIV]
-
-    # Top up R1 if slightly shy using top rem_adj not in R2 color/material
-    if len(r1_cands) < A_R1_UNIV_COUNT:
-        need = A_R1_UNIV_COUNT - len(r1_cands)
-        r1_cands.extend(r2_cands[:need])
-        r2_cands = r2_cands[need:]
-
-    a_r1_univ = r1_cands[:A_R1_UNIV_COUNT]
-    r1_overflow = r1_cands[A_R1_UNIV_COUNT:]
-    r2_pool = r2_cands + r1_overflow
-    a_r2_univ = r2_pool[:A_R2_UNIV_COUNT]
-    mood_overflow = [w for w in adj_ordered if w in A_MOOD_ONLY and w not in mood_set]
-    t3_pool = r2_pool[A_R2_UNIV_COUNT:] + mood_overflow
-    a_t3 = t3_pool[: A_TOTAL_COUNT - A_HAB_COUNT]
-
-    assert len(a_r1_univ) == A_R1_UNIV_COUNT, f"R1 Univ: {len(a_r1_univ)} != {A_R1_UNIV_COUNT}"
-    assert len(a_r1_mood) == A_R1_MOOD_COUNT, f"R1 Mood: {len(a_r1_mood)} != {A_R1_MOOD_COUNT}"
-    assert len(a_r2_univ) == A_R2_UNIV_COUNT, f"R2 Univ: {len(a_r2_univ)} != {A_R2_UNIV_COUNT}"
-    assert len(a_r2_taste) == A_R2_TASTE_COUNT, f"R2 Taste: {len(a_r2_taste)} != {A_R2_TASTE_COUNT}"
-    assert len(a_t3) == A_TOTAL_COUNT - A_HAB_COUNT, f"A T3: {len(a_t3)}"
+    t4_adj_pool = (
+        r1u_kept[A_R1_UNIV_COUNT:]
+        + r2u_kept[A_R2_UNIV_COUNT:]
+        + r1m_kept[A_R1_MOOD_COUNT:]
+        + r2t_kept[A_R2_TASTE_COUNT:]
+    )
+    need_a_t4 = A_TOTAL_COUNT - A_HAB_COUNT
+    assert len(t4_adj_pool) >= need_a_t4, f"A T4 pool: {len(t4_adj_pool)} < {need_a_t4}"
+    a_t3 = t4_adj_pool[:need_a_t4]
 
     adjs = a_r1_univ + a_r1_mood + a_r2_univ + a_r2_taste + a_t3
     used_words.update(adjs)

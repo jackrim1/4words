@@ -75,12 +75,16 @@ from semantic_classes import (
     A_R1_END,
     A_R1_MOOD_COUNT,
     A_R1_MOOD_PRIME,
+    A_R1_MOOD_T2,
     A_R1_UNIV_COUNT,
     A_R1_UNIV_PRIME,
+    A_R1_UNIV_T2,
     A_R2_TASTE_COUNT,
     A_R2_TASTE_PRIME,
+    A_R2_TASTE_T2,
     A_R2_UNIV_COUNT,
     A_R2_UNIV_PRIME,
+    A_R2_UNIV_T2,
     A_TOTAL_COUNT,
     N_AGENT_END,
     N_ANIM_COUNT,
@@ -691,7 +695,7 @@ def main() -> None:
         print(f"  Cached unigram priors to {uni_npz.name}")
 
     # ------------------------------------------------------------------
-    # Load data-driven verb norms & semantic tags from verbs_scored.tsv (6-dataset + GPT-2 prober!)
+    # Load data-driven verb & adjective norms from verbs_scored.tsv & adjs_scored.tsv
     # ------------------------------------------------------------------
     verbs_meta: dict[str, dict] = {}
     verbs_tsv = GEN_DIR / "verbs_scored.tsv"
@@ -699,6 +703,13 @@ def main() -> None:
         with verbs_tsv.open(encoding="utf-8") as vf:
             for row in csv.DictReader(vf, delimiter="\t"):
                 verbs_meta[row["word"]] = row
+
+    adjs_meta: dict[str, dict] = {}
+    adjs_tsv = GEN_DIR / "adjs_scored.tsv"
+    if adjs_tsv.exists():
+        with adjs_tsv.open(encoding="utf-8") as af:
+            for row in csv.DictReader(af, delimiter="\t"):
+                adjs_meta[row["word"]] = row
 
     # Merge data-driven GPT-2 verb guardrails with curated safety anchors!
     anim_only_trans = set(ANIMATE_ONLY_TRANS_VERBS)
@@ -724,9 +735,35 @@ def main() -> None:
     # ------------------------------------------------------------------
     # Per-word Mental Imagery + Everyday Familiarity + Speech Crispness priors
     # ------------------------------------------------------------------
-    def word_imagery_prior(w: str, is_verified_animal: bool = False, is_verb: bool = False) -> float:
+    def word_imagery_prior(w: str, is_verified_animal: bool = False, is_verb: bool = False, is_adj: bool = False) -> float:
         d = brys.get(w)
         vm = verbs_meta.get(w) if is_verb else None
+        am = adjs_meta.get(w) if is_adj else None
+        if am is not None:
+            conc = d["conc"] if d else (float(am["conc_m"]) if am.get("conc_m") else 3.5)
+            pk = float(am["prev_pk"]) if am.get("prev_pk") else (d["pk"] if d else 0.96)
+            freq = max(d["freq"] if d else 0.0, float(am.get("kids_freq") or 0.0), 20.0)
+            lanc_p = float(am.get("lanc_max_p") or 3.3) if am.get("adj_class") == "R1_MOOD" else float(am.get("lanc_ext_p") or 3.5)
+            aoa_v = float(am["aoa"]) if am.get("aoa") else 7.5
+            syl = syllable_count(w, cmu)
+            p = (
+                (conc - 3.4) * 0.45
+                + (lanc_p - 3.2) * 0.65
+                + max(-0.8, min(0.8, (7.5 - aoa_v) * 0.16))
+                + (pk - 0.95) * 3.0
+                + math.log10(max(1.0, freq)) * 0.24
+            )
+            if syl <= 2:
+                p += 0.35
+            elif syl >= 4:
+                p -= 0.70
+            if len(w) <= 6:
+                p += 0.25
+            elif len(w) >= 10:
+                p -= 0.50
+            if is_spelling_tricky(w):
+                p -= 0.80
+            return float(p)
         if vm is not None:
             conc = d["conc"] if d else (float(vm["conc_m"]) if vm.get("conc_m") else 3.6)
             sd = d["conc_sd"] if d else 0.85
@@ -773,7 +810,7 @@ def main() -> None:
 
     n_pri = np.array([word_imagery_prior(w, i < N_ANIM_COUNT) for i, w in enumerate(n_core)], dtype=np.float32)
     v_pri = np.array([word_imagery_prior(w, is_verb=True) for w in v_core], dtype=np.float32)
-    a_pri = np.array([word_imagery_prior(w) for w in a_core], dtype=np.float32)
+    a_pri = np.array([word_imagery_prior(w, is_adj=True) for w in a_core], dtype=np.float32)
     vi_pri = np.array([word_imagery_prior(w, is_verb=True) for w in verbs_intr], dtype=np.float32)
 
     # Exact chain-rule joint fluency + visual imagery + gentle column-only PMI!
@@ -795,10 +832,10 @@ def main() -> None:
     a_is_prime[r2_taste_start : r2_taste_start + A_R2_TASTE_PRIME] = True
 
     a_is_t2 = np.zeros(A_HAB_COUNT, dtype=bool)
-    a_is_t2[:150] = True
-    a_is_t2[A_R1_UNIV_COUNT : A_R1_UNIV_COUNT + 45] = True
-    a_is_t2[A_R1_END : A_R1_END + 165] = True
-    a_is_t2[r2_taste_start : r2_taste_start + 26] = True
+    a_is_t2[:A_R1_UNIV_T2] = True
+    a_is_t2[A_R1_UNIV_COUNT : A_R1_UNIV_COUNT + A_R1_MOOD_T2] = True
+    a_is_t2[A_R1_END : A_R1_END + A_R2_UNIV_T2] = True
+    a_is_t2[r2_taste_start : r2_taste_start + A_R2_TASTE_T2] = True
 
     n_is_prime = np.array(
         [(i < N_T1_PRIME) and (n_core[i] not in PRIME_NOUN_EXCLUSIONS) for i in range(N_T3_RURAL)],

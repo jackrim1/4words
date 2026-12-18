@@ -492,6 +492,7 @@ poked
 aged
 hooked
 heaved
+spun
 fitted
 scored
 stopped
@@ -597,4 +598,3 @@ tackled
 spouted
 soured
 received
-seeded

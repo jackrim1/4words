@@ -206,23 +206,24 @@ def mine_extreme_tier1_candidates(
 
     sort_fn = lambda idxs, arr: sorted(idxs, key=lambda i: float(arr[i]), reverse=desc)
 
-    n_agent_pool = sort_fn(range(0, N_AGENT_END), u_n)[:48]
-    n_obj_pool = sort_fn(range(N_AGENT_END, N_T1_PRIME), u_n)[:60]
-    n_all_pool = n_agent_pool[:30] + n_obj_pool
-    n2_pool = sort_fn(range(0, N_T1_PRIME), u_n)[:85]
+    pool_mult = 1 if desc else 2
+    n_agent_pool = sort_fn(range(0, N_AGENT_END), u_n)[: 48 * pool_mult]
+    n_obj_pool = sort_fn(range(N_AGENT_END, N_T1_PRIME), u_n)[: 60 * pool_mult]
+    n_all_pool = n_agent_pool[: 30 * pool_mult] + n_obj_pool
+    n2_pool = sort_fn(range(0, N_T1_PRIME), u_n)[: 85 * pool_mult]
 
     prime_r1_idxs = list(range(0, A_R1_UNIV_PRIME)) + list(range(A_R1_UNIV_COUNT, A_R1_UNIV_COUNT + A_R1_MOOD_PRIME))
     r2_taste_start = A_R1_END + A_R2_UNIV_COUNT
     prime_r2_idxs = list(range(A_R1_END, A_R1_END + A_R2_UNIV_PRIME)) + list(range(r2_taste_start, r2_taste_start + A_R2_TASTE_PRIME))
 
-    a1_pool = sort_fn(prime_r1_idxs, u_a)[:35]
-    a2_pool = sort_fn(prime_r2_idxs, u_a)[:35]
-    a_pool = a1_pool[:24] + a2_pool[:24]
-    v_pool = sort_fn(range(0, V_PRIME_COUNT), u_v)[:50]
-    vi_pool = sort_fn(range(0, VI_PRIME_COUNT), u_vi)[:36]
+    a1_pool = sort_fn(prime_r1_idxs, u_a)[: 35 * pool_mult]
+    a2_pool = sort_fn(prime_r2_idxs, u_a)[: 35 * pool_mult]
+    a_pool = a1_pool[: 24 * pool_mult] + a2_pool[: 24 * pool_mult]
+    v_pool = sort_fn(range(0, V_PRIME_COUNT), u_v)[: 50 * pool_mult]
+    vi_pool = sort_fn(range(0, VI_PRIME_COUNT), u_vi)[: 36 * pool_mult]
 
     hi_s = 13
-    lo_max = 12
+    lo_max = min(15, max(12, max(th1, th2, th3, th4, th5) - 22))
 
     cands: list[dict] = []
     seen: set[tuple] = set()

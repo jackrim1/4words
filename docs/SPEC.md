@@ -79,12 +79,12 @@ Reference: [`pipeline/build_lexicon.py`](../pipeline/build_lexicon.py), [`pipeli
 All 5 lists are built sequentially with a shared US ARPAbet + UK RP coda-`R` phonetic reservation table (**0 homophone collisions within OR across all 5 slots**; `adv.txt` removed):
 
 - **`prep.txt`** (`26`): Crisp spatial prepositions — `[0..22]` (`23`) strictly singular-grammatical Prime (`above`, `across`, `beneath`, `inside`, `under`, `upon`, …); `[23..25]` (`3`: `amid`, `among`, `between`) demoted to Tier 2/3.
-- **`adj.txt`** (`600`, **100% curated safe visual/sensory/mood/taste pools**; scored core = `440`):
-  - `0..169` (`170`, Prime `0..114`): **Royal Order 1 Universal** (size/age/shape/state)
-  - `170..219` (`50`, Prime `170..204`): **Royal Order 1 Animate-Mood** (`brave`, `happy`, `shy`, … → Animate `N` only)
-  - `220..409` (`190`, Prime `220..339`): **Royal Order 2 Universal** (color/material/texture/weather)
-  - `410..439` (`30`, Prime `410..429`): **Royal Order 2 Food-Taste** (`crispy`, `spicy`, `ripe`, … → Food/Plant `N` only)
-  - `440..599` (`160`): Tier 4 Wilderness/Ocean tail adjectives
+- **`adj.txt`** (`600`, expansion-first 10-year-old attributive visual/sensory/mood/taste adjectives built from WordNet `index.adj` + SUBTLEX-UK `CBBC`/`CBeebies` + Kuperman AoA + Brysbaert 2019/2014 + Lancaster Sensorimotor Norms + 4-axis offline GPT-2 prober in [`adjs_scored.tsv`](../data/generated/adjs_scored.tsv); scored core = `480`, **Tier 1 Prime = `405`** [`100%` 10yo-verified]):
+  - `0..204` (`205`, Prime `0..174`): **Royal Order 1 Universal** (opinion/size/age/shape/temperature/weather/state — `hot`, `new`, `straight`, `open`, `blank`, `floppy`, `spooky`, `empty`, `massive`, `ancient`, `beautiful`, `magical`, `comfy`, `bumpy`, `pointy`, …)
+  - `205..269` (`65`, Prime `205..259`): **Royal Order 1 Animate-Mood** (`brave`, `happy`, `funny`, `silly`, `cheeky`, `grumpy`, `clumsy`, `goofy`, `adorable`, `friendly`, `playful`, `scruffy`, `wiggly`, … → Animate `N` only)
+  - `270..444` (`175`, Prime `270..414`): **Royal Order 2 Universal** (color/material/texture/habitat/craft — `plastic`, `iron`, `sticky`, `soggy`, `spotty`, `waterproof`, `overgrown`, `underground`, `glittery`, `colorful`, `silvery`, `turquoise`, `prickly`, `spiky`, `bubbly`, `metallic`, …)
+  - `445..479` (`35`, Prime `445..474`): **Royal Order 2 Food-Taste** (`sweet`, `sour`, `bitter`, `salty`, `spicy`, `tasty`, `yummy`, `crispy`, `crunchy`, `fizzy`, `crumbly`, `minty`, `tangy`, `mushy`, `toasty`, … → Food/Plant `N` only)
+  - `480..599` (`120`): Tier 4 Wilderness/Ocean tail adjectives
 - **`verb.txt`** (`600`, 10-year-old concrete transitive past verbs built from WordNet `data.verb` + SUBTLEX-UK `CBBC`/`CBeebies` + Kuperman AoA + Brysbaert 2019/2014 + Lancaster Sensorimotor Norms + 4-axis offline GPT-2 prober in [`verbs_scored.tsv`](../data/generated/verbs_scored.tsv); scored core = `440`, Prime `0..279`):
   - `0..79` (`80`): **`V_PHYS`** strictly spatial/optical/thermal/physical contact verbs (`100%` 10yo verified)
   - `80..439` (`360`, Prime `80..279`): **`V_AGENT`** vivid concrete agentive verbs (`100%` 10yo verified in Prime; data-driven animate-only subject, strict food-object, and inanimate-object guardrails in `Q_nv`/`Q_vn`)
@@ -103,11 +103,11 @@ All 5 lists are built sequentially with a shared US ARPAbet + UK RP coda-`R` pho
 
 | Tier | Geography | Exact Phrase Capacity | Actual Cells (`v0.3`) | Surplus / Headroom |
 |---|---|---:|---:|---:|
-| **Tier 1 · Prime Populated** | 2 km OSM-Kontur populated Anglosphere + High-English urban + global megacity cores (`1.2%` waste, `474.7/km²` med) | **`69,809,235,148`** (`69.81B`) | **`67,699,212,288`** (`67.70B`) | **`+2.11B`** Genesis surplus |
-| **Tier 2 · Global Urban & Towns** | Remaining global urban cores, suburbs & towns (`1.9%` waste, `55.5%` of world pop) | **`617,613,603,167`** (`617.61B`) | **`587,746,770,944`** (`587.75B`) | **`+29.87B`** surplus |
-| **Tier 3 · Rural Habited** | Rural villages, farmland & inhabited parks (`18.0%` of world pop; `97.9%` of humanity in T1–T3) | **`1,331,030,952,097`** (`1.33T`) | **`1,291,707,482,112`** (`1.29T`) | **`+39.32B`** headroom |
-| **Tier 4 · Wilderness & Oceans** | Open oceans, deserts, Antarctica, Greenland, uninhabited steppes (incl. Mongolia `47.50, 101.31`) | **`53,608,761,089,588`** (`53.61T`) | **`29,985,508,549,098`** (`29.99T`) | **`+23.62T`** headroom |
-| **Total** | Whole Earth | **`55,627,214,880,000`** (`55.63T`) | **`31,932,662,014,442`** (`31.93T`) | **`+23.69T`** global headroom |
+| **Tier 1 · Prime Populated** | 2 km OSM-Kontur populated Anglosphere + High-English urban + global megacity cores (`1.2%` waste, `474.7/km²` med) | **`70,485,739,823`** (`70.49B`, `S >= 35..37`) | **`67,699,212,288`** (`67.70B`) | **`+2.79B`** Genesis surplus |
+| **Tier 2 · Global Urban & Towns** | Remaining global urban cores, suburbs & towns (`1.9%` waste, `55.5%` of world pop) | **`617,235,870,768`** (`617.24B`) | **`587,746,770,944`** (`587.75B`) | **`+29.49B`** surplus |
+| **Tier 3 · Rural Habited** | Rural villages, farmland & inhabited parks (`18.0%` of world pop; `97.9%` of humanity in T1–T3) | **`1,432,461,773,504`** (`1.43T`) | **`1,291,707,482,112`** (`1.29T`) | **`+140.75B`** headroom |
+| **Tier 4 · Wilderness & Oceans** | Open oceans, deserts, Antarctica, Greenland, uninhabited steppes (incl. Mongolia `47.50, 101.31`) | **`53,519,879,895,905`** (`53.52T`) | **`29,985,508,549,098`** (`29.99T`) | **`+23.53T`** headroom |
+| **Total** | Whole Earth | **`55,640,063,280,000`** (`55.64T`) | **`31,932,662,014,442`** (`31.93T`) | **`+23.71T`** global headroom |
 
 ---
 

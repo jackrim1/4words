@@ -32,18 +32,23 @@ from __future__ import annotations
 PREP_COUNT = 26
 ADV_COUNT = 0  # v0.3 eliminates clunky -ly adverbs globally (replaced by T2 Adj·N1·V·N2 & T5 N1·Prep·Adj·N2!)
 
-A_R1_UNIV_COUNT = 170
-A_R1_MOOD_COUNT = 50
-A_R1_END = A_R1_UNIV_COUNT + A_R1_MOOD_COUNT  # 220
-A_R2_UNIV_COUNT = 190
-A_R2_TASTE_COUNT = 30
-A_HAB_COUNT = A_R1_END + A_R2_UNIV_COUNT + A_R2_TASTE_COUNT  # 440 (scored core)
+A_R1_UNIV_COUNT = 205
+A_R1_MOOD_COUNT = 65
+A_R1_END = A_R1_UNIV_COUNT + A_R1_MOOD_COUNT  # 270
+A_R2_UNIV_COUNT = 175
+A_R2_TASTE_COUNT = 35
+A_HAB_COUNT = A_R1_END + A_R2_UNIV_COUNT + A_R2_TASTE_COUNT  # 480 (scored core)
 A_TOTAL_COUNT = 600
-# Prime Tier 1 slices inside each Adj block (ultra-vivid everyday sensory adjectives)
-A_R1_UNIV_PRIME = 115
-A_R1_MOOD_PRIME = 35
-A_R2_UNIV_PRIME = 120
-A_R2_TASTE_PRIME = 20
+# Prime Tier 1 slices inside each Adj block (405 total — 100% 10yo-verified via 6-dataset + GPT-2!)
+A_R1_UNIV_PRIME = 175
+A_R1_MOOD_PRIME = 55
+A_R2_UNIV_PRIME = 145
+A_R2_TASTE_PRIME = 30
+# Tier 2 Urban slices inside each Adj block (460 total)
+A_R1_UNIV_T2 = 195
+A_R1_MOOD_T2 = 62
+A_R2_UNIV_T2 = 168
+A_R2_TASTE_T2 = 35
 
 V_PHYS_COUNT = 80
 V_AGENT_COUNT = 360
