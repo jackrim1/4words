@@ -117,10 +117,10 @@ async function openAndWaitHydrated(page) {
   await stubExternalApis(page);
   await page.goto('/');
 
-  // Wait for offline codec hydration to resolve Big Ben into a real 4-word phrase
+  // Wait for offline codec hydration to resolve Big Ben into a real dotted 4-word phrase
   const phraseEl = page.locator('#phrase-text');
-  await expect(phraseEl).toHaveText(/^[a-z]+ [a-z]+ [a-z]+ [a-z]+$/);
-  await expect(page.locator('#tier-badge')).toHaveText('Prime Populated');
+  await expect(phraseEl).toHaveText(/^[a-z]+\.[a-z]+\.[a-z]+\.[a-z]+$/);
+  await expect(page.locator('#tier-badge')).toHaveCount(0);
 
   return { pageErrors, initialPhrase: (await phraseEl.textContent()).trim() };
 }
@@ -132,7 +132,18 @@ test.describe('4words map & layout regression suite', () => {
     const vp = page.viewportSize();
 
     // URL path reflects selected 4words address
-    expect(new URL(page.url()).pathname).toBe(`/${initialPhrase.replaceAll(' ', '.')}`);
+    expect(new URL(page.url()).pathname).toBe(`/${initialPhrase}`);
+
+    // Brand logo + 4words text links cleanly to root path "/"
+    const brandLink = page.locator('a.brand');
+    await expect(brandLink).toHaveAttribute('href', '/');
+    await expect(brandLink.locator('.brand-icon')).toBeVisible();
+    await expect(brandLink.locator('.brand-name')).toHaveText('4words');
+
+    // No testing tier labels anywhere in the rendered page
+    const bodyText = await page.locator('body').innerText();
+    expect(bodyText).not.toMatch(/Prime Populated|Global Urban|Rural Habited|Wilderness & Ocean|Random prime|Random urban|Random rural|Random wild/i);
+    await expect(page.locator('.tier-pill')).toHaveCount(0);
 
     // Zero horizontal viewport overflow
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
@@ -188,26 +199,43 @@ test.describe('4words map & layout regression suite', () => {
         await attribBtn.click();
       }
 
+      // Desktop: search bar is wide enough that the entire placeholder fits without truncation
+      const placeholderCheck = await page.locator('#search-input').evaluate((el) => {
+        const style = getComputedStyle(el);
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        ctx.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const textWidth = ctx.measureText(el.placeholder).width;
+        const innerWidth = el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+        return { textWidth, innerWidth, placeholder: el.placeholder };
+      });
+      expect(
+        placeholderCheck.innerWidth,
+        `Placeholder "${placeholderCheck.placeholder}" (${placeholderCheck.textWidth.toFixed(1)}px) truncated inside ${placeholderCheck.innerWidth.toFixed(1)}px input`
+      ).toBeGreaterThanOrEqual(placeholderCheck.textWidth + 4);
+
       // Top bar elements never collide on wide or narrow desktop
       assertNoOverlap(searchBox, pillsBox, 'search-form', 'explore-pills');
       assertNoOverlap(pillsBox, layersBox, 'explore-pills', 'layer-switcher');
       assertNoOverlap(searchBox, inspectorBox, 'search-form', 'inspector');
 
-      // Narrow desktop / tablet breakpoint (960x720): pills tuck neatly below search bar
-      await page.setViewportSize({ width: 960, height: 720 });
-      await page.waitForTimeout(150);
-      assertNoOverlap(
-        await page.locator('#search-form').boundingBox(),
-        await page.locator('.explore-pills').boundingBox(),
-        'search-form (960px)',
-        'explore-pills (960px)'
-      );
-      assertNoOverlap(
-        await page.locator('.explore-pills').boundingBox(),
-        await page.locator('#layer-switcher').boundingBox(),
-        'explore-pills (960px)',
-        'layer-switcher (960px)'
-      );
+      // Narrow desktop / tablet breakpoints (960x720 and 820x720): zero overlap between search, explore pill, and layer switcher
+      for (const width of [960, 820]) {
+        await page.setViewportSize({ width, height: 720 });
+        await page.waitForTimeout(150);
+        assertNoOverlap(
+          await page.locator('#search-form').boundingBox(),
+          await page.locator('.explore-pills').boundingBox(),
+          `search-form (${width}px)`,
+          `explore-pills (${width}px)`
+        );
+        assertNoOverlap(
+          await page.locator('.explore-pills').boundingBox(),
+          await page.locator('#layer-switcher').boundingBox(),
+          `explore-pills (${width}px)`,
+          `layer-switcher (${width}px)`
+        );
+      }
     } else {
       // Mobile: iOS anti-zoom 16px input check
       const inputFontPx = await page.locator('#search-input').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
@@ -265,9 +293,9 @@ test.describe('4words map & layout regression suite', () => {
     const input = page.locator('#search-input');
     await input.fill('48.85837, 2.29448');
     await page.locator('#search-btn').click();
-    await expect(page.locator('#phrase-text')).toHaveText(/^[a-z]+ [a-z]+ [a-z]+ [a-z]+$/);
+    await expect(page.locator('#phrase-text')).toHaveText(/^[a-z]+\.[a-z]+\.[a-z]+\.[a-z]+$/);
     const eiffelPhrase = (await page.locator('#phrase-text').textContent()).trim();
-    const w = eiffelPhrase.split(' ');
+    const w = eiffelPhrase.split('.');
     expect(w).toHaveLength(4);
 
     // 2. Stage 5 transposition repair (scramble word order)
@@ -379,21 +407,25 @@ test.describe('4words map & layout regression suite', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('explore pills jump across all 4 tiers (Prime, Global Urban, Rural, Wilderness)', async ({ page }) => {
-    const { pageErrors } = await openAndWaitHydrated(page);
+  test('Take me somewhere! button jumps to a random place and brand link returns to root', async ({ page }) => {
+    const { pageErrors, initialPhrase } = await openAndWaitHydrated(page);
 
-    await page.locator('.pill-btn[data-tier="4"]').click();
-    await expect(page.locator('#tier-badge')).toHaveText('Wilderness & Ocean');
-    await expect(page.locator('#phrase-text')).toHaveText(/^[a-z]+ [a-z]+ [a-z]+ [a-z]+$/);
+    const pills = page.locator('.explore-pills .pill-btn');
+    await expect(pills).toHaveCount(1);
+    await expect(pills.first()).toHaveText('Take me somewhere!');
 
-    await page.locator('.pill-btn[data-tier="3"]').click();
-    await expect(page.locator('#tier-badge')).toHaveText('Rural Habited');
+    await pills.first().click();
+    await expect(page.locator('#phrase-text')).toHaveText(/^[a-z]+\.[a-z]+\.[a-z]+\.[a-z]+$/);
+    await expect(page.locator('#phrase-text')).not.toHaveText(initialPhrase);
+    await expect(page.locator('#place-caption')).toBeHidden();
+    await expect(page.locator('.tier-pill')).toHaveCount(0);
 
-    await page.locator('.pill-btn[data-tier="2"]').click();
-    await expect(page.locator('#tier-badge')).toHaveText('Global Urban');
-
-    await page.locator('.pill-btn[data-tier="1"]').click();
-    await expect(page.locator('#tier-badge')).toHaveText('Prime Populated');
+    // Clicking the 4words brand link navigates back to root "/" and re-hydrates cleanly
+    await Promise.all([
+      page.waitForURL((url) => url.pathname === '/' || url.pathname === `/${initialPhrase}`),
+      page.locator('a.brand').click(),
+    ]);
+    await expect(page.locator('#phrase-text')).toHaveText(initialPhrase);
 
     expect(pageErrors).toEqual([]);
   });

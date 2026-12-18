@@ -29,7 +29,6 @@ const searchDiagnostic = document.getElementById('search-diagnostic');
 const resultsList = document.getElementById('results-list');
 const inspector = document.getElementById('inspector');
 const sheetHandle = document.getElementById('sheet-handle');
-const tierBadge = document.getElementById('tier-badge');
 const repairBanner = document.getElementById('repair-banner');
 const phraseText = document.getElementById('phrase-text');
 const placeCaption = document.getElementById('place-caption');
@@ -110,18 +109,25 @@ let dirActiveField = null; // 'origin' | 'dest' | null
 let dirAbort = null;
 let dirRequestSeq = 0;
 
-function tierShortLabel(tier) {
-  if (tier === 1) return 'Prime';
-  if (tier === 2) return 'Urban';
-  if (tier === 3) return 'Rural';
-  return 'Wilderness';
+function formatDotPhrase(addr) {
+  if (!addr) return '';
+  if (Array.isArray(addr.words) && addr.words.length > 0) {
+    return addr.words.join('.');
+  }
+  return String(addr.phrase || '')
+    .trim()
+    .replace(/\s+/g, '.');
 }
 
-function tierFullLabel(tier) {
-  if (tier === 1) return 'Prime Populated';
-  if (tier === 2) return 'Global Urban';
-  if (tier === 3) return 'Rural Habited';
-  return 'Wilderness & Ocean';
+function formatDotPhraseHtml(addr) {
+  const words =
+    Array.isArray(addr?.words) && addr.words.length > 0
+      ? addr.words
+      : String(addr?.phrase || '')
+          .trim()
+          .split(/\s+/)
+          .filter(Boolean);
+  return words.map((w) => escapeHtml(w)).join('.<wbr>');
 }
 
 function buildGoogleMapsUrl({ origin = null, destination = null, mode = 'driving' }) {
@@ -714,9 +720,7 @@ function showSelectedCell(
   inspector.classList.remove('hidden');
   if (expandSheet) setSheetCollapsed(false);
 
-  tierBadge.className = `tier-pill t${addr.tier}`;
-  tierBadge.textContent = tierFullLabel(addr.tier);
-  phraseText.textContent = addr.phrase;
+  phraseText.innerHTML = formatDotPhraseHtml(addr);
 
   if (repairNote) {
     repairBanner.textContent = repairNote;
@@ -1027,7 +1031,7 @@ async function runSearch(query) {
             : 'Closest speech/typo matches';
     const items = [parsed.primary, ...parsed.suggestions].map((addr, idx) => ({
       kind: 'phrase',
-      title: addr.phrase,
+      title: formatDotPhrase(addr),
       subtitle:
         idx === 0 && parsed.status === 'exact'
           ? 'Exact 4words address'
@@ -1124,9 +1128,10 @@ function renderSearchResults(mode, statusLabel, items, originalQuery) {
 
   items.forEach((item, idx) => {
     const addr = item.address;
+    const dotPhrase = formatDotPhrase(addr);
     const pinEl = document.createElement('div');
     pinEl.className = 'search-pin';
-    pinEl.title = `${item.title} — ${addr.phrase}`;
+    pinEl.title = `${item.title} — ${dotPhrase}`;
 
     const marker = new maplibregl.Marker({ element: pinEl })
       .setLngLat([item.lon, item.lat])
@@ -1138,10 +1143,9 @@ function renderSearchResults(mode, statusLabel, items, originalQuery) {
     li.innerHTML = `
       <div class="result-top">
         <span class="result-title">${escapeHtml(item.title)}</span>
-        <span class="tier-pill t${addr.tier}">${tierShortLabel(addr.tier)}</span>
       </div>
       ${item.subtitle ? `<div class="result-subtitle">${escapeHtml(item.subtitle)}</div>` : ''}
-      <div class="result-phrase">${escapeHtml(addr.phrase)}</div>
+      <div class="result-phrase">${escapeHtml(dotPhrase)}</div>
     `;
 
     const selectItem = (zoomTo = 19) => {
@@ -1168,7 +1172,7 @@ function renderSearchResults(mode, statusLabel, items, originalQuery) {
         .setLngLat([item.lon, item.lat])
         .setHTML(
           `<div class="popup-title">${escapeHtml(item.title)}</div>` +
-            `<div class="popup-phrase">${escapeHtml(addr.phrase)}</div>`
+            `<div class="popup-phrase">${escapeHtml(dotPhrase)}</div>`
         )
         .addTo(map);
     };
@@ -1220,13 +1224,13 @@ document.querySelectorAll('.pill-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
     if (!codec) return;
     userInteracted = true;
-    const tier = Number(btn.dataset.tier);
+    const tier = Number(btn.dataset.tier) || 1;
     const addr = codec.randomInTier(tier);
     clearSearch();
     showSelectedCell(addr, {
-      caption: `Random ${tierFullLabel(tier).toLowerCase()} square`,
+      caption: null,
       pan: true,
-      zoom: tier === 1 ? 15 : tier === 2 ? 14 : tier === 3 ? 11 : 6,
+      zoom: 15,
     });
   });
 });
@@ -1308,7 +1312,7 @@ inspector.addEventListener(
 copyBtn.addEventListener('click', async () => {
   if (!currentAddress) return;
   try {
-    await navigator.clipboard.writeText(currentAddress.phrase);
+    await navigator.clipboard.writeText(formatDotPhrase(currentAddress));
     copyBtn.textContent = 'Copied';
     setTimeout(() => (copyBtn.textContent = 'Copy'), 1200);
   } catch {
@@ -1322,7 +1326,7 @@ shareBtn.addEventListener('click', async () => {
   try {
     await navigator.share({
       title: '4words address',
-      text: currentAddress.phrase,
+      text: formatDotPhrase(currentAddress),
       url: window.location.href,
     });
   } catch (err) {
@@ -1430,7 +1434,7 @@ async function resolveEndpointInput(rawText) {
   // 2. Direct lat, lon
   const coord = tryParseLatLon(text);
   if (coord) {
-    const label = codec ? codec.encode(coord.lat, coord.lon).phrase : `${coord.lat.toFixed(5)}, ${coord.lon.toFixed(5)}`;
+    const label = codec ? formatDotPhrase(codec.encode(coord.lat, coord.lon)) : `${coord.lat.toFixed(5)}, ${coord.lon.toFixed(5)}`;
     return { lat: coord.lat, lon: coord.lon, label };
   }
 
@@ -1444,7 +1448,7 @@ async function resolveEndpointInput(rawText) {
       return {
         lat: parsed.primary.bbox.centerLat,
         lon: parsed.primary.bbox.centerLon,
-        label: parsed.primary.phrase,
+        label: formatDotPhrase(parsed.primary),
         address: parsed.primary,
       };
     }
@@ -1635,7 +1639,7 @@ function openDirections({ destAddress = null } = {}) {
     setDirFieldValue('dest', {
       lat: destAddress.bbox.centerLat,
       lon: destAddress.bbox.centerLon,
-      label: destAddress.phrase,
+      label: formatDotPhrase(destAddress),
       address: destAddress,
     });
   }
@@ -1898,7 +1902,7 @@ iconRegen.addEventListener('click', (e) => {
 iconFrame.addEventListener('click', () => {
   if (!currentIconBlobUrl || sceneIcon.classList.contains('hidden') || !currentAddress) return;
   modalImg.src = currentIconBlobUrl;
-  modalCaption.textContent = currentAddress.phrase;
+  modalCaption.textContent = formatDotPhrase(currentAddress);
   iconModal.classList.remove('hidden');
 });
 iconModal.addEventListener('click', () => iconModal.classList.add('hidden'));
@@ -2001,7 +2005,7 @@ async function init() {
       setDirFieldValue(targetField, {
         lat: addr.bbox.centerLat,
         lon: addr.bbox.centerLon,
-        label: addr.phrase,
+        label: formatDotPhrase(addr),
         address: addr,
       });
       dirActiveField = null;

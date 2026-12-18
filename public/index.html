@@ -25,12 +25,12 @@
   <!-- Top Search Container (Google Maps style, responsive full-width pill on mobile) -->
   <div class="search-container">
     <form id="search-form" class="search-bar" autocomplete="off">
-      <div class="brand" title="4words · Testnet v0.3 (4-Tier Storybook Engine)">
+      <a href="/" class="brand" title="4words">
         <svg class="brand-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
           <path fill="#1a73e8" d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>
         </svg>
         <span class="brand-name">4words</span>
-      </div>
+      </a>
       <span class="search-divider"></span>
       <input
         id="search-input"
@@ -163,12 +163,9 @@
     </div>
   </div>
 
-  <!-- Explore Pills (beside search bar on desktop; horizontal chip strip under search on mobile) -->
+  <!-- Explore Pill (beside search bar on desktop; compact chip under search on mobile) -->
   <div class="explore-pills">
-    <button type="button" class="pill-btn" data-tier="1" title="Jump to a random Prime Populated square">Random prime</button>
-    <button type="button" class="pill-btn" data-tier="2" title="Jump to a random Global Urban square">Random urban</button>
-    <button type="button" class="pill-btn" data-tier="3" title="Jump to a random Rural Habited square">Random rural</button>
-    <button type="button" class="pill-btn" data-tier="4" title="Jump to a random Wilderness/Ocean square">Random wild</button>
+    <button type="button" id="random-place-btn" class="pill-btn" data-tier="1" title="Jump to a random place">Take me somewhere!</button>
   </div>
 
   <!-- Basemap Switcher (top-right segmented bar on desktop; popover via Layers FAB on mobile) -->
@@ -216,7 +213,6 @@
       <div class="inspector-body">
         <div class="phrase-row">
           <h1 id="phrase-text" class="phrase-text">Loading offline engine…</h1>
-          <span id="tier-badge" class="tier-pill t1">Habited</span>
         </div>
 
         <div id="place-caption" class="place-caption hidden"></div>

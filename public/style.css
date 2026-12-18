@@ -68,7 +68,7 @@ input[type="search"]::-webkit-search-results-decoration {
   top: 14px;
   left: 14px;
   z-index: 1050;
-  width: min(392px, calc(100vw - 28px));
+  width: min(480px, calc(100vw - 28px));
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -96,6 +96,19 @@ input[type="search"]::-webkit-search-results-decoration {
   gap: 5px;
   flex-shrink: 0;
   user-select: none;
+  text-decoration: none;
+  color: inherit;
+  border-radius: 8px;
+  transition: opacity 0.12s;
+}
+
+.brand:hover {
+  opacity: 0.82;
+}
+
+.brand:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
 }
 
 .brand-name {
@@ -551,39 +564,11 @@ body.directions-open .explore-pills {
   letter-spacing: -0.01em;
 }
 
-.tier-pill {
-  font-size: 10.5px;
-  font-weight: 600;
-  padding: 2px 8px;
-  border-radius: 999px;
-  flex-shrink: 0;
-}
-
-.tier-pill.t1 {
-  background: var(--land-bg);
-  color: var(--land-fg);
-}
-
-.tier-pill.t2 {
-  background: #e0f2fe;
-  color: #0369a1;
-}
-
-.tier-pill.t3 {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.tier-pill.t4 {
-  background: var(--ocean-bg);
-  color: var(--ocean-fg);
-}
-
-/* Floating Explore Pills (top-center next to search bar on wide desktop) */
+/* Floating Explore Pill (beside search bar on desktop) */
 .explore-pills {
   position: fixed;
   top: 20px;
-  left: 418px;
+  left: 506px;
   z-index: 950;
   display: flex;
   gap: 8px;
@@ -820,7 +805,8 @@ body.directions-open .explore-pills {
   letter-spacing: -0.02em;
   line-height: 1.25;
   color: var(--ink);
-  word-break: break-word;
+  word-break: normal;
+  overflow-wrap: break-word;
 }
 
 .place-caption {
@@ -1030,8 +1016,8 @@ body.directions-open .explore-pills {
   color: var(--ink-muted);
 }
 
-/* Medium tablet / narrow desktop: move explore pills below search so they never collide with layer switcher */
-@media (max-width: 1180px) and (min-width: 721px) {
+/* Medium tablet / narrow desktop: move explore pill below search so it never collides with layer switcher */
+@media (max-width: 920px) and (min-width: 721px) {
   .explore-pills {
     top: 68px;
     left: 14px;
