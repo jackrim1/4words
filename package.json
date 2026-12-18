@@ -9,7 +9,11 @@
     "build:control:habited": "node scripts/build_habited_control_group.mjs",
     "eval:sentences": "${FOURWORDS_PYTHON:-/Users/j/code/paint-outline/.venv/bin/python} scripts/eval_habited_sentences.py",
     "test": "node --test tests/*.test.js",
+    "test:e2e": "playwright test",
     "test:datasets": "node --test tests/datasets.test.js",
     "test:sentences": "node --test tests/sentence_quality.test.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.0"
   }
 }

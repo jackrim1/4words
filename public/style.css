@@ -17,6 +17,7 @@
   --shadow: 0 2px 6px rgba(60, 64, 67, 0.2), 0 1px 2px rgba(60, 64, 67, 0.12);
   --shadow-lg: 0 4px 16px rgba(60, 64, 67, 0.24), 0 1px 3px rgba(60, 64, 67, 0.12);
   --sheet-height: 176px;
+  --br-controls-height: 132px;
 }
 
 * {
@@ -648,16 +649,18 @@ body.directions-open .explore-pills {
 .map-fabs {
   position: fixed;
   right: 10px;
-  bottom: 98px;
+  bottom: calc(var(--br-controls-height) + 10px);
   z-index: 960;
   display: flex;
   flex-direction: column;
+  align-items: center;
   gap: 10px;
+  transition: bottom 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 .fab-btn {
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   border: 1px solid rgba(0, 0, 0, 0.05);
   background: var(--surface);
@@ -719,6 +722,11 @@ body.directions-open .explore-pills {
   box-shadow: var(--shadow) !important;
   border: none !important;
   overflow: hidden;
+}
+
+.maplibregl-ctrl-group button {
+  width: 36px !important;
+  height: 36px !important;
 }
 
 .maplibregl-popup-content {
@@ -835,6 +843,7 @@ body.directions-open .explore-pills {
 .action-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 7px;
   margin-top: 4px;
 }
@@ -1017,7 +1026,7 @@ body.directions-open .explore-pills {
 }
 
 /* Medium tablet / narrow desktop: move explore pills below search so they never collide with layer switcher */
-@media (max-width: 920px) and (min-width: 721px) {
+@media (max-width: 1080px) and (min-width: 721px) {
   .explore-pills {
     top: 68px;
     left: 14px;
@@ -1222,6 +1231,7 @@ body.directions-open .explore-pills {
   .action-row {
     margin-top: 8px;
     gap: 6px;
+    flex-wrap: wrap;
   }
 
   .action-btn {
@@ -1230,7 +1240,8 @@ body.directions-open .explore-pills {
     border-radius: 10px;
     font-size: 13px;
     font-weight: 600;
-    padding: 0 9px;
+    padding: 0 8px;
+    gap: 4px;
     white-space: nowrap;
   }
 

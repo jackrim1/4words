@@ -183,11 +183,27 @@ function syncSheetHeightVar() {
   }
 }
 
+/**
+ * Keep --br-controls-height synced with MapLibre's bottom-right control stack (+/-/attribution)
+ * so the desktop Locate Me FAB always sits cleanly above it without ever overlapping.
+ */
+function syncBottomRightControlsVar() {
+  const br = document.querySelector('.maplibregl-ctrl-bottom-right');
+  if (!br) return;
+  const h = Math.ceil(br.getBoundingClientRect().height);
+  if (h > 0) {
+    document.documentElement.style.setProperty('--br-controls-height', `${h}px`);
+  }
+}
+
 if (typeof ResizeObserver !== 'undefined') {
   const ro = new ResizeObserver(syncSheetHeightVar);
   ro.observe(inspector);
 }
-window.addEventListener('resize', syncSheetHeightVar);
+window.addEventListener('resize', () => {
+  syncSheetHeightVar();
+  syncBottomRightControlsVar();
+});
 
 function setSheetCollapsed(collapsed) {
   inspector.classList.toggle('collapsed', collapsed);
@@ -1909,6 +1925,15 @@ async function init() {
     isMobileViewport() ? 'bottom-left' : 'bottom-right'
   );
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
+
+  // Observe MapLibre bottom-right controls (+/-/attribution) so the Locate FAB never overlaps them
+  const brCtrlEl = document.querySelector('.maplibregl-ctrl-bottom-right');
+  if (brCtrlEl) {
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(syncBottomRightControlsVar).observe(brCtrlEl);
+    }
+    requestAnimationFrame(syncBottomRightControlsVar);
+  }
 
   let styleReady = false;
   failoverMonitor = createFailoverMonitor({

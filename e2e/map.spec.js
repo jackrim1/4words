@@ -1,0 +1,397 @@
+import { expect, test } from '@playwright/test';
+
+const MINIMAL_STYLE = {
+  version: 8,
+  name: 'test-blank',
+  sources: {},
+  layers: [
+    {
+      id: 'background',
+      type: 'background',
+      paint: { 'background-color': '#dfe8f5' },
+    },
+  ],
+};
+
+const MOCK_ROUTE_RESPONSE = (mode = 'driving') => ({
+  provider: 'osm-de',
+  mode,
+  fallbackUsed: false,
+  degraded: false,
+  distanceM: 642,
+  durationS: 486,
+  geometry: {
+    type: 'LineString',
+    coordinates: [
+      [-0.119543, 51.503324],
+      [-0.1221, 51.5015],
+      [-0.124625, 51.500729],
+    ],
+  },
+  steps: [
+    { instruction: 'Head west on Westminster Bridge', distanceM: 340, durationS: 250, type: 'depart', modifier: 'west' },
+    { instruction: 'Turn slight right onto Bridge Street', distanceM: 302, durationS: 236, type: 'turn', modifier: 'slight right' },
+    { instruction: 'Arrive at destination', distanceM: 0, durationS: 0, type: 'arrive', modifier: null },
+  ],
+});
+
+function rectsOverlap(a, b, tolerance = 1) {
+  return (
+    a.x < b.x + b.width - tolerance &&
+    a.x + a.width > b.x + tolerance &&
+    a.y < b.y + b.height - tolerance &&
+    a.y + a.height > b.y + tolerance
+  );
+}
+
+function assertNoOverlap(a, b, nameA, nameB) {
+  expect(
+    rectsOverlap(a, b),
+    `Expected "${nameA}" (${JSON.stringify(a)}) not to overlap "${nameB}" (${JSON.stringify(b)})`
+  ).toBe(false);
+}
+
+async function stubExternalApis(page) {
+  // Stub external map styles & tiles so tests are instant, offline-proof, and flake-free
+  await page.route(/^https:\/\/(tiles\.openfreemap\.org|tile\.openstreetmap\.org|server\.arcgisonline\.com|a\.tile\.opentopomap\.org)/, (route) => {
+    const url = route.request().url();
+    if (url.includes('/styles/')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify(MINIMAL_STYLE),
+      });
+    }
+    return route.fulfill({ status: 204, body: '' });
+  });
+
+  // Deterministic place search stub
+  await page.route('**/api/search*', async (route) => {
+    const url = new URL(route.request().url());
+    const q = (url.searchParams.get('q') || '').toLowerCase();
+    if (q.includes('london eye')) {
+      return route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          query: q,
+          mode: 'places',
+          provider: 'mock',
+          fallbackUsed: false,
+          degraded: false,
+          results: [
+            {
+              kind: 'place',
+              title: 'London Eye',
+              subtitle: 'South Bank, London, UK',
+              lat: 51.503324,
+              lon: -0.119543,
+            },
+          ],
+        }),
+      });
+    }
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ query: q, mode: 'places', provider: 'mock', results: [] }),
+    });
+  });
+
+  // Deterministic routing stub
+  await page.route('**/api/route*', async (route) => {
+    const url = new URL(route.request().url());
+    const mode = url.searchParams.get('mode') || 'driving';
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(MOCK_ROUTE_RESPONSE(mode)),
+    });
+  });
+}
+
+async function openAndWaitHydrated(page) {
+  const pageErrors = [];
+  page.on('pageerror', (err) => pageErrors.push(err.message));
+
+  await stubExternalApis(page);
+  await page.goto('/');
+
+  // Wait for offline codec hydration to resolve Big Ben into a real 4-word phrase
+  const phraseEl = page.locator('#phrase-text');
+  await expect(phraseEl).toHaveText(/^[a-z]+ [a-z]+ [a-z]+ [a-z]+$/);
+  await expect(page.locator('#tier-badge')).toHaveText('Populated');
+
+  return { pageErrors, initialPhrase: (await phraseEl.textContent()).trim() };
+}
+
+test.describe('4words map & layout regression suite', () => {
+  test('hydrates cleanly with zero control/FAB/sheet overlaps across viewports', async ({ page }, testInfo) => {
+    const { pageErrors, initialPhrase } = await openAndWaitHydrated(page);
+    const isMobile = testInfo.project.name.startsWith('mobile');
+    const vp = page.viewportSize();
+
+    // URL path reflects selected 4words address
+    expect(new URL(page.url()).pathname).toBe(`/${initialPhrase.replaceAll(' ', '.')}`);
+
+    // Zero horizontal viewport overflow
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    expect(overflow).toBeLessThanOrEqual(0);
+
+    const searchBox = await page.locator('#search-form').boundingBox();
+    const pillsBox = await page.locator('.explore-pills').boundingBox();
+    const inspectorBox = await page.locator('#inspector').boundingBox();
+    const locateBox = await page.locator('#locate-btn').boundingBox();
+    const fabsBox = await page.locator('#map-fabs').boundingBox();
+
+    expect(searchBox).not.toBeNull();
+    expect(inspectorBox).not.toBeNull();
+    expect(locateBox).not.toBeNull();
+
+    // All primary chrome stays inside viewport bounds
+    for (const [name, box] of [
+      ['search-form', searchBox],
+      ['inspector', inspectorBox],
+      ['locate-btn', locateBox],
+    ]) {
+      expect(box.x, `${name} left clipped`).toBeGreaterThanOrEqual(0);
+      expect(box.y, `${name} top clipped`).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, `${name} right clipped`).toBeLessThanOrEqual(vp.width + 1);
+      expect(box.y + box.height, `${name} bottom clipped`).toBeLessThanOrEqual(vp.height + 1);
+    }
+
+    if (!isMobile) {
+      // Desktop: regression check for Locate Me FAB vs MapLibre +/- zoom & attribution controls!
+      const zoomCtrl = page.locator('.maplibregl-ctrl-group');
+      const attribCtrl = page.locator('.maplibregl-ctrl-attrib');
+      await expect(zoomCtrl).toBeVisible();
+
+      const zoomBox = await zoomCtrl.boundingBox();
+      const attribBox = await attribCtrl.boundingBox();
+      const layersBox = await page.locator('#layer-switcher').boundingBox();
+
+      assertNoOverlap(locateBox, zoomBox, 'locate-btn', 'maplibregl-ctrl-group');
+      if (attribBox) assertNoOverlap(locateBox, attribBox, 'locate-btn', 'maplibregl-ctrl-attrib');
+      expect(locateBox.y + locateBox.height).toBeLessThanOrEqual(zoomBox.y - 4);
+      // Locate FAB and +/- zoom controls share the same clean right-hand column
+      expect(Math.abs(locateBox.x - zoomBox.x)).toBeLessThanOrEqual(2);
+      expect(Math.abs(locateBox.width - zoomBox.width)).toBeLessThanOrEqual(2);
+
+      // Expanding the compact (i) attribution should dynamically push Locate FAB up with zero overlap
+      const attribBtn = page.locator('.maplibregl-ctrl-attrib-button');
+      if (await attribBtn.isVisible()) {
+        await attribBtn.click();
+        await page.waitForTimeout(250);
+        const locateAfter = await page.locator('#locate-btn').boundingBox();
+        const zoomAfter = await zoomCtrl.boundingBox();
+        assertNoOverlap(locateAfter, zoomAfter, 'locate-btn (expanded attrib)', 'maplibregl-ctrl-group');
+        await attribBtn.click();
+      }
+
+      // Top bar elements never collide on wide or narrow desktop
+      assertNoOverlap(searchBox, pillsBox, 'search-form', 'explore-pills');
+      assertNoOverlap(pillsBox, layersBox, 'explore-pills', 'layer-switcher');
+      assertNoOverlap(searchBox, inspectorBox, 'search-form', 'inspector');
+
+      // Narrow desktop / tablet breakpoint (960x720): pills tuck neatly below search bar
+      await page.setViewportSize({ width: 960, height: 720 });
+      await page.waitForTimeout(150);
+      assertNoOverlap(
+        await page.locator('#search-form').boundingBox(),
+        await page.locator('.explore-pills').boundingBox(),
+        'search-form (960px)',
+        'explore-pills (960px)'
+      );
+      assertNoOverlap(
+        await page.locator('.explore-pills').boundingBox(),
+        await page.locator('#layer-switcher').boundingBox(),
+        'explore-pills (960px)',
+        'layer-switcher (960px)'
+      );
+    } else {
+      // Mobile: iOS anti-zoom 16px input check
+      const inputFontPx = await page.locator('#search-input').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      expect(inputFontPx).toBeGreaterThanOrEqual(16);
+
+      // Mobile: FABs (Layers + Locate) sit cleanly above the bottom sheet and below explore pills
+      await expect(page.locator('#layers-fab')).toBeVisible();
+      assertNoOverlap(fabsBox, inspectorBox, 'map-fabs', 'inspector');
+      assertNoOverlap(searchBox, pillsBox, 'search-form', 'explore-pills');
+      assertNoOverlap(fabsBox, pillsBox, 'map-fabs', 'explore-pills');
+      expect(fabsBox.y + fabsBox.height).toBeLessThanOrEqual(inspectorBox.y - 4);
+
+      // Action buttons inside bottom sheet fit cleanly inside the screen width without overlapping
+      const visibleActions = await page.locator('#inspector .action-row .action-btn:visible').all();
+      expect(visibleActions.length).toBeGreaterThanOrEqual(3);
+      const boxes = [];
+      for (const btn of visibleActions) {
+        const b = await btn.boundingBox();
+        expect(b.x + b.width).toBeLessThanOrEqual(vp.width);
+        for (const prev of boxes) assertNoOverlap(prev, b, 'action-btn', 'action-btn');
+        boxes.push(b);
+      }
+
+      // Mobile bottom sheet collapses & expands cleanly via sheet handle
+      await page.locator('#sheet-handle').click();
+      await expect(page.locator('#inspector')).toHaveClass(/collapsed/);
+      await page.waitForTimeout(260);
+      const collapsedSheet = await page.locator('#inspector').boundingBox();
+      const fabsCollapsed = await page.locator('#map-fabs').boundingBox();
+      expect(collapsedSheet.height).toBeLessThan(inspectorBox.height);
+      assertNoOverlap(fabsCollapsed, collapsedSheet, 'map-fabs (collapsed)', 'inspector (collapsed)');
+
+      await page.locator('#sheet-handle').click();
+      await expect(page.locator('#inspector')).not.toHaveClass(/collapsed/);
+
+      // Mobile Layers FAB popover opens cleanly beside FAB without clipping or overlapping
+      await page.locator('#layers-fab').click();
+      await expect(page.locator('#layer-switcher')).toHaveClass(/open/);
+      const popoverBox = await page.locator('#layer-switcher').boundingBox();
+      const layersFabBox = await page.locator('#layers-fab').boundingBox();
+      expect(popoverBox.x).toBeGreaterThanOrEqual(0);
+      assertNoOverlap(popoverBox, layersFabBox, 'layer-switcher popover', 'layers-fab');
+      await page.locator('.layer-btn[data-mode="satellite"]').click();
+      await expect(page.locator('#layer-switcher')).not.toHaveClass(/open/);
+    }
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('search resolves coordinates, Stage 5 word-order repair, places, and diagnostics', async ({ page }, testInfo) => {
+    const { pageErrors } = await openAndWaitHydrated(page);
+    const isMobile = testInfo.project.name.startsWith('mobile');
+
+    // 1. Direct coordinates (Eiffel Tower)
+    const input = page.locator('#search-input');
+    await input.fill('48.85837, 2.29448');
+    await page.locator('#search-btn').click();
+    await expect(page.locator('#phrase-text')).toHaveText(/^[a-z]+ [a-z]+ [a-z]+ [a-z]+$/);
+    const eiffelPhrase = (await page.locator('#phrase-text').textContent()).trim();
+    const w = eiffelPhrase.split(' ');
+    expect(w).toHaveLength(4);
+
+    // 2. Stage 5 transposition repair (scramble word order)
+    await input.fill(`${w[1]} ${w[0]} ${w[3]} ${w[2]}`);
+    await page.locator('#search-btn').click();
+    await expect(page.locator('#phrase-text')).toHaveText(eiffelPhrase);
+    await expect(page.locator('#repair-banner')).toBeVisible();
+
+    // 3. Place search via mocked /api/search
+    await input.fill('London Eye');
+    await page.locator('#search-btn').click();
+    await expect(page.locator('#place-caption')).toContainText('London Eye');
+    if (isMobile) {
+      // Single unambiguous result auto-collapses dropdown on mobile
+      await expect(page.locator('#results-card')).toBeHidden();
+    }
+
+    // 4. Explicit unmapped 4words syntax shows clear diagnostic without throwing
+    await input.fill('notaword.fake.bad.xyz');
+    await page.locator('#search-btn').click();
+    await expect(page.locator('#search-diagnostic')).toBeVisible();
+    await expect(page.locator('#search-status')).toContainText('Not a mapped 4words grid');
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('directions flow routes, switches modes, expands steps, swaps, and builds 1-click Google Maps link', async ({
+    page,
+  }, testInfo) => {
+    const { pageErrors, initialPhrase } = await openAndWaitHydrated(page);
+    const isMobile = testInfo.project.name.startsWith('mobile');
+    const vp = page.viewportSize();
+
+    // 1. Open Directions from inspector card
+    await page.locator('#directions-btn').click();
+    await expect(page.locator('#directions-card')).toBeVisible();
+    await expect(page.locator('#search-form')).toBeHidden();
+    await expect(page.locator('.explore-pills')).toBeHidden();
+    await expect(page.locator('#dir-dest')).toHaveValue(initialPhrase);
+
+    // On mobile, directions inputs use >=16px font to prevent iOS Safari zoom
+    if (isMobile) {
+      const originFont = await page.locator('#dir-origin').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      const destFont = await page.locator('#dir-dest').evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+      expect(originFont).toBeGreaterThanOrEqual(16);
+      expect(destFont).toBeGreaterThanOrEqual(16);
+    }
+
+    // 2. One-click Google Maps button is IMMEDIATELY ready even before typing a start point
+    const gmapsLink = page.locator('#dir-gmaps-link');
+    await expect(gmapsLink).toBeVisible();
+    const initialHref = await gmapsLink.getAttribute('href');
+    const u0 = new URL(initialHref);
+    expect(u0.origin + u0.pathname).toBe('https://www.google.com/maps/dir/');
+    expect(u0.searchParams.get('api')).toBe('1');
+    expect(u0.searchParams.get('origin')).toBeNull();
+    expect(u0.searchParams.get('destination')).toMatch(/^-?\d+\.\d+,-?\d+\.\d+$/);
+    expect(u0.searchParams.get('travelmode')).toBe('driving');
+
+    // 3. Enter origin place and route
+    await page.locator('#dir-origin').fill('London Eye');
+    await page.locator('#dir-go-btn').click();
+
+    await expect(page.locator('#dir-metrics')).toBeVisible();
+    await expect(page.locator('#dir-eta')).toHaveText('8 min');
+    await expect(page.locator('#dir-dist')).toHaveText('642 m');
+    await expect(page.locator('#dir-provider')).toHaveText('via OSM');
+
+    // Google Maps link now includes BOTH origin & destination
+    const routedHref = await gmapsLink.getAttribute('href');
+    const u1 = new URL(routedHref);
+    expect(u1.searchParams.get('origin')).toBe('51.503324,-0.119543');
+    expect(u1.searchParams.get('destination')).toMatch(/^51\.5007/);
+
+    // 4. Switch travel mode to Cycling -> Google Maps travelmode=bicycling
+    await page.locator('.dir-mode-btn[data-dir-mode="cycling"]').click();
+    await expect(page.locator('.dir-mode-btn[data-dir-mode="cycling"]')).toHaveClass(/active/);
+    const bikeHref = await gmapsLink.getAttribute('href');
+    expect(new URL(bikeHref).searchParams.get('travelmode')).toBe('bicycling');
+
+    // 5. Expand turn-by-turn steps and verify card stays inside viewport without colliding with bottom sheet
+    const stepsToggle = page.locator('#dir-steps-toggle');
+    await expect(stepsToggle).toContainText('Steps (3)');
+    await stepsToggle.click();
+    await expect(page.locator('#dir-steps-list')).toBeVisible();
+    await expect(page.locator('.dir-step-item')).toHaveCount(3);
+
+    const dirCardBox = await page.locator('#directions-card').boundingBox();
+    const sheetBox = await page.locator('#inspector').boundingBox();
+    expect(dirCardBox.x + dirCardBox.width).toBeLessThanOrEqual(vp.width + 1);
+    if (isMobile) {
+      await expect(page.locator('#inspector')).toHaveClass(/collapsed/);
+      assertNoOverlap(dirCardBox, sheetBox, 'directions-card (with steps)', 'inspector (collapsed)');
+      const fabsBox = await page.locator('#map-fabs').boundingBox();
+      assertNoOverlap(dirCardBox, fabsBox, 'directions-card (with steps)', 'map-fabs');
+    }
+
+    // 6. Swap origin <-> destination
+    await page.locator('#dir-swap-btn').click();
+    await expect(page.locator('#dir-origin')).toHaveValue(initialPhrase);
+    await expect(page.locator('#dir-dest')).toHaveValue('London Eye');
+
+    // 7. Close directions returns cleanly to search bar
+    await page.locator('#dir-close-btn').click();
+    await expect(page.locator('#directions-card')).toBeHidden();
+    await expect(page.locator('#search-form')).toBeVisible();
+    await expect(page.locator('.explore-pills')).toBeVisible();
+
+    expect(pageErrors).toEqual([]);
+  });
+
+  test('explore pills jump across all 3 tiers (Populated, Rural, Wilderness)', async ({ page }) => {
+    const { pageErrors } = await openAndWaitHydrated(page);
+
+    await page.locator('.pill-btn[data-tier="3"]').click();
+    await expect(page.locator('#tier-badge')).toHaveText('Wilderness & Ocean');
+    await expect(page.locator('#phrase-text')).toHaveText(/^[a-z]+ [a-z]+ [a-z]+ [a-z]+$/);
+
+    await page.locator('.pill-btn[data-tier="2"]').click();
+    await expect(page.locator('#tier-badge')).toHaveText('Rural Habited');
+
+    await page.locator('.pill-btn[data-tier="1"]').click();
+    await expect(page.locator('#tier-badge')).toHaveText('Populated');
+
+    expect(pageErrors).toEqual([]);
+  });
+});
