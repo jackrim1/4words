@@ -80,7 +80,7 @@ test('all words obey strict lowercase ASCII [a-z]{3,12} and slot grammar', () =>
     'stole', 'froze', 'wove', 'flung', 'swung', 'rode', 'tore', 'struck',
     'drank', 'sank', 'rang', 'sang', 'forgot', 'forgave', 'began', 'met',
     'ate', 'blew', 'told', 'rebuilt', 'remade', 'outgrew', 'overtook', 'lit',
-    'hung', 'cast', 'spun',
+    'hung', 'cast', 'spun', 'lost', 'led',
   ]);
   for (const w of verbs) {
     assert.match(w, asciiRe, `Bad verb orthography: ${w}`);
@@ -90,7 +90,7 @@ test('all words obey strict lowercase ASCII [a-z]{3,12} and slot grammar', () =>
     'rose', 'fell', 'swam', 'slept', 'sat', 'stood', 'shone', 'sprang',
     'slid', 'crept', 'leapt', 'woke', 'awoke', 'shrank', 'burst', 'clung',
     'knelt', 'fled', 'sung', 'dove', 'arose', 'wept', 'sank', 'ran', 'came',
-    'went', 'grew', 'sunk', 'spun',
+    'went', 'grew', 'sunk', 'spun', 'sped',
   ]);
   for (const w of verbsIntr) {
     assert.match(w, asciiRe, `Bad verb_intr orthography: ${w}`);
@@ -125,14 +125,18 @@ test('v0.3 semantic blocks place vivid animals, genuine forces, foods, storybook
   for (const pluralPrep of ['amid', 'among', 'between']) {
     assert.ok(!prepPrime.has(pluralPrep), `Plural-only prep "${pluralPrep}" must NOT be in Tier 1 Prime preps[0..22]`);
   }
+  assert.ok(prepPrime.has('upon'), 'Expected crisp 10yo spatial prep "upon" in Tier 1 Prime preps[0..22]');
+  assert.ok(!prepPrime.has('atop'), 'Archaic prep "atop" should not be in Tier 1 Prime preps[0..22]');
 
   const r1Univ = new Set(adjs.slice(0, 170));
   const r1Mood = new Set(adjs.slice(170, 220));
   const r2Univ = new Set(adjs.slice(220, 410));
   const r2Taste = new Set(adjs.slice(410, 440));
 
-  const vPhys = new Set(verbs.slice(0, 100));
-  const vAgent = new Set(verbs.slice(100, 440));
+  const vPhys = new Set(verbs.slice(0, 80));
+  const vAgent = new Set(verbs.slice(80, 440));
+  const vPrime = new Set(verbs.slice(0, 280));
+  const viPrime = new Set(verbsIntr.slice(0, 150));
 
   const animNouns = new Set(nouns.slice(0, 345));
   const forceNouns = new Set(nouns.slice(345, 460));
@@ -183,14 +187,45 @@ test('v0.3 semantic blocks place vivid animals, genuine forces, foods, storybook
   for (const w of ['teapot', 'book', 'boot', 'tent']) {
     assert.ok(primeObjNouns.has(w), `Expected concrete object noun in Tier 1 Prime [780..2199]: ${w}`);
   }
-  for (const w of ['covered', 'framed', 'mirrored', 'shaded']) {
-    assert.ok(vPhys.has(w), `Expected strictly physical verb in V_PHYS[0..99]: ${w}`);
+  for (const w of ['covered', 'framed', 'mirrored', 'shaded', 'lit', 'filled', 'blanketed', 'reflected']) {
+    assert.ok(vPhys.has(w), `Expected strictly physical verb in V_PHYS[0..79]: ${w}`);
   }
-  for (const w of ['built', 'found', 'cooked', 'baked']) {
-    assert.ok(vAgent.has(w), `Expected agentive verb in V_AGENT[100..439]: ${w}`);
+  for (const w of ['built', 'found', 'cooked', 'baked', 'chased', 'hugged', 'kicked', 'poured', 'planted', 'polished', 'knitted', 'decorated', 'delivered', 'unwrapped', 'cuddled', 'nibbled', 'munched', 'squished', 'paddled', 'sketched', 'repaired', 'hung', 'fed']) {
+    assert.ok(vAgent.has(w), `Expected 10yo concrete agentive verb in V_AGENT[80..439]: ${w}`);
+    assert.ok(vPrime.has(w), `Expected 10yo concrete agentive verb in V_PRIME[0..279]: ${w}`);
   }
-  for (const bad of ['made', 'saved', 'gave', 'fed', 'brought', 'pulled', 'pushed']) {
+  for (const w of ['jumped', 'walked', 'ran', 'smiled', 'laughed', 'danced', 'swam', 'galloped', 'sparkled', 'glittered', 'purred', 'quacked', 'chirped', 'soared', 'rumbled', 'stumbled', 'chuckled', 'stomped', 'cycled', 'darted', 'blossomed', 'perched', 'knelt', 'wiggled', 'foamed', 'fluttered', 'pranced']) {
+    assert.ok(viPrime.has(w), `Expected 10yo vivid intransitive verb in VI_PRIME[0..149]: ${w}`);
+  }
+  for (const bad of ['made', 'saved', 'gave', 'fed', 'brought', 'pulled', 'pushed', 'dropped', 'lifted']) {
     assert.ok(!vPhys.has(bad), `Agentive verb "${bad}" should NOT be in V_PHYS`);
+  }
+  // Verify 100% of V_PRIME[0..280) and VI_PRIME[0..150) pass the 6-dataset 10-year-old gate in verbs_scored.tsv
+  const verbsTsv = fs.readFileSync(path.join(GEN_DIR, 'verbs_scored.tsv'), 'utf8').trim().split('\n');
+  const vHdr = verbsTsv[0].split('\t');
+  const iWord = vHdr.indexOf('word');
+  const iPass10 = vHdr.indexOf('passes_10yo');
+  const verified10yoVerbs = new Set();
+  for (let i = 1; i < verbsTsv.length; i++) {
+    const cols = verbsTsv[i].split('\t');
+    if (cols[iPass10] === '1') verified10yoVerbs.add(cols[iWord]);
+  }
+  for (const w of vPrime) {
+    assert.ok(verified10yoVerbs.has(w), `V_PRIME verb "${w}" did not pass 10yo gate in verbs_scored.tsv`);
+  }
+  for (const w of viPrime) {
+    assert.ok(verified10yoVerbs.has(w), `VI_PRIME verb "${w}" did not pass 10yo gate in verbs_scored.tsv`);
+  }
+  // Confirm zero participial-adjective, rare-jargon, or intransitive-only leaks in verb.txt
+  const verbSetAll = new Set(verbs);
+  for (const partAdj of ['striped', 'speckled', 'curved', 'arched', 'angled', 'padded', 'scented', 'perfumed', 'terraced', 'tiered']) {
+    assert.ok(!verbSetAll.has(partAdj), `Participial adjective "${partAdj}" leaked into verb.txt`);
+  }
+  for (const jargon of ['bridged', 'bolstered', 'gilded', 'spanned', 'flanked', 'embossed', 'adorned', 'veiled', 'cloaked', 'tethered', 'latched', 'sifted', 'pried']) {
+    assert.ok(!vPrime.has(jargon), `Rare/stiff adult verb "${jargon}" leaked into V_PRIME`);
+  }
+  for (const intrOnly of ['jumped', 'walked', 'ran', 'slept', 'smiled', 'laughed', 'galloped', 'sparkled']) {
+    assert.ok(!verbSetAll.has(intrOnly), `Intransitive-only verb "${intrOnly}" leaked into transitive verb.txt`);
   }
 });
 
@@ -224,9 +259,12 @@ test('zero safety-banned, gross-verb, human-role, brand, predicative, or UK/US d
     'billfold', 'stagehand', 'redial', 'visited',
     'colostomy', 'colonoscopy', 'mammography', 'mastectomy', 'hysterectomy',
     'appendectomy', 'glaucoma', 'lymphoma', 'hematoma', 'frostbite',
-    // v0.3 gross/violent verb scrubs
+    // v0.3 gross/violent verb scrubs + v0.3.2 slang/innuendo/typo verb scrubs
     'puked', 'barfed', 'vomited', 'burped', 'farted', 'belched', 'peed', 'pooped',
     'stabbed', 'strangled', 'murdered', 'killed', 'maimed', 'choked',
+    'fingered', 'squirted', 'blacked', 'tinkled', 'sprained', 'bloodied',
+    'severed', 'clobbered', 'mummified', 'infested', 'catched', 'cutted',
+    'cuted', 'pated', 'bended',
   ];
   for (const w of banned) {
     assert.ok(!all.has(w), `Banned word leaked into wordlist: ${w}`);

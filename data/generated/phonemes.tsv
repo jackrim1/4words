@@ -4,7 +4,6 @@ against	AH G EH N S T
 along	AH L AO NG
 alongside	AH L AO NG S AY D
 around	ER AW N D
-atop	AH T AA P
 behind	B IH HH AY N D
 below	B IH L OW
 beneath	B IH N IY TH
@@ -20,6 +19,7 @@ through	TH R UW
 toward	T AH W AO R D
 under	AH N D ER
 underneath	AH N D ER N IY TH
+upon	AH P AA N
 within	W IH DH IH N
 amid	AH M IH D
 among	AH M AH NG
@@ -599,756 +599,745 @@ thankful	TH AE NG K F AH L
 heroic	HH IH R OW IH K
 brainy	B R EY N IY
 ardent	AA R D AH N T
-joined	JH OY N D
-caught	K AA T
-filled	F IH L D
-shook	SH UH K
-dried	D R AY D
-struck	S T R AH K
-sealed	S IY L D
-rang	R AE NG
-swept	S W EH P T
-framed	F R EY M D
-warmed	W AO R M D
-tilted	T IH L T IH D
-brushed	B R AH SH T
 held	HH EH L D
-hid	HH IH D
-covered	K AH V ER D
-trimmed	T R IH M D
-grazed	G R EY Z D
-tinted	T IH N T IH D
-chilled	CH IH L D
-toppled	T AA P AH L D
-coiled	K OY L D
-bridged	B R IH JH D
-rattled	R AE T AH L D
-splashed	S P L AE SH T
-glazed	G L EY Z D
-balanced	B AE L AH N S T
-coated	K OW T AH D
-cloaked	K L OW K T
-flooded	F L AH D AH D
-wrapped	R AE P T
-padded	P AE D IH D
-tipped	T IH P T
-dazzled	D AE Z AH L D
-zipped	Z IH P T
-marked	M AA R K T
-mirrored	M IH R ER D
-drenched	D R EH N CH T
-laced	L EY S T
-braced	B R EY S T
-glued	G L UW D
-adorned	AH D AO R N D
-dimmed	D IH M D
-paved	P EY V D
-linked	L IH NG K T
-cooled	K UW L D
-draped	D R EY P T
-looped	L UW P T
-enclosed	EH N K L OW Z D
-clamped	K L AE M P T
-etched	EH CH T
-silenced	S AY L AH N S T
-shaded	SH EY D IH D
-darkened	D AA R K AH N D
-outlined	AW T L AY N D
-curved	K ER V D
-pinned	P IH N D
-paired	P EH R D
-shielded	SH IY L D IH D
-wedged	W EH JH D
-arched	AA R CH T
-bordered	B AO R D ER D
-clipped	K L IH P T
-shadowed	SH AE D OW D
-frosted	F R AO S T AH D
-dusted	D AH S T IH D
-embossed	IH M B AO S T
-striped	S T R AY P T
-buckled	B AH K AH L D
-graced	G R EY S T
 rocked	R AA K T
-snagged	S N AE G D
-gilded	G IH L D IH D
-tangled	T AE NG G AH L D
-widened	W AY D AH N D
-blocked	B L AA K T
-muffled	M AH F AH L D
-scented	S EH N T IH D
-angled	AE NG G AH L D
-ringed	R IH NG D
-tethered	T EH DH ER D
-brightened	B R AY T AH N D
-latched	L AE CH T
-spanned	S P AE N D
-stained	S T EY N D
-perfumed	P ER F Y UW M D
-blurred	B L ER D
-bolstered	B OW L S T ER D
-anchored	AE NG K ER D
-fastened	F AE S AH N D
-veiled	V EY L D
-flanked	F L AE NG K T
-slanted	S L AE N T IH D
-sheltered	SH EH L T ER D
-speckled	S P EH K AH L D
-softened	S AO F AH N D
-taped	T EY P T
-powered	P AW ER D
-cushioned	K UH SH AH N D
-revealed	R IH V IY L D
-moved	M UW V D
-made	M EY D
-helped	HH EH L P T
-took	T UH K
-saved	S EY V D
-found	F AW N D
-gave	G EY V
-tied	T AY D
-pulled	P UH L D
-wrote	R OW T
-locked	L AA K T
-fixed	F IH K S T
-pushed	P UH SH T
-broke	B R OW K
-grew	G R UW
-kept	K EH P T
-cooked	K UH K T
-packed	P AE K T
-built	B IH L T
-served	S ER V D
-opened	OW P AH N D
-stole	S T OW L
-drove	D R OW V
-picked	P IH K T
-turned	T ER N D
-fried	F R AY D
-washed	W AA SH T
-sawed	S AO D
-ate	EY T
-baked	B EY K T
-flew	F L UW
-rolled	R OW L D
-chose	CH OW Z
-dug	D AH G
-raised	R EY Z D
-rode	R OW D
-lured	L UH R D
-wore	W AO R
-tossed	T AO S T
-healed	HH IY L D
-froze	F R OW Z
-drank	D R AE NG K
-mixed	M IH K S T
-tamed	T EY M D
-tucked	T AH K T
-played	P L EY D
-hauled	HH AO L D
-closed	K L OW Z D
-tuned	T UW N D
-sang	S AE NG
-peeled	P IY L D
-dropped	D R AA P T
-drew	D R UW
-lifted	L IH F T AH D
-carved	K AA R V D
-passed	P AE S T
-calmed	K AA M D
-fed	F EH D
-sailed	S EY L D
-tore	T AO R
-buried	B EH R IY D
-thawed	TH AO D
-wiped	W AY P T
-tended	T EH N D IH D
-combed	K OW M D
-sank	S AE NG K
-swung	S W AH NG
-folded	F OW L D AH D
-watched	W AA CH T
-shaped	SH EY P T
-flung	F L AH NG
-forged	F AO R JH D
-waved	W EY V D
-climbed	K L AY M D
-oiled	OY L D
-dipped	D IH P T
-soaked	S OW K T
-flipped	F L IH P T
-sewed	S OW D
-dressed	D R EH S T
-bounced	B AW N S T
-piled	P AY L D
-melted	M EH L T AH D
-painted	P EY N T IH D
-loaded	L OW D IH D
+shook	SH UH K
+covered	K AH V ER D
 crossed	K R AO S T
-burned	B ER N D
-stirred	S T ER D
-mowed	M OW D
-mended	M EH N D IH D
+lit	L IH T
+turned	T ER N D
+filled	F IH L D
+splashed	S P L AE SH T
+struck	S T R AH K
+stretched	S T R EH CH T
+blocked	B L AA K T
+coated	K OW T AH D
+rang	R AE NG
+dried	D R AY D
+stained	S T EY N D
+sealed	S IY L D
+wrapped	R AE P T
+soaked	S OW K T
+raised	R EY Z D
+cooled	K UW L D
+dusted	D AH S T IH D
+cracked	K R AE K T
+hid	HH IH D
+warmed	W AO R M D
+twisted	T W IH S T IH D
+flattened	F L AE T AH N D
+froze	F R OW Z
+melted	M EH L T AH D
+tipped	T IH P T
+flooded	F L AH D AH D
+tangled	T AE NG G AH L D
+chilled	CH IH L D
+dented	D EH N T IH D
+matched	M AE CH T
+blanketed	B L AE NG K AH T IH D
+rattled	R AE T AH L D
+loosened	L UW S AH N D
+toppled	T AA P AH L D
+shielded	SH IY L D IH D
+tightened	T AY T AH N D
+frosted	F R AO S T AH D
+shaded	SH EY D IH D
+drenched	D R EH N CH T
+lowered	L OW ER D
+surrounded	S ER AW N D IH D
+mirrored	M IH R ER D
+framed	F R EY M D
+joined	JH OY N D
+glazed	G L EY Z D
+cushioned	K UH SH AH N D
+protected	P R AH T EH K T IH D
+tilted	T IH L T IH D
+shadowed	SH AE D OW D
+draped	D R EY P T
+balanced	B AE L AH N S T
+darkened	D AA R K AH N D
+snagged	S N AE G D
+widened	W AY D AH N D
+divided	D IH V AY D IH D
+scattered	S K AE T ER D
+contained	K AH N T EY N D
+dimmed	D IH M D
+narrowed	N EH R OW D
+revealed	R IH V IY L D
+grazed	G R EY Z D
+brightened	B R AY T AH N D
+sheltered	SH EH L T ER D
+enclosed	EH N K L OW Z D
+supported	S AH P AO R T IH D
+hardened	HH AA R D AH N D
+softened	S AO F AH N D
+thawed	TH AO D
+muffled	M AH F AH L D
+tinted	T IH N T IH D
+illuminated	IH L UW M AH N EY T AH D
+dazzled	D AE Z AH L D
+outlined	AW T L AY N D
+reflected	R IH F L EH K T IH D
+echoed	EH K OW D
+ate	EY T
+kicked	K IH K T
+drank	D R AE NG K
+hugged	HH AH G D
+pushed	P UH SH T
 tasted	T EY S T IH D
-launched	L AO N CH T
+cooked	K UH K T
+dropped	D R AA P T
+pulled	P UH L D
+closed	K L OW Z D
+cleaned	K L IY N D
+gripped	G R IH P T
+knocked	N AA K T
+washed	W AA SH T
+wiped	W AY P T
+reached	R IY CH T
+chewed	CH UW D
+lifted	L IH F T AH D
+dug	D AH G
+patted	P AE T IH D
+spilled	S P IH L D
+climbed	K L AY M D
+tied	T AY D
+squeezed	S K W IY Z D
+handed	HH AE N D AH D
+tossed	T AO S T
+took	T UH K
+opened	OW P AH N D
+locked	L AA K T
+caught	K AA T
+baked	B EY K T
+chased	CH EY S T
+folded	F OW L D AH D
+poured	P AO R D
+wore	W AO R
+planted	P L AE N T IH D
+fed	F EH D
+bumped	B AH M P T
+stirred	S T ER D
+played	P L EY D
+sipped	S IH P T
+pressed	P R EH S T
+painted	P EY N T IH D
+carried	K AE R IY D
+parked	P AA R K T
+iced	AY S T
+tickled	T IH K AH L D
+flipped	F L IH P T
+built	B IH L T
+rolled	R OW L D
+watered	W AO T ER D
+toasted	T OW S T IH D
+tore	T AO R
+drew	D R UW
+swung	S W AH NG
+peeled	P IY L D
+cuddled	K AH D AH L D
+tapped	T AE P T
+mopped	M AA P T
+sang	S AE NG
+drove	D R OW V
+trailed	T R EY L D
+raked	R EY K T
+fried	F R AY D
+found	F AW N D
+sliced	S L AY S T
+brushed	B R AH SH T
+showed	SH OW D
+followed	F AA L OW D
+gave	G EY V
+sprayed	S P R EY D
+sewed	S OW D
+swept	S W EH P T
+combed	K OW M D
+entered	EH N T ER D
+buttered	B AH T ER D
+stacked	S T AE K T
+cleared	K L IH R D
+salted	S AO L T IH D
+marked	M AA R K T
+glued	G L UW D
+chopped	CH AA P T
 rescued	R EH S K Y UW D
+stitched	S T IH CH T
+tucked	T AH K T
+placed	P L EY S T
+grew	G R UW
+diced	D AY S T
+kept	K EH P T
+dumped	D AH M P T
+rode	R OW D
+wrote	R OW T
+fixed	F IH K S T
+smoothed	S M UW DH D
+dragged	D R AE G D
+carved	K AA R V D
+crunched	K R AH N CH T
+stole	S T OW L
+trimmed	T R IH M D
+munched	M AH N CH T
+stamped	S T AE M P T
+hung	HH AH NG
+stored	S T AO R D
+packed	P AE K T
+scooped	S K UW P T
+spotted	S P AA T IH D
+buried	B EH R IY D
+watched	W AA CH T
+taped	T EY P T
+untied	AH N T AY D
+pinned	P IH N D
+flew	F L UW
+brought	B R AO T
+shared	SH EH R D
+clipped	K L IH P T
+picked	P IH K T
+passed	P AE S T
+bounced	B AW N S T
+sprinkled	S P R IH NG K AH L D
+mashed	M AE SH T
+made	M EY D
+snapped	S N AE P T
+dipped	D IH P T
+zipped	Z IH P T
+sank	S AE NG K
+heated	HH IY T AH D
+mixed	M IH K S T
+boiled	B OY L D
+smelled	S M EH L D
+emptied	EH M P T IY D
+captured	K AE P CH ER D
+nudged	N AH JH D
+scrubbed	S K R AH B D
+boarded	B AO R D AH D
+searched	S ER CH T
+nibbled	N IH B AH L D
+traced	T R EY S T
+broke	B R OW K
+scraped	S K R EY P T
+repaired	R IH P EH R D
+explored	IH K S P L AO R D
+groomed	G R UW M D
+dunked	D AH NG K T
+piled	P AY L D
+whisked	W IH S K T
+guided	G AY D AH D
+steered	S T IH R D
+flung	F L AH NG
+yanked	Y AE NG K T
+mapped	M AE P T
+released	R IY L IY S T
+bottled	B AA T AH L D
+roasted	R OW S T AH D
+sketched	S K EH CH T
+gathered	G AE DH ER D
+sorted	S AO R T IH D
+fluffed	F L AH F T
+patched	P AE CH T
+hauled	HH AO L D
+guarded	G AA R D AH D
+unzipped	AH N Z IH P T
+landed	L AE N D AH D
+embraced	EH M B R EY S T
+unlocked	AH N L AA K T
+approached	AH P R OW CH T
+attached	AH T AE CH T
+saved	S EY V D
+chose	CH OW Z
+hurled	HH ER L D
+plucked	P L AH K T
+dyed	D AY D
+shuffled	SH AH F AH L D
+paddled	P AE D AH L D
+sharpened	SH AA R P AH N D
+steamed	S T IY M D
+mowed	M OW D
+spiced	S P AY S T
+grilled	G R IH L D
+pruned	P R UW N D
+measured	M EH ZH ER D
+led	L EH D
+sniffed	S N IH F T
+braided	B R EY D IH D
+drained	D R EY N D
+buttoned	B AH T AH N D
+crafted	K R AE F T IH D
+polished	P AA L IH SH T
+decorated	D EH K ER EY T IH D
+cornered	K AO R N ER D
+delivered	D IH L IH V ER D
+grated	G R EY T IH D
+unwrapped	AH N R AE P T
+churned	CH ER N D
+knitted	N IH T AH D
+harvested	HH AA R V AH S T IH D
+arranged	ER EY N JH D
+herded	HH ER D IH D
+fetched	F EH CH T
+mailed	M EY L D
+tracked	T R AE K T
+ironed	AY ER N D
+plated	P L EY T IH D
+oiled	OY L D
+scrunched	S K R AH N CH T
+splattered	S P L AE T ER D
+neared	N IH R D
+mended	M EH N D IH D
+crumpled	K R AH M P AH L D
+crumbled	K R AH M B AH L D
+chipped	CH IH P T
+sweetened	S W IY T AH N D
+dodged	D AA JH D
+scaled	S K EY L D
+collected	K AH L EH K T AH D
+juggled	JH AH G AH L D
+awarded	AH W AO R D IH D
+stocked	S T AA K T
+sanded	S AE N D IH D
+devoured	D IH V AW ER D
+lost	L AO S T
+sculpted	S K AH L P T IH D
+rebuilt	R IY B IH L T
+piloted	P AY L AH T IH D
+threaded	TH R EH D IH D
+anchored	AE NG K ER D
+docked	D AA K T
+sheared	SH IH R D
+minced	M IH N S T
+brewed	B R UW D
+tuned	T UW N D
+repainted	R IY P EY N T IH D
+sailed	S EY L D
+discovered	D IH S K AH V ER D
+grounded	G R AW N D IH D
+cleansed	K L EH N Z D
+rewarded	R IH W AO R D IH D
+unrolled	AH N R OW L D
+looped	L UW P T
+saluted	S AH L UW T IH D
+shifted	SH IH F T IH D
+assembled	AH S EH M B AH L D
+charted	CH AA R T AH D
+bundled	B AH N D AH L D
+wrinkled	R IH NG K AH L D
+rotated	R OW T EY T IH D
+dangled	D AE NG G AH L D
+unpacked	AH N P AE K T
+positioned	P AH Z IH SH AH N D
+summoned	S AH M AH N D
+stashed	S T AE SH T
+clothed	K L OW DH D
+coiled	K OY L D
+rearranged	R IY ER EY N JH D
+transported	T R AE N S P AO R T IH D
+spied	S P AY D
+submerged	S AH B M ER JH D
+designed	D IH Z AY N D
+heaped	HH IY P T
+weighed	W EY D
+steadied	S T EH D IY D
+stewed	S T UW D
+enlarged	EH N L AA R JH D
+disguised	D IH S G AY Z D
+paved	P EY V D
+hydrated	HH AY D R EY T AH D
+fashioned	F AE SH AH N D
+constructed	K AH N S T R AH K T AH D
+compressed	K AH M P R EH S T
+grappled	G R AE P AH L D
+filtered	F IH L T ER D
+uncovered	AH N K AH V ER D
+ushered	AH SH ER D
+whittled	W IH T AH L D
+restored	R IH S T AO R D
+overcooked	OW V ER K UH K T
+scoured	S K AW ER D
+tamed	T EY M D
+layered	L EY ER D
+strained	S T R EY N D
+thickened	TH IH K AH N D
+primed	P R AY M D
+unloaded	AH N L OW D IH D
+forged	F AO R JH D
+unfolded	AH N F OW L D IH D
+overtook	OW V ER T UH K
+blended	B L EH N D IH D
+misplaced	M IH S P L EY S T
+encircled	IH N S ER K AH L D
+detached	D IH T AE CH T
+activated	AE K T AH V EY T IH D
+extracted	EH K S T R AE K T IH D
+navigated	N AE V AH G EY T IH D
+redesigned	R IY D IH Z AY N D
+unearthed	AH N ER TH T
+freshened	F R EH SH AH N D
+fortified	F AO R T AH F AY D
+vaulted	V AO L T IH D
+remade	R IY M EY D
+simmered	S IH M ER D
+constricted	K AH N S T R IH K T AH D
+overcrowded	OW V ER K R AW D IH D
+accompanied	AH K AH M P AH N IY D
+dehydrated	D IH HH AY D R EY T AH D
+hoisted	HH OY S T AH D
+overturned	OW V ER T ER N D
+obstructed	AH B S T R AH K T IH D
+contorted	K AH N T AO R T AH D
+insulated	IH N S AH L EY T AH D
+dislocated	D IH S L OW K EY T IH D
+populated	P AA P Y AH L EY T IH D
+frequented	F R IY K W AH N T IH D
+overloaded	OW V ER L OW D IH D
+elongated	IH L AO NG G EY T AH D
+recreated	R EH K R IY EY T IH D
+anointed	AH N OY N T IH D
+vanquished	V AE NG K W IH SH T
+pollinated	P AA L IH N EY T IH D
+ransacked	R AE N S AE K T
+electrified	IH L EH K T R AH F AY D
+wove	W OW V
+bulldozed	B UH L D OW Z D
+dislodged	D IH S L AA JH D
+engulfed	IH N G AH L F T
+nourished	N ER IH SH T
+furnished	F ER N IH SH T
+dampened	D AE M P AH N D
+entangled	EH N T AE NG G AH L D
+sheathed	SH IY DH D
+dispatched	D IH S P AE CH T
+vacated	V EY K EY T IH D
+blackened	B L AE K AH N D
+uncorked	AH N K AO R K T
+purged	P ER JH D
+wielded	W IY L D IH D
+displaced	D IH S P L EY S T
+unsealed	AH N S IY L D
+quickened	K W IH K AH N D
+salvaged	S AE L V IH JH D
+uncluttered	AH N K L AH T ER D
+intertwined	IH N T ER T W AY N D
+uprooted	AH P R UW T IH D
+plied	P L AY D
+kindled	K IH N D AH L D
+conjured	K AA N JH ER D
+renovated	R EH N AH V EY T IH D
+corroded	K ER OW D IH D
+disfigured	D IH S F IH G Y ER D
+impaired	IH M P EH R D
+roused	R AW Z D
+diffused	D IH F Y UW Z D
+apprehended	AE P R IH HH EH N D IH D
+affixed	AH F IH K S T
+saturated	S AE CH ER EY T IH D
+procured	P R OW K Y UH R D
+overstepped	OW V ER S T EH P T
+configured	K AH N F IH G Y ER D
+amassed	AH M AE S T
+dilated	D AY L EY T IH D
+infiltrated	IH N F IH L T R EY T IH D
+enriched	EH N R IH CH T
+unified	Y UW N AH F AY D
+annihilated	AH N AY AH L EY T IH D
+corrugated	K AO R AH G EY T IH D
+intoxicated	IH N T AA K S AH K EY T IH D
+oriented	AO R IY EH N T AH D
+unfurled	AH N F ER L D
+degraded	D IH G R EY D AH D
+inundated	IH N AH N D EY T IH D
+regenerated	R IY JH EH N ER EY T IH D
+segregated	S EH G R AH G EY T IH D
+moved	M UW V D
+helped	HH EH L P T
+met	M EH T
+sent	S EH N T
+won	W AH N
+calmed	K AA M D
+served	S ER V D
+sold	S OW L D
+warned	W AO R N D
+lured	L UH R D
+shoved	SH AH V D
+faced	F EY S T
+hailed	HH EY L D
+healed	HH IY L D
+solved	S AA L V D
+burned	B ER N D
+changed	CH EY N JH D
+poked	P OW K T
+aged	EY JH D
 hooked	HH UH K T
 heaved	HH IY V D
-wagged	W AE G D
-steered	S T IH R D
-squeezed	S K W IY Z D
-cracked	K R AE K T
-carried	K AE R IY D
-heard	HH ER D
-thumped	TH AH M P T
-fetched	F EH CH T
-boiled	B OY L D
-sorted	S AO R T IH D
-reached	R IY CH T
-stewed	S T UW D
-twirled	T W ER L D
-soothed	S UW DH D
-stitched	S T IH CH T
-tracked	T R AE K T
-scraped	S K R EY P T
-wove	W OW V
-whisked	W IH S K T
-sifted	S IH F T IH D
-skipped	S K IH P T
-spotted	S P AA T IH D
-hurled	HH ER L D
-poached	P OW CH T
-scooped	S K UW P T
-iced	AY S T
-gathered	G AE DH ER D
-arranged	ER EY N JH D
-smelled	S M EH L D
-pried	P R AY D
-hoisted	HH OY S T AH D
-twisted	T W IH S T IH D
-smudged	S M AH JH D
-stalled	S T AO L D
-blended	B L EH N D IH D
-curled	K ER L D
-plucked	P L AH K T
-captured	K AE P CH ER D
-beamed	B IY M D
-scrubbed	S K R AH B D
-trained	T R EY N D
-lodged	L AA JH D
-juggled	JH AH G AH L D
-landed	L AE N D AH D
-clicked	K L IH K T
-treated	T R IY T IH D
-seared	S IH R D
-clawed	K L AO D
-met	M EH T
-brought	B R AO T
-roused	R AW Z D
-explored	IH K S P L AO R D
-seeded	S IY D IH D
-waxed	W AE K S T
-sent	S EH N T
-spilled	S P IH L D
-braided	B R EY D IH D
-entered	EH N T ER D
-slipped	S L IH P T
-sponged	S P AH N JH D
-hosed	HH OW Z D
-seated	S IY T IH D
-chipped	CH IH P T
-erased	IH R EY S T
-weaved	W IY V D
-dangled	D AE NG G AH L D
-won	W AH N
-rebuilt	R IY B IH L T
-handled	HH AE N D AH L D
-sanded	S AE N D IH D
-guarded	G AA R D AH D
-branded	B R AE N D IH D
-shuffled	SH AH F AH L D
-chained	CH EY N D
-snatched	S N AE CH T
-bucked	B AH K T
-settled	S EH T AH L D
-engraved	IH N G R EY V D
-plotted	P L AA T IH D
-remade	R IY M EY D
-measured	M EH ZH ER D
-secured	S IH K Y UH R D
-located	L OW K EY T AH D
-blinked	B L IH NG K T
-scaled	S K EY L D
-screened	S K R IY N D
-scuffed	S K AH F T
-sold	S OW L D
-funded	F AH N D AH D
-polished	P AA L IH SH T
-munched	M AH N CH T
-piped	P AY P T
-watered	W AO T ER D
-pasted	P EY S T IH D
-paddled	P AE D AH L D
-chopped	CH AA P T
-pursued	P ER S UW D
-released	R IY L IY S T
-churned	CH ER N D
-browsed	B R AW Z D
-engaged	EH N G EY JH D
-parted	P AA R T IH D
-altered	AO L T ER D
-prodded	P R AA D IH D
-clocked	K L AA K T
-created	K R IY EY T AH D
-thrilled	TH R IH L D
-rooted	R UW T AH D
-plated	P L EY T IH D
-squared	S K W EH R D
-buttered	B AH T ER D
-refined	R AH F AY N D
-nosed	N OW Z D
-sculpted	S K AH L P T IH D
-reused	R IY UW Z D
-renewed	R IH N UW D
-ruffled	R AH F AH L D
-raked	R EY K T
-pinched	P IH N CH T
-revived	R IH V AY V D
-booted	B UW T IH D
-stubbed	S T AH B D
-tickled	T IH K AH L D
-smeared	S M IH R D
-prepared	P R IY P EH R D
-unpacked	AH N P AE K T
-observed	AH B Z ER V D
-pointed	P OY N T IH D
-nibbled	N IH B AH L D
-seeped	S IY P T
-repaired	R IH P EH R D
-alarmed	AH L AA R M D
-pitted	P IH T IH D
-embraced	EH M B R EY S T
-flamed	F L EY M D
-unlocked	AH N L AA K T
-notched	N AA CH T
-tackled	T AE K AH L D
-buttoned	B AH T AH N D
-attached	AH T AE CH T
-spouted	S P AW T IH D
-yanked	Y AE NG K T
-received	R AH S IY V D
-strapped	S T R AE P T
-stretched	S T R EH CH T
-scorched	S K AO R CH T
-relieved	R IH L IY V D
-restored	R IH S T AO R D
-pursed	P ER S T
-grilled	G R IH L D
-circled	S ER K AH L D
-beached	B IY CH T
-strained	S T R EY N D
-salvaged	S AE L V IH JH D
-sheared	SH IH R D
-dunked	D AH NG K T
-sighted	S AY T IH D
+fitted	F IH T AH D
 scored	S K AO R D
-doubled	D AH B AH L D
-petted	P EH T IH D
-mouthed	M AW DH D
-whittled	W IH T AH L D
-clothed	K L OW DH D
-wielded	W IY L D IH D
-eyed	AY D
-united	Y UW N AY T IH D
-weighed	W EY D
-threaded	TH R EH D IH D
-reversed	R IH V ER S T
-checked	CH EH K T
-insured	IH N SH UH R D
-stapled	S T EY P AH L D
-bounded	B AW N D AH D
-produced	P R AH D UW S T
-crumbled	K R AH M B AH L D
-divided	D IH V AY D IH D
-aired	EH R D
-composed	K AH M P OW Z D
-kindled	K IH N D AH L D
-unzipped	AH N Z IH P T
-salted	S AO L T IH D
-employed	EH M P L OY D
-dragged	D R AE G D
-milled	M IH L D
-warned	W AO R N D
-affixed	AH F IH K S T
-enhanced	EH N HH AE N S T
-subdued	S AH B D UW D
-enlarged	EH N L AA R JH D
-spurred	S P ER D
-cornered	K AO R N ER D
-diffused	D IH F Y UW Z D
-counted	K AW N T IH D
-shoved	SH AH V D
-starred	S T AA R D
-faced	F EY S T
-candied	K AE N D IY D
-hailed	HH EY L D
-brewed	B R UW D
-chased	CH EY S T
-docked	D AA K T
-fanned	F AE N D
-mapped	M AE P T
-mopped	M AA P T
-nudged	N AH JH D
-parked	P AA R K T
-placed	P L EY S T
-popped	P AA P T
-pruned	P R UW N D
-sipped	S IH P T
-stored	S T AO R D
-tapped	T AE P T
-traced	T R EY S T
-tugged	T AH G D
-twined	T W AY N D
-viewed	V Y UW D
-solved	S AA L V D
-zippered	Z IH P ER D
-masked	M AE S K T
-crouched	K R AW CH T
-dampened	D AE M P AH N D
-unrolled	AH N R OW L D
-crusted	K R AH S T IH D
-tested	T EH S T IH D
-tanned	T AE N D
-grafted	G R AE F T IH D
-pictured	P IH K CH ER D
-stowed	S T OW D
-enriched	EH N R IH CH T
-immersed	IH M ER S T
-changed	CH EY N JH D
-bloodied	B L AH D IY D
-poked	P OW K T
-bottled	B AA T AH L D
-hushed	HH AH SH T
-copied	K AA P IY D
-reshaped	R IY SH EY P T
-designed	D IH Z AY N D
-tagged	T AE G D
-muscled	M AH S AH L D
-fingered	F IH NG G ER D
-elbowed	EH L B OW D
-aged	EY JH D
-grained	G R EY N D
-unsealed	AH N S IY L D
-repacked	R IY P AE K T
-equipped	IH K W IH P T
-gleaned	G L IY N D
-grappled	G R AE P AH L D
-ribbed	R IH B D
-policed	P AH L IY S T
-jotted	JH AA T IH D
-snapped	S N AE P T
-bartered	B AA R T ER D
-shafted	SH AE F T IH D
-shrouded	SH R AW D IH D
-blotched	B L AA T CH T
-procured	P R OW K Y UH R D
-knotted	N AA T IH D
-minded	M AY N D AH D
-thatched	TH AE CH T
-sheathed	SH IY DH D
-recited	R AH S AY T IH D
-spiced	S P AY S T
-defended	D IH F EH N D AH D
-uncorked	AH N K AO R K T
-branched	B R AE N CH T
-adapted	AH D AE P T IH D
 stopped	S T AA P T
-quilted	K W IH L T IH D
-unveiled	AH N V EY L D
-welded	W EH L D IH D
-untied	AH N T AY D
-surmised	S ER M AY Z D
-needled	N IY D AH L D
 swiped	S W AY P T
 reaped	R IY P T
 rubbed	R AH B D
-tempered	T EH M P ER D
+tended	T EH N D IH D
+checked	CH EH K T
 merged	M ER JH D
-unloaded	AH N L OW D IH D
-grated	G R EY T IH D
-guided	G AY D AH D
-herded	HH ER D IH D
-ironed	AY ER N D
-nested	N EH S T AH D
-rifled	R AY F AH L D
-vented	V EH N T IH D
-papered	P EY P ER D
-fathered	F AA DH ER D
+laced	L EY S T
 added	AE D AH D
-examined	IH G Z AE M AH N D
-skirted	S K ER T IH D
 honed	HH OW N D
-slotted	S L AA T IH D
-cranked	K R AE NG K T
-beckoned	B EH K AH N D
+braced	B R EY S T
 fused	F Y UW Z D
-cured	K Y UH R D
-eased	IY Z D
-named	N EY M D
-paged	P EY JH D
-ruled	R UW L D
-urged	ER JH D
-tongued	T AH NG D
 formed	F AO R M D
-drained	D R EY N D
-decoded	D IH K OW D AH D
-uncoiled	AH N K OY L D
-bowed	B AW D
-wrenched	R EH N CH T
-reeled	R IY L D
-adjusted	AH JH AH S T IH D
+shaped	SH EY P T
+staged	S T EY JH D
 poised	P OY Z D
 bagged	B AE G D
-dotted	D AA T AH D
+dressed	D R EH S T
+linked	L IH NG K T
+counted	K AW N T IH D
+pried	P R AY D
+stalled	S T AO L D
+loaded	L OW D IH D
+trained	T R EY N D
+lodged	L AA JH D
+clamped	K L AE M P T
+tested	T EH S T IH D
+clicked	K L IH K T
+stowed	S T OW D
+etched	EH CH T
+treated	T R IY T IH D
+seared	S IH R D
+clawed	K L AO D
+copied	K AA P IY D
+tagged	T AE G D
+launched	L AO N CH T
+paired	P EH R D
+hosed	HH OW Z D
+seated	S IY T IH D
+erased	IH R EY S T
+weaved	W IY V D
+wedged	W EH JH D
+handled	HH AE N D AH L D
+jotted	JH AA T IH D
+thumped	TH AH M P T
+chained	CH EY N D
+minded	M AY N D AH D
+swished	S W IH SH T
+bucked	B AH K T
+settled	S EH T AH L D
+soothed	S UW DH D
+welded	W EH L D IH D
+secured	S IH K Y UH R D
+located	L OW K EY T AH D
+funded	F AH N D AH D
+piped	P AY P T
+pasted	P EY S T IH D
+cranked	K R AE NG K T
+pursued	P ER S UW D
+browsed	B R AW Z D
+slashed	S L AE SH T
+engaged	EH N G EY JH D
+parted	P AA R T IH D
+altered	AO L T ER D
+sifted	S IH F T IH D
+reeled	R IY L D
+thrilled	TH R IH L D
+rooted	R UW T AH D
+ringed	R IH NG D
 printed	P R IH N T IH D
-wintered	W IH N T ER D
-aborted	AH B AO R T IH D
-revamped	R IY V AE M P T
+cloaked	K L OW K T
+squared	S K W EH R D
+poached	P OW CH T
+waxed	W AE K S T
+refined	R AH F AY N D
 bought	B AA T
-hooded	HH UH D IH D
-cleaned	K L IY N D
-patched	P AE CH T
-scanned	S K AE N D
-sprayed	S P R EY D
-stacked	S T AE K T
-stamped	S T AE M P T
-stashed	S T AE SH T
-steamed	S T IY M D
-uplifted	AH P L IH F T IH D
-protected	P R AH T EH K T IH D
-rewired	R IY W AY ER D
-uprooted	AH P R UW T IH D
-impressed	IH M P R EH S T
-unfolded	AH N F OW L D IH D
-ridged	R IH JH D
-lettered	L EH T ER D
-knitted	N IH T AH D
-braved	B R EY V D
-cached	K AE SH T
-cloned	K L OW N D
-coined	K OY N D
-craned	K R EY N D
-curbed	K ER B D
-dodged	D AA JH D
-dulled	D AH L D
-farmed	F AA R M D
-filmed	F IH L M D
-gauged	G EY JH D
-heaped	HH IY P T
-leased	L IY S T
-loaned	L OW N D
-lulled	L AH L D
-neared	N IH R D
-nicked	N IH K T
-perked	P ER K T
-pieced	P IY S T
-pooled	P UW L D
-primed	P R AY M D
-rhymed	R AY M D
-rigged	R IH G D
-slowed	S L OW D
-stoked	S T OW K T
-styled	S T AY L D
-surfed	S ER F T
-tacked	T AE K T
-tasked	T AE S K T
-teamed	T IY M D
-tolled	T OW L D
-indexed	IH N D EH K S T
-seasoned	S IY Z AH N D
-unmasked	AH N M AE S K T
-acquired	AH K W AY ER D
-unhinged	AH N HH IH N JH D
-rotated	R OW T EY T IH D
-unified	Y UW N AH F AY D
-crowded	K R AW D AH D
-preserved	P R AH Z ER V D
-dilated	D AY L EY T IH D
-roasted	R OW S T AH D
-sprinkled	S P R IH NG K AH L D
-crackled	K R AE K AH L D
-puzzled	P AH Z AH L D
-expanded	IH K S P AE N D AH D
-enacted	EH N AE K T AH D
-fished	F IH SH T
-rose	R OW Z
-danced	D AE N S T
-called	K AO L D
-fell	F EH L
-dived	D AY V D
-slept	S L EH P T
-sat	S AE T
-waited	W EY T IH D
-yelled	Y EH L D
-woke	W OW K
-fled	F L EH D
-stayed	S T EY D
-burst	B ER S T
-leaned	L IY N D
-stared	S T EH R D
-stood	S T UH D
-rushed	R AH SH T
-hopped	HH AA P T
-zoomed	Z UW M D
-slid	S L IH D
-laughed	L AE F T
-swam	S W AE M
-yawned	Y AO N D
-chimed	CH AY M D
-howled	HH AW L D
-clung	K L AH NG
-gushed	G AH SH T
-skated	S K EY T IH D
-basked	B AE S K T
-roamed	R OW M D
-dozed	D OW Z D
-puffed	P AH F T
-leapt	L EH P T
-nodded	N AA D AH D
-crawled	K R AO L D
-crept	K R EH P T
-flushed	F L AH SH T
-glided	G L AY D IH D
-hurried	HH ER IY D
-faded	F EY D AH D
-wilted	W IH L T IH D
-listened	L IH S AH N D
-escaped	IH S K EY P T
-cheered	CH IH R D
-bloomed	B L UW M D
-shone	SH OW N
-whizzed	W IH Z D
-arrived	ER AY V D
-sprang	S P R AE NG
-awoke	AH W OW K
-shouted	SH AW T IH D
-thrived	TH R AY V D
-lunged	L AH N JH D
-swooped	S W UW P T
-skied	S K IY D
-clapped	K L AE P T
-floated	F L OW T AH D
-shrank	SH R AE NG K
-returned	R IH T ER N D
-remained	R IH M EY N D
-creaked	K R IY K T
-appeared	AH P IH R D
-napped	N AE P T
-squeaked	S K W IY K T
-plopped	P L AA P T
-dashed	D AE SH T
-huddled	HH AH D AH L D
-skimmed	S K IH M D
-trotted	T R AA T IH D
-emerged	IH M ER JH D
-giggled	G IH G AH L D
-rusted	R AH S T IH D
-hovered	HH AH V ER D
-paled	P EY L D
-hollered	HH AA L ER D
-wandered	W AA N D ER D
-knocked	N AA K T
-rambled	R AE M B AH L D
-wobbled	W AA B AH L D
-vanished	V AE N IH SH T
-twinkled	T W IH NG K AH L D
-tumbled	T AH M B AH L D
-pounced	P AW N S T
-trembled	T R EH M B AH L D
-ripened	R AY P AH N D
-lingered	L IH NG G ER D
-gazed	G EY Z D
-hiked	HH AY K T
-snuggled	S N AH G AH L D
-whirled	W ER L D
-sprouted	S P R AW T IH D
-simmered	S IH M ER D
-skidded	S K IH D IH D
-wafted	W AA F T IH D
-barked	B AA R K T
-beeped	B IY P T
-blazed	B L EY Z D
-boomed	B UW M D
-bumped	B AH M P T
-buzzed	B AH Z D
-crowed	K R OW D
-flowed	F L OW D
-glowed	G L OW D
-loomed	L UW M D
-paused	P AO Z D
-peeked	P IY K T
-peeped	P IY P T
-peered	P IH R D
-pinged	P IH NG D
-pulsed	P AH L S T
-rained	R EY N D
-roared	R AO R D
-sighed	S AY D
+nosed	N OW Z D
+winded	W IH N D IH D
+buckled	B AH K AH L D
+reused	R IY UW Z D
+renewed	R IH N UW D
+blurred	B L ER D
+plagued	P L EY G D
+smudged	S M AH JH D
+pinched	P IH N CH T
+revived	R IH V AY V D
+booted	B UW T IH D
+bedded	B EH D IH D
+stubbed	S T AH B D
+smeared	S M IH R D
+prepared	P R IY P EH R D
+observed	AH B Z ER V D
+pointed	P OY N T IH D
+seeped	S IY P T
+alarmed	AH L AA R M D
+eyed	AY D
+pitted	P IH T IH D
+flamed	F L EY M D
+notched	N AA CH T
+tackled	T AE K AH L D
+spouted	S P AW T IH D
+soured	S AW ER D
+received	R AH S IY V D
+seeded	S IY D IH D
+jumped	JH AH M P T
+walked	W AO K T
 smiled	S M AY L D
-snowed	S N OW D
-surged	S ER JH D
-yelped	Y EH L P D
-scuttled	S K AH T AH L D
-plodded	P L AA D IH D
-trudged	T R AH JH D
-shivered	SH IH V ER D
-streaked	S T R IY K T
-saluted	S AH L UW T IH D
-reclined	R IH K L AY N D
-charred	CH AA R D
-towered	T AW ER D
-waded	W EY D IH D
-dwindled	D W IH N D AH L D
-bolted	B OW L T AH D
-gusted	G AH S T IH D
+ran	R AE N
+danced	D AE N S T
+laughed	L AE F T
+fell	F EH L
+stood	S T UH D
+clapped	K L AE P T
+sat	S AE T
+rose	R OW Z
+whistled	W IH S AH L D
+crawled	K R AO L D
+roared	R AO R D
+waved	W EY V D
+leapt	L EH P T
+grinned	G R IH N D
+yawned	Y AO N D
+swam	S W AE M
+giggled	G IH G AH L D
+hopped	HH AA P T
+popped	P AA P T
+stomped	S T AA M P T
+howled	HH AW L D
+slipped	S L IH P T
+tripped	T R IH P T
+snuggled	S N AH G AH L D
+skipped	S K IH P T
+squeaked	S K W IY K T
+raced	R EY S T
+cheered	CH IH R D
+marched	M AA R CH T
+bubbled	B AH B AH L D
+chuckled	CH AH K AH L D
+sighed	S AY D
+slid	S L IH D
+floated	F L OW T AH D
+twirled	T W ER L D
+fished	F IH SH T
+barked	B AA R K T
+curled	K ER L D
+darted	D AA R T IH D
+sped	S P EH D
+escaped	IH S K EY P T
+wiggled	W IH G AH L D
+fled	F L EH D
+skated	S K EY T IH D
+arrived	ER AY V D
+shone	SH OW N
+slept	S L EH P T
+nodded	N AA D AH D
+flapped	F L AE P T
+glittered	G L IH T ER D
+stumbled	S T AH M B AH L D
+napped	N AE P T
+hatched	HH AE CH T
+trotted	T R AA T IH D
+sprang	S P R AE NG
+dived	D AY V D
+hurried	HH ER IY D
+strolled	S T R OW L D
 hooted	HH UW T IH D
 rested	R EH S T AH D
-teetered	T IY T ER D
-scurried	S K ER IY D
-vaulted	V AO L T IH D
-blushed	B L AH SH T
-breezed	B R IY Z D
-browned	B R AW N D
-cruised	K R UW Z D
+roamed	R OW M D
+puffed	P AH F T
+galloped	G AE L AH P T
+swirled	S W ER L D
+wobbled	W AA B AH L D
+sprinted	S P R IH N T IH D
+glowed	G L OW D
+flowed	F L OW D
+appeared	AH P IH R D
+stared	S T EH R D
+blinked	B L IH NG K T
 dripped	D R IH P T
-flapped	F L AE P T
-flashed	F L AE SH T
-flocked	F L AA K T
-glanced	G L AE N S T
-grinned	G R IH N D
-marched	M AA R CH T
-perched	P ER CH T
-plunged	P L AH N JH D
-swarmed	S W AO R M D
-trekked	T R EH K T
-whooped	W UW P T
-roosted	R UW S T IH D
-erupted	IY R AH P T IH D
-gleamed	G L IY M D
+flopped	F L AA P T
+skied	S K IY D
+dashed	D AE SH T
+wandered	W AA N D ER D
+crouched	K R AW CH T
+tumbled	T AH M B AH L D
+knelt	N EH L T
+crowed	K R OW D
+shrugged	SH R AH G D
+rumbled	R AH M B AH L D
+boomed	B UW M D
+sneaked	S N IY K T
+cycled	S AY K AH L D
+rushed	R AH SH T
+sparkled	S P AA R K AH L D
+swooped	S W UW P T
+leaned	L IY N D
+bowed	B AW D
+hiked	HH AY K T
+woke	W OW K
+crept	K R EH P T
+waited	W EY T IH D
+peeked	P IY K T
+burst	B ER S T
+pounced	P AW N S T
+twinkled	T W IH NG K AH L D
+buzzed	B AH Z D
+disappeared	D IH S AH P IH R D
+bloomed	B L UW M D
+listened	L IH S AH N D
+glided	G L AY D IH D
+blazed	B L EY Z D
+awoke	AH W OW K
+creaked	K R IY K T
+shrank	SH R AE NG K
 tiptoed	T IH P T OW D
-departed	D IH P AA R T IH D
-ascended	AH S EH N D IH D
-receded	R AH S IY D IH D
-crunched	K R AH N CH T
-sprawled	S P R AO L D
-streamed	S T R IY M D
-strolled	S T R OW L D
-migrated	M AY G R EY T IH D
-subsided	S AH B S AY D IH D
-bubbled	B AH B AH L D
-chanted	CH AE N T IH D
-coasted	K OW S T IH D
+huddled	HH AH D AH L D
+chimed	CH AY M D
+breezed	B R IY Z D
+soared	S AO R D
+fluttered	F L AH T ER D
+faded	F EY D AH D
+clung	K L AH NG
+peered	P IH R D
+gazed	G EY Z D
+beamed	B IY M D
+perched	P ER CH T
+whirled	W ER L D
+winked	W IH NG K T
+vanished	V AE N IH SH T
+zoomed	Z UW M D
+flocked	F L AA K T
+swerved	S W ER V D
+thundered	TH AH N D ER D
+blossomed	B L AA S AH M D
+cruised	K R UW Z D
 drifted	D R IH F T AH D
+paused	P AO Z D
+descended	D IH S EH N D AH D
+plopped	P L AA P T
+coasted	K OW S T IH D
+trekked	T R EH K T
+bounded	B AW N D AH D
+surfaced	S ER F IH S T
+sprouted	S P R AW T IH D
+glanced	G L AE N S T
+scurried	S K ER IY D
+swarmed	S W AO R M D
+rippled	R IH P AH L D
+skimmed	S K IH M D
+crackled	K R AE K AH L D
+plunged	P L AH N JH D
+skidded	S K IH D IH D
+strayed	S T R EY D
+hovered	HH AH V ER D
+towered	T AW ER D
+flickered	F L IH K ER D
+shimmered	SH IH M ER D
+sizzled	S IH Z AH L D
+scampered	S K AE M P ER D
+revolved	R IY V AA L V D
+erupted	IY R AH P T IH D
+teetered	T IY T ER D
+migrated	M AY G R EY T IH D
+glistened	G L IH S AH N D
+trickled	T R IH K AH L D
+dozed	D OW Z D
 dog	D AO G
 spider	S P AY D ER
 bird	B ER D
@@ -2433,6 +2422,7 @@ malt	M AO L T
 market	M AA R K AH T
 laptop	L AE P T AA P
 cabinet	K AE B AH N AH T
+spud	S P AH D
 trophy	T R OW F IY
 quiz	K W IH Z
 flare	F L EH R
@@ -3929,6 +3919,7 @@ gauge	G EY JH
 scroll	S K R OW L
 nap	N AE P
 pitch	P IH CH
+herd	HH ER D
 gal	G AE L
 beep	B IY P
 reel	R IY L
@@ -4103,6 +4094,7 @@ blower	B L OW ER
 birdie	B ER D IY
 gallon	G AE L AH N
 raffle	R AE F AH L
+detour	D IH T UH R
 blender	B L EH N D ER
 sitcom	S IH T K AA M
 parish	P AE R IH SH
@@ -5529,6 +5521,7 @@ descent	D IH S EH N T
 slammer	S L AE M ER
 niche	N IH CH
 snippet	S N IH P AH T
+contour	K AA N T UH R
 feature	F IY CH ER
 gall	G AO L
 frill	F R IH L
@@ -5985,6 +5978,7 @@ retest	R IY T EH S T
 outrage	AW T R EY JH
 hype	HH AY P
 anchorage	AE NG K ER AH JH
+tact	T AE K T
 upkeep	AH P K IY P
 sightsee	S AY T S IY
 morph	M AO R F
@@ -6480,6 +6474,7 @@ pushover	P UH SH OW V ER
 renewal	R IH N UW AH L
 depressant	D IH P R EH S AH N T
 mischief	M IH S CH AH F
+outpour	AW T P AO R
 disdain	D IH S D EY N
 escapade	EH S K AH P EY D
 essence	EH S AH N S
@@ -8626,6 +8621,3 @@ conciliation	K AH N S IH L IY EY SH AH N
 dissonance	D IH S AH N AH N S
 acclamation	AE K L AH M EY SH AH N
 defeatism	D IH F IY T IH Z AH M
-spirituality	S P IH R IH CH UW AE L AH T IY
-devaluation	D IH V AE L Y UW EY SH AH N
-dissociation	D IH S OW S IY EY SH AH N

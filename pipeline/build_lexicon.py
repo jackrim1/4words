@@ -183,8 +183,19 @@ V03_BANNED_VERBS = frozenset({
     "stripped", "mounted", "balled", "pricked", "jawed", "pierced", "jabbed",
     "ditched", "sacked", "cramped", "spiked", "keyed", "barred", "tweaked",
     "shaved", "smoked", "tooted",
-    # Yield Tier-2/3 verb `towed` so iconic 10yo animal `toad` enters N_ANIM cleanly!
-    "towed",
+    # v0.3.2 verb audit bans (innuendo, slang, medical/violent, non-storybook)
+    "fingered", "squirted", "blacked", "tinkled", "sprained", "bloodied",
+    "severed", "clobbered", "brained", "mummified", "smothered", "infested",
+    "deformed", "busted", "congested", "unclogged", "jacked", "inhaled",
+    "greased", "bandaged", "downed", "nicked", "nabbed", "clocked", "zapped",
+    "clenched", "flexed", "seized", "shattered", "wagged", "collapsed",
+    "streaked", "bended", "catched", "cutted", "cuted", "pated",
+    # Yield Tier-2/3 verb `towed` so iconic 10yo animal `toad` enters N_ANIM cleanly,
+    # and yield `sawed` so vivid storybook `soared` enters VI_PRIME (UK-RP homophone)!
+    "towed", "sawed", "waived",
+    # Participial -ed adjectives banned across ALL tiers (even T4 ocean fallback!)
+    "striped", "speckled", "curved", "arched", "angled", "padded", "scented",
+    "perfumed", "terraced", "tiered",
 })
 
 # v0.3 Storybook Prime demotions (kept in T2/T3/T4 for capacity, demoted out of Tier 1 Prime!)
@@ -549,105 +560,32 @@ def main() -> None:
     deduplicate_phonetic(preps + advs + adjs, cmu, used_prons)
 
     # ------------------------------------------------------------------
-    # 4. TRANSITIVE PAST VERBS (verb.txt, 600: 100 V_PHYS + 340 V_AGENT + 160 T4)
+    # 4. TRANSITIVE PAST VERBS (verb.txt, 600: 80 V_PHYS + 360 V_AGENT + 160 T4)
+    #    Driven directly by 6-dataset + 4-axis GPT-2 `data/generated/verbs_scored.tsv`!
     # ------------------------------------------------------------------
-    banned_v = EXTRA_VERB_BLOCKLIST | BANNED_POOR_VERBS | BAD_VERBS_STAGE1 | V03_BANNED_VERBS
-    v_pool: set[str] = set()
-    for w in list(TRANSITIVE_ED_VERBS) + list(HIGH_VERSATILITY_VERBS) + list(CLEAN_IRREGULAR_PAST_VERBS) + list(V_PHYS_STRICT):
-        if w not in used_words and w not in banned_v and is_valid_verb(w):
-            v_pool.add(w)
-    # Also sweep Brysbaert for clean concrete -ed transitive verbs if needed
-    for w, d in brys.items():
-        if (
-            w not in used_words
-            and w not in banned_v
-            and w.endswith("ed")
-            and d["pos"] == "Verb"
-            and d["pk"] >= 0.90
-            and d["conc"] >= 2.8
-            and is_valid_verb(w)
-            and not is_spelling_tricky(w)
-        ):
-            v_pool.add(w)
+    verbs_tsv = GEN_DIR / "verbs_scored.tsv"
+    assert verbs_tsv.exists(), "Run pipeline/build_verbs_lexicon.py first to generate verbs_scored.tsv"
+    scored_v_phys: list[str] = []
+    scored_v_agent: list[str] = []
+    scored_v_intr: list[str] = []
+    with verbs_tsv.open(encoding="utf-8") as vf:
+        vhdr = vf.readline().rstrip("\n").split("\t")
+        for line in vf:
+            cols = line.rstrip("\n").split("\t")
+            row = dict(zip(vhdr, cols))
+            w = row["word"]
+            sc_cls = row["slot_class"]
+            if w in used_words or w in V03_BANNED_VERBS:
+                continue
+            if sc_cls == "V_PHYS" and is_valid_verb(w):
+                scored_v_phys.append(w)
+            elif sc_cls == "V_AGENT" and is_valid_verb(w):
+                scored_v_agent.append(w)
+            elif sc_cls == "V_INTR" and is_valid_verb_intr(w):
+                scored_v_intr.append(w)
 
-    v_scored = []
-    for w in v_pool:
-        is_irreg = w in CLEAN_IRREGULAR_PAST_VERBS
-        eff_freq, pk, is_true_v = verb_brys_lookup(w, brys)
-        if not is_irreg and pk < 0.88:
-            continue
-        d = brys.get(w)
-        sc = (
-            freq_points(eff_freq) * 0.9
-            + known_points(pk if pk > 0 else 0.99) * 0.9
-            + brevity_points(w, cmu)
-            + speech_imagery_bonus(w, d, cmu)
-            + (10.0 if (is_true_v or is_irreg) else -10.0)
-            + (12.0 if (w in HIGH_VERSATILITY_VERBS or is_irreg) else 0.0)
-            + (8.0 if w in V_PHYS_STRICT else 0.0)
-        )
-        if w.startswith("un") and len(w) >= 8:
-            sc -= 5.0
-        if w in PRIME_DEMOTE_VERBS:
-            sc -= 35.0
-        v_scored.append((sc, w))
-    v_scored.sort(key=lambda x: (-x[0], x[1]))
-
-    temp_prons = dict(used_prons)
-    v_kept, v_drop = deduplicate_phonetic([w for _, w in v_scored], cmu, temp_prons)
-
-    v_phys = [w for w in v_kept if w in V_PHYS_STRICT][:V_PHYS_COUNT]
-    v_phys_set = set(v_phys)
-    v_rem = [w for w in v_kept if w not in v_phys_set]
-    v_agent = v_rem[:V_AGENT_COUNT]
-    v_t3 = v_rem[V_AGENT_COUNT : V_AGENT_COUNT + (V_TOTAL_COUNT - V_HAB_COUNT)]
-
-    assert len(v_phys) == V_PHYS_COUNT, f"Expected {V_PHYS_COUNT} V_PHYS, got {len(v_phys)}"
-    assert len(v_agent) == V_AGENT_COUNT, f"Expected {V_AGENT_COUNT} V_AGENT, got {len(v_agent)}"
-    assert len(v_t3) == V_TOTAL_COUNT - V_HAB_COUNT, f"Expected {V_TOTAL_COUNT - V_HAB_COUNT} V_T3, got {len(v_t3)}"
-
-    verbs = v_phys + v_agent + v_t3
-    used_words.update(verbs)
-    used_prons.clear()
-    deduplicate_phonetic(preps + advs + adjs + verbs, cmu, used_prons)
-
-    # ------------------------------------------------------------------
-    # 5. INTRANSITIVE PAST VERBS (verb_intr.txt, 180)
-    # ------------------------------------------------------------------
-    vi_pool: set[str] = set()
-    for w in INTRANSITIVE_PAST_VERBS_POOL:
-        if w not in used_words and w not in V03_BANNED_VERBS and is_valid_verb_intr(w):
-            vi_pool.add(w)
-    vi_scored = []
-    for w in vi_pool:
-        is_irreg = w in CLEAN_IRREGULAR_INTRANS_VERBS
-        eff_freq, pk, is_true_v = verb_brys_lookup(w, brys)
-        if not is_irreg and pk < 0.85 and w not in brys:
-            continue
-        d = brys.get(w)
-        sc = (
-            freq_points(eff_freq if eff_freq > 0 else 25) * 0.9
-            + known_points(pk if pk > 0 else 0.96) * 0.9
-            + brevity_points(w, cmu)
-            + speech_imagery_bonus(w, d, cmu)
-            + (8.0 if (is_true_v or is_irreg) else 0.0)
-        )
-        vi_scored.append((sc, w))
-    vi_scored.sort(key=lambda x: (-x[0], x[1]))
-
-    temp_prons = dict(used_prons)
-    vi_kept, vi_drop = deduplicate_phonetic([w for _, w in vi_scored], cmu, temp_prons)
-    assert len(vi_kept) >= VI_COUNT, f"Only {len(vi_kept)} clean intransitive verbs; need {VI_COUNT}"
-    verbs_intr = vi_kept[:VI_COUNT]
-    used_words.update(verbs_intr)
-    used_prons.clear()
-    deduplicate_phonetic(preps + advs + adjs + verbs + verbs_intr, cmu, used_prons)
-
-    # ------------------------------------------------------------------
-    # 6. CONCRETE NOUNS (noun.txt, 8,600)
-    #    [0..345) N_ANIM driven directly by 4-dataset WordNet + SUBTLEX-UK (CBBC/CBeebies)
-    #             + Kuperman AoA + Brysbaert 2019 Prevalence (`animals_scored.tsv`)!
-    # ------------------------------------------------------------------
+    # Reserve phonetic keys of our 345 verified 10yo animals BEFORE selecting verbs,
+    # so NO new verb can ever steal a phonetic key from a 10-year-old animal!
     animals_tsv = GEN_DIR / "animals_scored.tsv"
     assert animals_tsv.exists(), "Run pipeline/build_animals_lexicon.py first to generate animals_scored.tsv"
     verified_animals_ordered: list[str] = []
@@ -663,11 +601,110 @@ def main() -> None:
             verified_animals_ordered.append(w)
             verified_animals_meta[w] = row
 
-    # Phonetic-deduplicate verified 10yo animals first against all 4 non-noun slots!
+    anim_reserve_prons = dict(used_prons)
+    anim_kept_pre, _ = deduplicate_phonetic(verified_animals_ordered, cmu, anim_reserve_prons)
+    assert len(anim_kept_pre) >= N_ANIM_COUNT, f"Only {len(anim_kept_pre)} clean 10yo animals; need {N_ANIM_COUNT}"
+    n_anim_locked = anim_kept_pre[:N_ANIM_COUNT]
+    locked_animal_words = set(n_anim_locked)
+    # Build verb reservation map containing preps + adjs + ALL 345 locked animals!
+    verb_reserve_prons: dict[str, str] = {}
+    deduplicate_phonetic(preps + advs + adjs + n_anim_locked, cmu, verb_reserve_prons)
+
+    # Deduplicate V_PHYS first (all 80 are 10yo-verified inanimate-capable physical verbs),
+    # then V_AGENT (all 360 Habited Core + overflow into T4), then clean Brysbaert fallback for remaining T4 ocean tail!
+    v_phys_kept, _ = deduplicate_phonetic(
+        [w for w in scored_v_phys if w not in locked_animal_words], cmu, verb_reserve_prons
+    )
+    assert len(v_phys_kept) >= V_PHYS_COUNT, f"Expected >= {V_PHYS_COUNT} V_PHYS, got {len(v_phys_kept)}"
+    v_phys = v_phys_kept[:V_PHYS_COUNT]
+    v_phys_overflow = v_phys_kept[V_PHYS_COUNT:]
+
+    v_agent_kept, _ = deduplicate_phonetic(
+        [w for w in (scored_v_agent + v_phys_overflow) if w not in locked_animal_words],
+        cmu,
+        verb_reserve_prons,
+    )
+    assert len(v_agent_kept) >= V_AGENT_COUNT, f"Expected >= {V_AGENT_COUNT} V_AGENT, got {len(v_agent_kept)}"
+    v_agent = v_agent_kept[:V_AGENT_COUNT]
+    v_t3_scored = v_agent_kept[V_AGENT_COUNT:]
+
+    # ------------------------------------------------------------------
+    # 5. INTRANSITIVE PAST VERBS (verb_intr.txt, 180)
+    #    Selected BEFORE Tier 4 ocean-tail verb fallback so Tier 1 Prime intransitives
+    #    (like `waved`!) NEVER lose a phonetic key to a Tier-4 fallback verb (`waived`)!
+    # ------------------------------------------------------------------
+    core_v_words = used_words | locked_animal_words | set(v_phys) | set(v_agent)
+    vi_reserve_prons: dict[str, str] = {}
+    deduplicate_phonetic(preps + advs + adjs + v_phys + v_agent + n_anim_locked, cmu, vi_reserve_prons)
+    vi_kept, vi_drop = deduplicate_phonetic(
+        [w for w in scored_v_intr if w not in core_v_words],
+        cmu,
+        vi_reserve_prons,
+    )
+    assert len(vi_kept) >= VI_COUNT, f"Only {len(vi_kept)} clean intransitive verbs; need {VI_COUNT}"
+    verbs_intr = vi_kept[:VI_COUNT]
+
+    # Top up Tier 4 Wilderness/Ocean tail [440..600) cleanly AFTER locking ALL Habited verbs + VI + Animals!
+    t3_reserve_prons: dict[str, str] = {}
+    deduplicate_phonetic(preps + advs + adjs + v_phys + v_agent + verbs_intr + n_anim_locked, cmu, t3_reserve_prons)
+    used_before_t3 = core_v_words | set(verbs_intr)
+    v_t3_scored_clean, _ = deduplicate_phonetic(
+        [w for w in v_t3_scored if w not in used_before_t3], cmu, t3_reserve_prons
+    )
+    need_t3 = V_TOTAL_COUNT - V_HAB_COUNT
+    if len(v_t3_scored_clean) < need_t3:
+        banned_v = EXTRA_VERB_BLOCKLIST | BANNED_POOR_VERBS | BAD_VERBS_STAGE1 | V03_BANNED_VERBS
+        used_v_and_intr = used_before_t3 | set(v_t3_scored_clean)
+        fb_pool: set[str] = set()
+        for w in list(TRANSITIVE_ED_VERBS) + list(HIGH_VERSATILITY_VERBS) + list(CLEAN_IRREGULAR_PAST_VERBS):
+            if w not in used_v_and_intr and w not in banned_v and is_valid_verb(w):
+                fb_pool.add(w)
+        for w, d in brys.items():
+            if (
+                w not in used_v_and_intr
+                and w not in banned_v
+                and w.endswith("ed")
+                and d["pos"] == "Verb"
+                and d["pk"] >= 0.90
+                and d["conc"] >= 2.7
+                and is_valid_verb(w)
+                and not is_spelling_tricky(w)
+            ):
+                fb_pool.add(w)
+        fb_scored = []
+        for w in fb_pool:
+            eff_freq, pk, is_true_v = verb_brys_lookup(w, brys)
+            if pk < 0.88:
+                continue
+            d = brys.get(w)
+            sc = freq_points(eff_freq) * 0.9 + known_points(pk) * 0.9 + brevity_points(w, cmu) + speech_imagery_bonus(w, d, cmu) + (8.0 if is_true_v else -8.0)
+            fb_scored.append((sc, w))
+        fb_scored.sort(key=lambda x: (-x[0], x[1]))
+        fb_kept, _ = deduplicate_phonetic([w for _, w in fb_scored], cmu, t3_reserve_prons)
+        v_t3 = (v_t3_scored_clean + fb_kept)[:need_t3]
+    else:
+        v_t3 = v_t3_scored_clean[:need_t3]
+
+    assert len(v_phys) == V_PHYS_COUNT, f"Expected {V_PHYS_COUNT} V_PHYS, got {len(v_phys)}"
+    assert len(v_agent) == V_AGENT_COUNT, f"Expected {V_AGENT_COUNT} V_AGENT, got {len(v_agent)}"
+    assert len(v_t3) == need_t3, f"Expected {need_t3} V_T3, got {len(v_t3)}"
+
+    verbs = v_phys + v_agent + v_t3
+    used_words.update(verbs)
+    used_words.update(verbs_intr)
+    used_prons.clear()
+    deduplicate_phonetic(preps + advs + adjs + verbs + verbs_intr, cmu, used_prons)
+
+    # ------------------------------------------------------------------
+    # 6. CONCRETE NOUNS (noun.txt, 8,600)
+    #    [0..345) N_ANIM driven directly by 4-dataset WordNet + SUBTLEX-UK (CBBC/CBeebies)
+    #             + Kuperman AoA + Brysbaert 2019 Prevalence (`animals_scored.tsv`)!
+    # ------------------------------------------------------------------
     temp_prons = dict(used_prons)
     anim_kept, anim_drop = deduplicate_phonetic(verified_animals_ordered, cmu, temp_prons)
     assert len(anim_kept) >= N_ANIM_COUNT, f"Only {len(anim_kept)} phonetically clean 10yo animals; need {N_ANIM_COUNT}"
     n_anim = anim_kept[:N_ANIM_COUNT]
+    assert n_anim == n_anim_locked, "Locked 345 animals must remain 100% invariant!"
     all_verified_anim_set = set(verified_animals_ordered)
     # Lock phonetic keys of ALL 345 chosen animals so zero non-animal nouns collide with them!
     used_prons.clear()

@@ -157,6 +157,34 @@ export function loadLexiconResources(rootDir) {
     }
   }
 
+  // Supplement verified concrete verbs absent from 2014 Brysbaert concreteness using
+  // 6-dataset + Lancaster Sensorimotor norms (`verbs_scored.tsv`)
+  const verbsTsvPath = path.join(genDir, 'verbs_scored.tsv');
+  if (fs.existsSync(verbsTsvPath)) {
+    const vLines = fs.readFileSync(verbsTsvPath, 'utf8').split(/\r?\n/);
+    const vHdr = vLines[0].split('\t');
+    const iWord = vHdr.indexOf('word');
+    const iPrev = vHdr.indexOf('prev_pk');
+    const iKids = vHdr.indexOf('kids_freq');
+    const iConc = vHdr.indexOf('conc_m');
+    for (let i = 1; i < vLines.length; i++) {
+      if (!vLines[i]) continue;
+      const cols = vLines[i].split('\t');
+      const w = cols[iWord];
+      if (!w || brys.has(w)) continue;
+      const prevPk = cols[iPrev] ? Number(cols[iPrev]) : 0.95;
+      const kidsFreq = cols[iKids] ? Number(cols[iKids]) : 25;
+      const concM = cols[iConc] ? Number(cols[iConc]) : 3.6;
+      brys.set(w, {
+        conc: Number.isFinite(concM) ? Math.max(concM, 3.2) : 3.6,
+        concSd: 0.85,
+        pk: Number.isFinite(prevPk) ? Math.max(prevPk, 0.92) : 0.95,
+        freq: Math.max(25, kidsFreq),
+        pos: 'Verb',
+      });
+    }
+  }
+
   const sylMap = new Map();
   const pronMap = new Map();
   const rpMap = new Map();
@@ -382,7 +410,7 @@ export function evaluateImageryAndSpeech(
  */
 export function diagnosePhrase(indices, res, packer = null) {
   const t = indices.template ?? 1;
-  const vPhysEnd = packer?.vPhys ?? 100;
+  const vPhysEnd = packer?.vPhys ?? 80;
   const nAnimEnd = 345;
   const nAgentEnd = 460;
 

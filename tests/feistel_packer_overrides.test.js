@@ -91,8 +91,11 @@ test('40,000 random samples across all 4 tiers & 5 templates satisfy Feistel + D
         // Mathematical Prime invariants:
         if (tup.template === 1 || tup.template === 2) {
           assert.ok(tup.n1 < 460, `Inanimate verb subject leaked into Tier 1: n1=${tup.n1}`);
-          assert.ok(tup.v < 270, `Non-Prime verb leaked into Tier 1: v=${tup.v}`);
+          assert.ok(tup.v < 280, `Non-Prime verb leaked into Tier 1: v=${tup.v}`);
           assert.ok(tup.n2 < 2200, `Non-Prime object noun leaked into Tier 1: n2=${tup.n2}`);
+        } else if (tup.template === 3) {
+          assert.ok(tup.vi < 150, `Non-Prime intransitive verb leaked into Tier 1: vi=${tup.vi}`);
+          assert.ok(tup.n < 2200, `Non-Prime noun leaked into Tier 1 T3: n=${tup.n}`);
         } else if (tup.template === 4 || tup.template === 5) {
           assert.ok(tup.p < 23, `Plural-only prep leaked into Tier 1: p=${tup.p}`);
           assert.ok(tup.n1 < 2200 && tup.n2 < 2200, `Non-Prime spatial noun leaked into Tier 1`);

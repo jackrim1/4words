@@ -190,3 +190,26 @@ Leveraging the **16.8× smaller Tier 1**, eliminated `-ly` adverbs globally (`ad
 | **Bottom 1,000 (Tier 1 Prime Floor)** | **`-61.23`** | `1,660.7` | **`-82.67`** | `535.7` | **`70.5 / 100`** |
 
 **Verified Bijection & Regression Coverage:** All 48 JS tests (`tests/*.test.js` including `40,000` random samples + exact segment boundaries + `5,000` live-verified GPT-2 tuples), 5 Python tests, and 12 Playwright Desktop/Mobile E2E tests (`e2e/map.spec.js`) pass 100%.
+
+---
+
+## Experiment 7: 4-Dataset 10-Year-Old Animal Lexicon (`v0.3.1`) + 6-Dataset Lancaster Sensorimotor & 4-Axis GPT-2 Concrete Verb Lexicon (`v0.3.2`)
+
+**Motivation:** After `v0.3-alpha`, auditing Slot 1 animals and Slot 2 verbs against child-acquisition & sensorimotor psycholinguistic norms exposed two clear gaps:
+1. **`v0.3.1` Animals ([`pipeline/build_animals_lexicon.py`](../pipeline/build_animals_lexicon.py) → [`animals_scored.tsv`](../data/generated/animals_scored.tsv))**: Intersecting Princeton WordNet (`animal.n.01`) + SUBTLEX-UK (`CBBC`/`CBeebies`) + Kuperman (2012) AoA + Brysbaert (2019) Prevalence rescued `43` animals from inanimate `N_OBJ` and discovered `55` brand-new 10-year-old animals (`lamb`, `toad` [freed by yielding `towed`], `orca`, `narwhal`, `capybara`, `dalmatian`, `clownfish`, `wildebeest`, `corgi`, `budgie`, `marlin`, `robin`, `minnow`, `kingfisher`, `tarantula`, `bulldog`), expanding `N_ANIM_COUNT` from `275 → 345`.
+2. **`v0.3.2` Verbs & Spatial Preps ([`pipeline/build_verbs_lexicon.py`](../pipeline/build_verbs_lexicon.py) → [`verbs_scored.tsv`](../data/generated/verbs_scored.tsv))**: Intersecting Princeton WordNet (`data.verb` 15 supersenses + 35 subcategorization frames) + SUBTLEX-UK (`CBBC`/`CBeebies` + `DomPoS`/`DomPoSLemma`) + Kuperman AoA + Brysbaert (2019) Prevalence & (2014) Concreteness + **Lancaster Sensorimotor Norms (Lynott et al., 2020)** (`Visual`, `Haptic`, `Auditory`, `Hand_arm`, `Foot_leg`, `Mouth`, `Torso`) + an **offline 4-axis GPT-2 prober** (active-verb vs. participial-adjective, transitivity vs. intransitive/prep/clause, inanimate physical subject, neutral `"She {v} the"` object-class affinity):
+   - Purged all rare adult jargon (`bridged`, `bolstered`, `gilded`, `spanned`, `flanked`, `embossed`, `adorned`, `veiled`, `cloaked`, `tethered`, `latched`, `sifted`, `pried`) and participial `-ed` adjectives (`striped`, `speckled`, `curved`, `arched`, `angled`, `padded`, `scented`, `perfumed`) from `V_PHYS` / `V_PRIME`.
+   - Tightened `V_PHYS` (`100 → 80`) to 100% 10yo-verified inanimate-capable physical verbs, expanded `V_AGENT_PRIME` (`170 → 200`, `V_PRIME = 280` total) with `59` brand-new (`lit`, `kicked`, `hugged`, `poured`, `planted`, `followed`, `cuddled`, `sliced`, `diced`, `sketched`, `squished`, `crafted`, `decorated`, `delivered`, `unwrapped`, `harvested`, …) and `57` promoted (`chased`, `polished`, `knitted`, `chopped`, `repaired`, `paddled`, `nibbled`, `munched`, `tickled`, `stacked`, `unlocked`, …) everyday concrete verbs, upgraded `VI_PRIME` (`150`) with `40` vivid intransitives (`jumped`, `walked`, `ran`, `galloped`, `sparkled`, `glittered`, `purred`, `quacked`, `soared`, `rumbled`, `stumbled`, `chuckled`, `blossomed`, `fluttered`, `pranced`, `waved`, …), and upgraded `atop → upon` in `prep.txt`.
+   - Fixed a `word_filters.py` heuristic bug that had falsely banned `poured` (`-oured`) and `squished` (`-shed`), and wired data-driven verb guardrails & Lancaster imagery priors into `build_neural_tables.py` (`0.95 MB` gz).
+
+| Benchmark Cohort & Metric | `v0.3-alpha` | `v0.3.1` (Animals) | **`v0.3.2` (Animals + Verbs)** | `v0.3.1 → v0.3.2` Delta |
+|---|---:|---:|---:|---:|
+| **Control 1k (T1 Prime) — Mental Imagery** | `94.6` (`99.6%` vivid) | `95.0` (`99.8%` vivid) | **`94.9`** (`99.7%` vivid) | `-0.1` (100% Clash-Free!) |
+| **Control 1k (T1 Prime) — Clash-Free Rate** | `100.0%` | `99.9%` | **`100.0%`** | **`+0.1 pp` (0 clashes)** |
+| **Control 1k (T1 Prime) — GPT-2 `logP`** | `-50.68` | `-50.53` | **`-50.44`** | **`+0.09 nats`** |
+| **Control 1k (T1 Prime) — Visual-Caption `logP`** | `-69.76` | `-69.54` | **`-69.53`** | **`+0.01 nats`** |
+| **Urban Ctrl 1k (T2 Urban) — GPT-2 `logP`** | `-54.53` | `-54.34` | **`-54.17`** | **`+0.17 nats`** |
+| **Urban Ctrl 1k (T2 Urban) — Visual-Caption `logP`** | `-73.55` | `-73.62` | **`-73.26`** | **`+0.36 nats`** |
+| **Bottom 1k Floor (T1 Prime) — GPT-2 `logP`** | `-61.23` | `-59.58` | **`-58.87`** | **`+0.71 nats` (`2.0×` prob!)** |
+| **Bottom 1k Floor (T1 Prime) — Visual-Caption `logP`** | `-82.67` | `-80.76` | **`-79.37`** | **`+1.39 nats` (`4.0×` prob!)** |
+| **Offline `neural_tables.bin` Size (gzip)** | `1.09 MB` | `1.09 MB` | **`0.95 MB`** | **`-13%` smaller** |

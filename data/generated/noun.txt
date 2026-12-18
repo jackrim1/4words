@@ -1133,6 +1133,7 @@ malt
 market
 laptop
 cabinet
+spud
 trophy
 quiz
 flare
@@ -2630,6 +2631,7 @@ gauge
 scroll
 nap
 pitch
+herd
 gal
 beep
 reel
@@ -2809,6 +2811,7 @@ gallon
 perm
 raffle
 webcam
+detour
 blender
 sitcom
 parish
@@ -4936,6 +4939,7 @@ descent
 slammer
 niche
 snippet
+contour
 feature
 gall
 frill
@@ -5418,6 +5422,7 @@ retest
 outrage
 hype
 anchorage
+tact
 upkeep
 sightsee
 morph
@@ -5990,6 +5995,7 @@ renewal
 depressant
 mischief
 numskull
+outpour
 disdain
 escapade
 essence
@@ -8592,9 +8598,3 @@ dissonance
 exultation
 acclamation
 defeatism
-spirituality
-devaluation
-tragicomedy
-designator
-acrophobia
-dissociation

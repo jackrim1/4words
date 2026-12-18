@@ -53,6 +53,7 @@ Exact Binary Format (`FWPK` v2, little-endian, 216-byte header + nibble-packed p
 """
 from __future__ import annotations
 
+import csv
 import gzip
 import hashlib
 import math
@@ -111,12 +112,23 @@ VOWEL_START_PHONES = {
 
 # Strictly culinary / eating verbs -> Food/Plant N2 [N_AGENT_END..N_FOOD_END) ONLY!
 STRICT_FOOD_OBJECT_VERBS = frozenset({
-    "ate", "drank", "tasted", "munched", "nibbled", "sipped", "baked", "cooked",
-    "fried", "grilled", "roasted", "stewed", "poached", "braised", "simmered",
-    "boiled", "steamed", "peeled", "kneaded", "buttered", "salted", "spiced",
-    "sweetened", "peppered", "sugared", "brewed", "grated", "whisked", "sifted",
-    "marinated", "seasoned", "basted", "diced", "minced", "mashed", "pureed",
-    "pickled", "toasted", "frosted", "glazed", "broiled", "sauteed", "charred",
+    "ate", "drank", "tasted", "munched", "nibbled", "sipped", "chewed",
+    "baked", "cooked", "fried", "grilled", "roasted", "stewed", "poached",
+    "braised", "simmered", "boiled", "steamed", "peeled", "kneaded",
+    "buttered", "salted", "spiced", "sweetened", "peppered", "sugared",
+    "brewed", "grated", "whisked", "sifted", "marinated", "seasoned",
+    "basted", "diced", "minced", "mashed", "pureed", "pickled", "toasted",
+    "frosted", "glazed", "broiled", "sauteed", "charred", "devoured",
+    "overcooked",
+})
+
+# Non-strict food-adjacent verbs that ALSO take non-food concrete objects cleanly
+# (e.g. poured water/tea, smelled flower, rinsed cup, drained bucket, bottled honey, mixed paint)
+FOOD_FLEXIBLE_VERBS = frozenset({
+    "poured", "spilled", "mixed", "smelled", "rinsed", "drained", "bottled",
+    "sprinkled", "strained", "filtered", "scooped", "dipped", "dunked",
+    "churned", "sliced", "chopped", "heated", "iced", "melted", "thawed",
+    "froze", "warmed", "cooled", "chilled", "stirred",
 })
 
 # Strictly animate-only transitive verbs (forces/vehicles like chopper/ship/train CANNOT wag, wear, bake, ride, hug, etc.!)
@@ -679,10 +691,68 @@ def main() -> None:
         print(f"  Cached unigram priors to {uni_npz.name}")
 
     # ------------------------------------------------------------------
+    # Load data-driven verb norms & semantic tags from verbs_scored.tsv (6-dataset + GPT-2 prober!)
+    # ------------------------------------------------------------------
+    verbs_meta: dict[str, dict] = {}
+    verbs_tsv = GEN_DIR / "verbs_scored.tsv"
+    if verbs_tsv.exists():
+        with verbs_tsv.open(encoding="utf-8") as vf:
+            for row in csv.DictReader(vf, delimiter="\t"):
+                verbs_meta[row["word"]] = row
+
+    # Merge data-driven GPT-2 verb guardrails with curated safety anchors!
+    anim_only_trans = set(ANIMATE_ONLY_TRANS_VERBS)
+    strict_food_obj = set(STRICT_FOOD_OBJECT_VERBS)
+    strict_inanim_obj = set(STRICT_INANIM_OBJECT_ONLY_VERBS)
+    anim_only_intr = set(ANIMATE_ONLY_INTRANS_VERBS)
+    plant_only_intr = set(PLANT_ONLY_INTRANS_VERBS)
+    for vw, vm in verbs_meta.items():
+        sc = vm.get("slot_class", "")
+        if sc == "V_AGENT":
+            if vm.get("anim_only_subj") == "1":
+                anim_only_trans.add(vw)
+            if vm.get("obj_class") == "food_only" and vw not in FOOD_FLEXIBLE_VERBS:
+                strict_food_obj.add(vw)
+            elif vm.get("obj_class") == "inanim_only" and vw not in {"kicked", "pushed", "dropped", "pulled", "lifted", "patted", "knocked", "found", "kept", "shared", "approached", "guarded"}:
+                strict_inanim_obj.add(vw)
+        elif sc == "V_INTR":
+            if vm.get("anim_only_subj") == "1":
+                anim_only_intr.add(vw)
+            if vm.get("plant_only_subj") == "1":
+                plant_only_intr.add(vw)
+
+    # ------------------------------------------------------------------
     # Per-word Mental Imagery + Everyday Familiarity + Speech Crispness priors
     # ------------------------------------------------------------------
-    def word_imagery_prior(w: str, is_verified_animal: bool = False) -> float:
+    def word_imagery_prior(w: str, is_verified_animal: bool = False, is_verb: bool = False) -> float:
         d = brys.get(w)
+        vm = verbs_meta.get(w) if is_verb else None
+        if vm is not None:
+            conc = d["conc"] if d else (float(vm["conc_m"]) if vm.get("conc_m") else 3.6)
+            sd = d["conc_sd"] if d else 0.85
+            pk = float(vm["prev_pk"]) if vm.get("prev_pk") else (d["pk"] if d else 0.96)
+            freq = max(d["freq"] if d else 0.0, float(vm.get("kids_freq") or 0.0), 20.0)
+            lanc_va = float(vm.get("lanc_vis_act") or 3.2)
+            aoa_v = float(vm["aoa"]) if vm.get("aoa") else 7.5
+            syl = syllable_count(w, cmu)
+            p = (
+                (conc - 3.6) * 0.45
+                + (lanc_va - 3.0) * 0.65
+                + max(-0.8, min(0.8, (7.5 - aoa_v) * 0.16))
+                + (pk - 0.95) * 3.0
+                + math.log10(max(1.0, freq)) * 0.24
+            )
+            if syl <= 2:
+                p += 0.35
+            elif syl >= 4:
+                p -= 0.70
+            if len(w) <= 6:
+                p += 0.25
+            elif len(w) >= 10:
+                p -= 0.50
+            if is_spelling_tricky(w):
+                p -= 0.80
+            return float(p)
         conc = d["conc"] if d else (4.75 if is_verified_animal else 4.0)
         sd = d["conc_sd"] if d else (0.55 if is_verified_animal else 0.9)
         pk = d["pk"] if d else 0.96
@@ -702,9 +772,9 @@ def main() -> None:
         return float(p)
 
     n_pri = np.array([word_imagery_prior(w, i < N_ANIM_COUNT) for i, w in enumerate(n_core)], dtype=np.float32)
-    v_pri = np.array([word_imagery_prior(w) for w in v_core], dtype=np.float32)
+    v_pri = np.array([word_imagery_prior(w, is_verb=True) for w in v_core], dtype=np.float32)
     a_pri = np.array([word_imagery_prior(w) for w in a_core], dtype=np.float32)
-    vi_pri = np.array([word_imagery_prior(w) for w in verbs_intr], dtype=np.float32)
+    vi_pri = np.array([word_imagery_prior(w, is_verb=True) for w in verbs_intr], dtype=np.float32)
 
     # Exact chain-rule joint fluency + visual imagery + gentle column-only PMI!
     s_nv = blend_fluency_colpmi(raw_nv, 0.14) + 0.65 * u_n_the[:, None] + 0.22 * n_pri[:, None] + 0.18 * v_pri[None, :]
@@ -749,7 +819,7 @@ def main() -> None:
     m_nv = np.ones((N_T3_RURAL, V_HAB_COUNT), dtype=bool)
     m_nv[N_AGENT_END:, V_PHYS_COUNT:] = False
     for vi, v in enumerate(v_core):
-        if v in ANIMATE_ONLY_TRANS_VERBS:
+        if v in anim_only_trans:
             m_nv[N_ANIM_COUNT:N_AGENT_END, vi] = False
         stems = verb_stems(v)
         for ni, n in enumerate(n_core):
@@ -762,13 +832,13 @@ def main() -> None:
     m_vn = np.ones((V_HAB_COUNT, N_T3_RURAL), dtype=bool)
     for vi, v in enumerate(v_core):
         stems = verb_stems(v)
-        if v in STRICT_FOOD_OBJECT_VERBS:
+        if v in strict_food_obj:
             m_vn[vi, :N_AGENT_END] = False
             m_vn[vi, N_FOOD_END:] = False
             for ni in range(N_AGENT_END, N_FOOD_END):
                 if n_core[ni] in NON_EDIBLE_PLANT_NOUNS:
                     m_vn[vi, ni] = False
-        elif v in STRICT_INANIM_OBJECT_ONLY_VERBS:
+        elif v in strict_inanim_obj:
             m_vn[vi, :N_ANIM_COUNT] = False
         for ni, n in enumerate(n_core):
             if n in stems:
@@ -788,9 +858,9 @@ def main() -> None:
     m_nvi = np.ones((N_T3_RURAL, VI_COUNT), dtype=bool)
     for vii, vi in enumerate(verbs_intr):
         stems = verb_stems(vi)
-        if vi in ANIMATE_ONLY_INTRANS_VERBS:
+        if vi in anim_only_intr:
             m_nvi[N_ANIM_COUNT:, vii] = False
-        elif vi in PLANT_ONLY_INTRANS_VERBS:
+        elif vi in plant_only_intr:
             m_nvi[:N_AGENT_END, vii] = False
             m_nvi[N_FOOD_END:, vii] = False
         for ni, n in enumerate(n_core):
@@ -809,13 +879,13 @@ def main() -> None:
     p_pn2 = p_is_prime[:, None] & n_is_prime[None, :]
     t2_pn2 = np.ones((PREP_COUNT, 1), dtype=bool) & n_is_t2[None, :]
 
-    # Quantize all 6 matrices into 4-bit tier-gated [0..15] (pruning bottom 12-16% weirdest Prime pairs!)
-    Q_nv = quantize_tiered_4bit(s_nv, m_nv, p_nv, t2_nv, drop_frac_prime=0.12, drop_frac_rest=0.10)
-    Q_vn = quantize_tiered_4bit(s_vn, m_vn, p_vn, t2_vn, drop_frac_prime=0.16, drop_frac_rest=0.10)
-    Q_an = quantize_tiered_4bit(s_an, m_an, p_an, t2_an, drop_frac_prime=0.16, drop_frac_rest=0.10)
-    Q_nvi = quantize_tiered_4bit(s_nvi, m_nvi, p_nvi, t2_nvi, drop_frac_prime=0.12, drop_frac_rest=0.10)
-    Q_n1p = quantize_tiered_4bit(s_n1p, m_n1p, p_n1p, t2_n1p, drop_frac_prime=0.12, drop_frac_rest=0.08)
-    Q_pn2 = quantize_tiered_4bit(s_pn2, m_pn2, p_pn2, t2_pn2, drop_frac_prime=0.12, drop_frac_rest=0.08)
+    # Quantize all 6 matrices into 4-bit tier-gated [0..15] (strict 12-16% pruning on Tier 1 Prime; light 4% tail pruning for Tier 3 Rural capacity!)
+    Q_nv = quantize_tiered_4bit(s_nv, m_nv, p_nv, t2_nv, drop_frac_prime=0.12, drop_frac_rest=0.04)
+    Q_vn = quantize_tiered_4bit(s_vn, m_vn, p_vn, t2_vn, drop_frac_prime=0.16, drop_frac_rest=0.04)
+    Q_an = quantize_tiered_4bit(s_an, m_an, p_an, t2_an, drop_frac_prime=0.16, drop_frac_rest=0.04)
+    Q_nvi = quantize_tiered_4bit(s_nvi, m_nvi, p_nvi, t2_nvi, drop_frac_prime=0.12, drop_frac_rest=0.06)
+    Q_n1p = quantize_tiered_4bit(s_n1p, m_n1p, p_n1p, t2_n1p, drop_frac_prime=0.12, drop_frac_rest=0.04)
+    Q_pn2 = quantize_tiered_4bit(s_pn2, m_pn2, p_pn2, t2_pn2, drop_frac_prime=0.12, drop_frac_rest=0.04)
 
     # ------------------------------------------------------------------
     # Exact DP Score Histograms for ALL 5 Templates!

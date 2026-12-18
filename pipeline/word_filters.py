@@ -28,6 +28,7 @@ CLEAN_IRREGULAR_PAST_VERBS = frozenset({
     "stole", "froze", "wove", "flung", "swung", "rode", "tore", "struck",
     "drank", "sank", "rang", "sang", "forgot", "forgave", "began", "met",
     "ate", "blew", "told", "rebuilt", "remade", "outgrew", "overtook",
+    "lit", "hung", "spun", "lost", "led",
 })
 
 # Positive-degree adjectives ending in -er/-est that are NOT comparatives/superlatives
@@ -100,7 +101,7 @@ UK_US_DIVERGENT = {
     "chiselled", "chiseled", "corralled", "corraled", "cudgelled", "cudgeled",
     "gambolled", "gamboled", "grovelled", "groveled", "initialled", "initialed",
     "patrolled", "patroled", "petalled", "petaled", "remodelled", "remodeled",
-    "shrivelled", "shriveled", "snivelled", "sniveled", "sqirrelled", "swirled",
+    "shrivelled", "shriveled", "snivelled", "sniveled", "squirrelled", "squirreled",
 }
 
 # Section 3.2 Mandatory Safety & Moderation Bans
@@ -541,7 +542,9 @@ def is_valid_orthography(word: str) -> bool:
 def is_uk_us_divergent(word: str) -> bool:
     if word in UK_US_DIVERGENT:
         return True
-    # Catch obvious British -our / -ise / -re suffixes when ambiguous
+    # Catch obvious British -our / -oured suffixes without falsely banning true -our roots (poured, scoured, devoured, toured)!
+    if word in {"poured", "pouring", "scoured", "scouring", "devoured", "devouring", "toured", "touring", "soured", "flour", "floured", "flours", "hour", "hours", "four", "pour", "pours", "sour", "sours", "tour", "tours", "scour", "scours", "devour", "devours", "velour", "contour", "detour", "detoured", "outpour"}:
+        return False
     if word.endswith(("our", "ours", "oured", "ouring")) and len(word) >= 6:
         return True
     return False
@@ -613,8 +616,12 @@ def is_valid_verb(word: str) -> bool:
         return True
     if not word.endswith("ed") or len(word) < 4:
         return False
-    # Exclude non-past nouns/present-tense stems ending in -ed (ragweed, embed, shed, sled, etc.)
-    if word in {"embed", "shed", "sled", "shred", "bred", "pled", "fled", "need", "feed", "seed", "reed", "deed", "creed", "bleed", "speed", "greed", "tweed", "steed"} or word.endswith(("weed", "seed", "feed", "reed", "shed", "sled")) and word not in {"polished", "washed", "brushed", "crushed", "flushed", "pushed", "rushed", "hushed", "mushed", "gushed", "blushed", "plashed", "splashed", "flashed", "dashed", "cashed", "hashed", "lashed", "mashed", "stashed", "wished", "fished", "dished", "finished", "vanished", "banished", "punished", "cherished", "nourished", "flourished", "garnished", "varnished", "tarnished", "burnished", "furnished", "established", "accomplished", "refreshed", "squashed", "unleashed"}:
+    # Exclude non-past nouns/present-tense stems ending in -ed (ragweed, embed, woodshed, sled, etc.)
+    if word in {"embed", "shed", "sled", "shred", "bred", "pled", "fled", "need", "feed", "seed", "reed", "deed", "creed", "bleed", "speed", "greed", "tweed", "steed"}:
+        return False
+    if word.endswith(("weed", "seed", "feed", "reed", "sled")):
+        return False
+    if word.endswith("shed") and not word.endswith(("ashed", "eshed", "ished", "oshed", "ushed")):
         return False
     return True
 
@@ -623,6 +630,7 @@ CLEAN_IRREGULAR_INTRANS_VERBS = frozenset({
     "shone", "swam", "rose", "fell", "stood", "sat", "slept", "woke", "awoke",
     "crept", "slid", "spun", "leapt", "sprang", "shrank", "clung", "burst",
     "sank", "flew", "blew", "grew", "rode", "ran", "came", "went",
+    "knelt", "fled", "sped",
 })
 
 SPELLING_TRICKY_RE = re.compile(

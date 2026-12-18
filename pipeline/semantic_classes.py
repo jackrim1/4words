@@ -45,10 +45,10 @@ A_R1_MOOD_PRIME = 35
 A_R2_UNIV_PRIME = 120
 A_R2_TASTE_PRIME = 20
 
-V_PHYS_COUNT = 100
-V_AGENT_COUNT = 340
+V_PHYS_COUNT = 80
+V_AGENT_COUNT = 360
 V_HAB_COUNT = V_PHYS_COUNT + V_AGENT_COUNT  # 440 (scored core)
-V_PRIME_COUNT = 270  # [0..100) V_PHYS_PRIME + [100..270) V_AGENT_PRIME
+V_PRIME_COUNT = 280  # [0..80) V_PHYS_PRIME + [80..280) V_AGENT_PRIME (100% 10yo verified!)
 V_TOTAL_COUNT = 600
 
 VI_COUNT = 180
@@ -79,10 +79,10 @@ N_HAB_COUNT = N_T1_PRIME
 # 26 crisp spatial prepositions (first 23 = 100% singular-grammatical for Tier 1 Prime; last 3 = plural-ish T2/T3!)
 PREP_PRIME_COUNT = 23
 SPATIAL_PREPS: list[str] = [
-    "above", "across", "against", "along", "alongside", "around", "atop",
-    "behind", "below", "beneath", "beside", "beyond", "inside", "into",
-    "near", "onto", "outside", "over", "through", "toward", "under",
-    "underneath", "within",
+    "above", "across", "against", "along", "alongside", "around", "behind",
+    "below", "beneath", "beside", "beyond", "inside", "into", "near", "onto",
+    "outside", "over", "through", "toward", "under", "underneath", "upon",
+    "within",
     # Plural-preferring prepositions demoted strictly out of Tier 1 Prime:
     "amid", "among", "between",
 ]
