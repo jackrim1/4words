@@ -126,3 +126,28 @@ Short records of **why** key design choices were made in `4words` — intended t
 - **Why**:
   - Humans naturally speak 4words addresses with articles (`"the big black bear fell"`) and mishear 1-phoneme pairs that are 2 letters apart (`threw` ↔ `drew`, `flew` ↔ `blew`).
   - Testing Mental Imagery quantitatively against locked `v0.1` baselines (`baseline_v01_snapshot.json`) ensures future wordlist or model changes can never silently regress visual vividness or floor quality.
+
+
+---
+
+## ADR-017: 4-Tier Sharp 2 km OSM-Kontur + English-First Spatial Mask (`FWMK` v4, Supersedes ADR-015)
+
+- **Decision**: Replace `v0.2`'s coarse 30 km city-disk 3-tier mask (`1,134.1B` Tier 1A cells, `33.4%` empty uninhabited waste) with a **4-tier, 2 km resolution (`TILE_SIZE = 512`) `FWMK` v4 mask** ([`pipeline/build_mask.py`](../pipeline/build_mask.py)) fused from **Kontur Population H3 r6** (2.02M hexes combining OpenStreetMap buildings/residential + GHSL + Meta HRSL + MS Buildings across 8.03B humans), **Natural Earth 10m Urban Areas**, **GeoNames `cities500`** (237,848 settlements), and **country-level English prevalence** ([`pipeline/english_prevalence.py`](../pipeline/english_prevalence.py)).
+- **Why**:
+  - Real-world testing caught `Random populated` landing on empty Mongolian steppe (`47.49853, 101.31074`, `<1/km²`, `supermarket.taped.royal.horn`) because 30 km disks around sparse towns bloated `18.1M km²` into Tier 1.
+  - A 1,000-random-per-tier spatial audit ([`pipeline/spatial_eval.py`](../pipeline/spatial_eval.py)) proved `v0.3` shrinks Tier 1 by **16.8×** (`1,134.1B → 67.7B` cells), cuts empty waste by **27.8×** (`33.4% → 1.2%`), raises median population density by **24.9×** (`19.1 → 474.7/km²`), increases English-speaker efficiency by **10.2×** (`101.2M → 1,035.7M` English speakers per 100B cells), preserves 100% recall on Anglosphere/High-English/Global megacities plus `10/10` wilderness negative controls in Tier 4, and still covers **97.9% of humanity** across Tiers 1–3!
+
+## ADR-018: Adverb-Free 5-Template Storybook Grammar & 4-Bit Tier-Gated Chain-Rule Neural DP (`FWPK` v2, Supersedes ADR-014)
+
+- **Decision**: Eliminate clunky `-ly` adverbs globally (remove `adv.txt`), adopt **5 adverb-free storybook templates** (`T1: N1 V Adj N2`, `T2: Adj N1 V N2`, `T3: Adj1 Adj2 N Vi`, `T4: Adj N1 Prep N2`, `T5: N1 Prep Adj N2`), and upgrade `neural_tables.bin` to **4-bit (`0..15`) Tier-Gated Chain-Rule GPT-2 + Imagery DP (`FWPK` v2, `3.85 MB` raw / `1.09 MB` gz)** with strict `Prime ∈ 9..15`, `T2 ∈ 2..3`, `T3 = 1` quantization and `t1Thresh >= 34`.
+- **Why**:
+  - Shrinking Tier 1 by **16.8×** (`67.7B` cells) unlocked an exclusive Prime storybook vocabulary (`~2,200` concrete nouns, `275` animals, `115` genuinely active forces/vehicles with stationary appliances purged, `23` strictly singular-grammatical prepositions with `amid/among/between` demoted, and `ANIMATE_ONLY_TRANS_VERBS` preventing vehicles from doing animal verbs).
+  - Adding exact GPT-2 chain-rule left-word unigram fluency (`log P(a | "A")`, `log P(n1 | "The")`) and removing distorted row-PMI fixed left-slot word selection, lifting Tier 1 Control **Mental Imagery from `86.6 → 94.6/100`** (`99.6%` vivid scenes), **Speech Clarity to `89.0/100`** (`1.68` avg syllables), **Control GPT-2 probability by `302×` (`+5.71 nats`)**, and **Bottom-1,000 floor probability by `615,000×` (`+13.33 nats`)** — while shrinking `neural_tables.bin` by **64% (`3.03 MB → 1.09 MB` gz)**!
+  - Although `T1/T2` and `T4/T5` share POS multisets, Stage 5 transposition repair resolves scrambled inputs cleanly via inversion-distance + Haversine tie-breaking (verified across all 5 templates in `tests/codec_parser.test.js`).
+
+## ADR-019: Keyless Multi-Provider Directions, 1-Click Google Maps & Cross-Viewport Playwright E2E Suite
+
+- **Decision**: Add turnkey Directions (Driving / Walking / Cycling) using keyless FOSSGIS OSM-DE dedicated profiles with automatic failover to Project OSRM and Haversine straight-line fallback ([`src/directions.js`](../src/directions.js), [`functions/api/route.js`](../functions/api/route.js)) plus a 1-click **Open in Google Maps** universal deep link (`https://www.google.com/maps/dir/?api=1&...`), and guard desktop + mobile layouts with a 12-test Playwright E2E regression suite ([`e2e/map.spec.js`](../e2e/map.spec.js)) across Desktop (`1280×800`, `960×720`), Mobile SE (`375×667`), and Mobile Modern (`412×915`).
+- **Why**:
+  - Preserves 4words' zero-API-key, zero-vendor-lock-in ethos while giving users seamless handoff to turn-by-turn navigation in Google Maps on iOS, Android, and desktop.
+  - Automated geometric bounding-box overlap assertions (`assertNoOverlap`) immediately caught mobile action-row overflow and guarantee the desktop Locate FAB never overlaps MapLibre zoom/attribution controls.

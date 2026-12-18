@@ -63,11 +63,10 @@ test('server API endpoints (/health, /encode, /decode, /grid, /random, /search) 
     const health = await (await fetch(`${base}/api/health`)).json();
     assert.equal(health.ok, true);
     assert.equal(health.wordlists.preps, 26);
-    assert.equal(health.wordlists.advs, 84);
     assert.equal(health.wordlists.adjs, 600);
     assert.equal(health.wordlists.verbs, 600);
     assert.equal(health.wordlists.verbsIntr, 180);
-    assert.equal(health.wordlists.nouns, 8800);
+    assert.equal(health.wordlists.nouns, 8600);
 
     // 2. Encode Big Ben
     const enc = await (await fetch(`${base}/api/encode?lat=51.5007292&lon=-0.1246254`)).json();
@@ -79,7 +78,7 @@ test('server API endpoints (/health, /encode, /decode, /grid, /random, /search) 
     assert.equal(dec.status, 'exact');
     assert.equal(dec.primary.gridId, enc.gridId);
 
-    const scrambled = `${enc.words[1]} ${enc.words[0]} ${enc.words[3]} ${enc.words[2]}`;
+    const scrambled = `${enc.words[2]} ${enc.words[0]} ${enc.words[3]} ${enc.words[1]}`;
     const repaired = await (
       await fetch(`${base}/api/decode?phrase=${encodeURIComponent(scrambled)}&lat=51.5&lon=-0.12`)
     ).json();
@@ -118,14 +117,14 @@ test('server API endpoints (/health, /encode, /decode, /grid, /random, /search) 
       'Expected exact east vertical grid line matching selected cell'
     );
 
-    // 7. Random square per tier (1=Populated, 2=Rural Habited, 3=Wilderness/Ocean)
-    for (const t of [1, 2, 3]) {
+    // 7. Random square per tier (1=Prime, 2=Global Urban, 3=Rural Habited, 4=Wilderness/Ocean)
+    for (const t of [1, 2, 3, 4]) {
       const rand = await (await fetch(`${base}/api/random?tier=${t}`)).json();
       assert.equal(rand.tier, t);
       assert.equal(rand.words.length, 4);
     }
 
-    // 8. Scene illustration endpoint + prompt grammar (a/an) in N1 + Verb-ed + Adj + N2 order
+    // 8. Scene illustration endpoint + prompt grammar (a/an) across storybook templates
     const prompt = buildScenePrompt(['owl', 'balanced', 'amber', 'anvil']);
     assert.ok(prompt.includes('an owl balanced an amber anvil'));
     assert.ok(prompt.includes('muted'));

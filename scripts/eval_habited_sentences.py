@@ -1,17 +1,19 @@
-"""Neural Sentence-ness & Visual-Scene Mental Imagery Evaluator for 4words v0.2 (4-Template + 3-Tier).
+"""Neural Sentence-ness & Visual-Scene Mental Imagery Evaluator for 4words v0.3 (5-Template Storybook + 4-Tier).
 
-Computes and live-verifies FOUR apples-to-apples cohorts using local offline GPT-2:
-  1. Top 1,000 Tier 1A Sentences    (highest fluency + mental imagery across all 4 POS-disjoint templates)
-  2. 1,000-Grid Tier 1A Control     (locked Populated & Visited <= 30 km + Urban control grids)
-  3. 1,000-Grid Tier 1B Control     (locked Rural Habited 30..75 km control grids)
-  4. Bottom 1,000 Tier 1A Sentences (worst valid Tier 1A sentences at the 3-bit DP floor)
+Computes and live-verifies FIVE apples-to-apples cohorts using local offline GPT-2:
+  1. Top 1,000 Tier 1 Prime Sentences     (highest fluency + mental imagery across all 5 adverb-free templates)
+  2. 1,000-Grid Tier 1 Prime Control      (locked 2 km sharp Anglosphere + global urban cores)
+  3. 1,000-Grid Tier 2 Urban Control      (locked Global Urban & Towns)
+  4. 1,000-Grid Tier 3 Rural Control      (locked Rural Habited)
+  5. Bottom 1,000 Tier 1 Prime Sentences  (worst valid Tier 1 Prime sentences at the 4-bit DP floor)
 
 Measures TWO independent neural axes on every single sentence:
   A. Exact Full-Sentence Fluency (`totalLp`, `meanNll`, `ppl`):
-       T1 (SVO-Adj)     : "The {n1} {v} {a/an} {adj} {n2}."
-       T2 (SVO-Adv)     : "The {n1} {adv} {v} {a/an} {n2}."
+       T1 (SVO-ObjAdj)  : "The {n1} {v} {a/an} {adj} {n2}."
+       T2 (SubjAdj-SVO) : "The {adj} {n1} {v} {a/an} {n2}."
        T3 (Royal-Intr)  : "The {adj1} {adj2} {n} {vi}."
-       T4 (Spatial-Prep): "{A/An} {adj} {n1} {prep} {a/an} {n2}."
+       T4 (Spatial-L)   : "{A/An} {adj} {n1} {prep} {a/an} {n2}."
+       T5 (Spatial-R)   : "{A/An} {n1} {prep} {a/an} {adj} {n2}."
   B. Neural Visual-Scene Mental Imagery (`visualLp`, `visualPpl`):
        Scores how naturally the 4-word scene fits an illustration caption:
        "A vivid illustration of {scene}."
@@ -44,6 +46,20 @@ ROOT = Path(__file__).resolve().parent.parent
 GEN_DIR = ROOT / "data/generated"
 EVAL_DIR = ROOT / "data/eval"
 sys.path.insert(0, str(ROOT / "pipeline"))
+from semantic_classes import (
+    A_R1_END,
+    A_R1_MOOD_PRIME,
+    A_R1_UNIV_COUNT,
+    A_R1_UNIV_PRIME,
+    A_R2_TASTE_PRIME,
+    A_R2_UNIV_COUNT,
+    A_R2_UNIV_PRIME,
+    N_AGENT_END,
+    N_T1_PRIME,
+    PREP_PRIME_COUNT,
+    V_PRIME_COUNT,
+    VI_PRIME_COUNT,
+)
 from word_filters import load_cmudict
 
 VOWEL_START_PHONES = {
@@ -68,21 +84,27 @@ def format_sentence_and_visual(tup: dict, lists: dict, art: dict[str, str]) -> t
         sent = f"The {n1} {v} {art[a]} {a} {n2}."
         vis = f"A vivid illustration of {art[n1]} {n1} that {v} {art[a]} {a} {n2}."
     elif t == 2:
-        n1, adv, v, n2 = lists["nouns"][tup["n1"]], lists["advs"][tup["adv"]], lists["verbs"][tup["v"]], lists["nouns"][tup["n2"]]
-        phrase = f"{n1} {adv} {v} {n2}"
-        sent = f"The {n1} {adv} {v} {art[n2]} {n2}."
-        vis = f"A vivid illustration of {art[n1]} {n1} that {adv} {v} {art[n2]} {n2}."
+        a, n1, v, n2 = lists["adjs"][tup["a"]], lists["nouns"][tup["n1"]], lists["verbs"][tup["v"]], lists["nouns"][tup["n2"]]
+        phrase = f"{a} {n1} {v} {n2}"
+        sent = f"The {a} {n1} {v} {art[n2]} {n2}."
+        vis = f"A vivid illustration of {art[a]} {a} {n1} that {v} {art[n2]} {n2}."
     elif t == 3:
         a1, a2, n, vi = lists["adjs"][tup["a1"]], lists["adjs"][tup["a2"]], lists["nouns"][tup["n"]], lists["verbs_intr"][tup["vi"]]
         phrase = f"{a1} {a2} {n} {vi}"
         sent = f"The {a1} {a2} {n} {vi}."
         vis = f"A vivid illustration of {art[a1]} {a1} {a2} {n} that {vi}."
-    else:
+    elif t == 4:
         a, n1, p, n2 = lists["adjs"][tup["a"]], lists["nouns"][tup["n1"]], lists["preps"][tup["p"]], lists["nouns"][tup["n2"]]
         phrase = f"{a} {n1} {p} {n2}"
         a_cap = art[a].capitalize()
         sent = f"{a_cap} {a} {n1} {p} {art[n2]} {n2}."
         vis = f"A vivid illustration of {art[a]} {a} {n1} {p} {art[n2]} {n2}."
+    else:
+        n1, p, a, n2 = lists["nouns"][tup["n1"]], lists["preps"][tup["p"]], lists["adjs"][tup["a"]], lists["nouns"][tup["n2"]]
+        phrase = f"{n1} {p} {a} {n2}"
+        a_cap = art[n1].capitalize()
+        sent = f"{a_cap} {n1} {p} {art[a]} {a} {n2}."
+        vis = f"A vivid illustration of {art[n1]} {n1} {p} {art[a]} {a} {n2}."
     return phrase, sent, vis
 
 
@@ -127,63 +149,80 @@ def unpack_nibbles(raw: bytes, offset: int, count: int) -> tuple[np.ndarray, int
 
 def load_fwpk(path: Path) -> dict:
     raw = path.read_bytes()
-    hdr = struct.unpack("<4s13I8B3Q4Q4QI", raw[:156])
-    assert hdr[0] == b"FWPK" and hdr[1] == 1
+    hdr = struct.unpack("<4sIIIIIIIIIII5B5B5BB4Q5Q5Q5Q", raw[:216])
+    assert hdr[0] == b"FWPK" and hdr[1] == 2, f"Expected FWPK v2, got {hdr[0]!r} v{hdr[1]}"
     (
         _, _,
-        n_t1a, n_t1b, n_total,
+        n_core, n_total,
         a_r1, a_hab, a_total,
         v_phys, v_hab, v_total,
-        adv_cnt, vi_cnt, prep_cnt,
-        th1a_1, th1a_2, th1a_3, th1a_4,
-        th1b_1, th1b_2, th1b_3, th1b_4,
-        *_rest,
-    ) = hdr
-    off = 156
-    q_nv, off = unpack_nibbles(raw, off, n_t1b * v_hab)
-    q_vn, off = unpack_nibbles(raw, off, v_hab * n_t1b)
-    q_an, off = unpack_nibbles(raw, off, a_hab * n_t1b)
-    q_adv_v, off = unpack_nibbles(raw, off, adv_cnt * v_hab)
-    q_nvi, off = unpack_nibbles(raw, off, n_t1b * vi_cnt)
-    q_n1p, off = unpack_nibbles(raw, off, n_t1b * prep_cnt)
-    q_pn2, off = unpack_nibbles(raw, off, prep_cnt * n_t1b)
+        vi_cnt, prep_cnt,
+    ) = hdr[:12]
+    t1_thresh = hdr[12:17]
+    t2_thresh = hdr[17:22]
+    t3_thresh = hdr[22:27]
+    off = 216
+    q_nv, off = unpack_nibbles(raw, off, n_core * v_hab)
+    q_vn, off = unpack_nibbles(raw, off, v_hab * n_core)
+    q_an, off = unpack_nibbles(raw, off, a_hab * n_core)
+    q_nvi, off = unpack_nibbles(raw, off, n_core * vi_cnt)
+    q_n1p, off = unpack_nibbles(raw, off, n_core * prep_cnt)
+    q_pn2, off = unpack_nibbles(raw, off, prep_cnt * n_core)
     return {
-        "n_t1a": n_t1a, "n_t1b": n_t1b, "a_r1": a_r1, "a_hab": a_hab,
-        "v_phys": v_phys, "v_hab": v_hab, "adv_cnt": adv_cnt, "vi_cnt": vi_cnt, "prep_cnt": prep_cnt,
-        "t1a_thresh": (th1a_1, th1a_2, th1a_3, th1a_4),
-        "Q_nv": q_nv.reshape(n_t1b, v_hab),
-        "Q_vn": q_vn.reshape(v_hab, n_t1b),
-        "Q_an": q_an.reshape(a_hab, n_t1b),
-        "Q_adv_v": q_adv_v.reshape(adv_cnt, v_hab),
-        "Q_nvi": q_nvi.reshape(n_t1b, vi_cnt),
-        "Q_n1p": q_n1p.reshape(n_t1b, prep_cnt),
-        "Q_pn2": q_pn2.reshape(prep_cnt, n_t1b),
+        "n_core": n_core,
+        "n_total": n_total,
+        "a_r1": a_r1,
+        "a_hab": a_hab,
+        "v_phys": v_phys,
+        "v_hab": v_hab,
+        "vi_cnt": vi_cnt,
+        "prep_cnt": prep_cnt,
+        "t1_thresh": t1_thresh,
+        "t2_thresh": t2_thresh,
+        "t3_thresh": t3_thresh,
+        "Q_nv": q_nv.reshape(n_core, v_hab),
+        "Q_vn": q_vn.reshape(v_hab, n_core),
+        "Q_an": q_an.reshape(a_hab, n_core),
+        "Q_nvi": q_nvi.reshape(n_core, vi_cnt),
+        "Q_n1p": q_n1p.reshape(n_core, prep_cnt),
+        "Q_pn2": q_pn2.reshape(prep_cnt, n_core),
     }
 
 
-def mine_extreme_tier1a_candidates(fwpk: dict, lists: dict, u_n: np.ndarray, u_a: np.ndarray, u_v: np.ndarray, u_vi: np.ndarray, u_adv: np.ndarray, desc: bool, target_cands: int = 2600) -> list[dict]:
-    """Discover diverse Top or Bottom valid Tier 1A candidate tuples across ALL 4 templates
-    directly from the live FWPK 3-bit DP matrices (guaranteeing tier === 1!)."""
-    n_lim = fwpk["n_t1a"]
-    a_r1 = fwpk["a_r1"]
-    a_hab = fwpk["a_hab"]
-    v_phys = fwpk["v_phys"]
-    v_hab = fwpk["v_hab"]
-    th1, th2, th3, th4 = fwpk["t1a_thresh"]
+def mine_extreme_tier1_candidates(
+    fwpk: dict,
+    u_n: np.ndarray,
+    u_a: np.ndarray,
+    u_v: np.ndarray,
+    u_vi: np.ndarray,
+    desc: bool,
+    target_cands: int = 2600,
+) -> list[dict]:
+    """Discover diverse Top or Bottom valid Tier 1 Prime candidate tuples across ALL 5 templates
+    directly from the live FWPK v2 4-bit DP matrices (guaranteeing tier === 1!)."""
+    th1, th2, th3, th4, th5 = fwpk["t1_thresh"]
     Q_nv, Q_vn, Q_an = fwpk["Q_nv"], fwpk["Q_vn"], fwpk["Q_an"]
-    Q_adv_v, Q_nvi, Q_n1p, Q_pn2 = fwpk["Q_adv_v"], fwpk["Q_nvi"], fwpk["Q_n1p"], fwpk["Q_pn2"]
+    Q_nvi, Q_n1p, Q_pn2 = fwpk["Q_nvi"], fwpk["Q_n1p"], fwpk["Q_pn2"]
 
-    sort_fn = (lambda idxs, arr: sorted(idxs, key=lambda i: float(arr[i]), reverse=desc))
-    n_anim_pool = sort_fn(range(0, 480), u_n)[:40]
-    n_obj_pool = sort_fn(range(480, n_lim), u_n)[:55]
-    n1_pool = n_anim_pool + n_obj_pool
-    n2_pool = sort_fn(range(0, n_lim), u_n)[:80]
-    a1_pool = sort_fn(range(0, a_r1), u_a)[:35]
-    a2_pool = sort_fn(range(a_r1, a_hab), u_a)[:35]
+    sort_fn = lambda idxs, arr: sorted(idxs, key=lambda i: float(arr[i]), reverse=desc)
+
+    n_agent_pool = sort_fn(range(0, N_AGENT_END), u_n)[:48]
+    n_obj_pool = sort_fn(range(N_AGENT_END, N_T1_PRIME), u_n)[:60]
+    n_all_pool = n_agent_pool[:30] + n_obj_pool
+    n2_pool = sort_fn(range(0, N_T1_PRIME), u_n)[:85]
+
+    prime_r1_idxs = list(range(0, A_R1_UNIV_PRIME)) + list(range(A_R1_UNIV_COUNT, A_R1_UNIV_COUNT + A_R1_MOOD_PRIME))
+    r2_taste_start = A_R1_END + A_R2_UNIV_COUNT
+    prime_r2_idxs = list(range(A_R1_END, A_R1_END + A_R2_UNIV_PRIME)) + list(range(r2_taste_start, r2_taste_start + A_R2_TASTE_PRIME))
+
+    a1_pool = sort_fn(prime_r1_idxs, u_a)[:35]
+    a2_pool = sort_fn(prime_r2_idxs, u_a)[:35]
     a_pool = a1_pool[:24] + a2_pool[:24]
-    v_pool = sort_fn(range(0, v_phys), u_v)[:24] + sort_fn(range(v_phys, v_hab), u_v)[:26]
-    vi_pool = sort_fn(range(0, fwpk["vi_cnt"]), u_vi)[:32]
-    adv_pool = sort_fn(range(0, fwpk["adv_cnt"]), u_adv)[:26]
+    v_pool = sort_fn(range(0, V_PRIME_COUNT), u_v)[:50]
+    vi_pool = sort_fn(range(0, VI_PRIME_COUNT), u_vi)[:36]
+
+    hi_s = 13
+    lo_max = 12
 
     cands: list[dict] = []
     seen: set[tuple] = set()
@@ -195,134 +234,167 @@ def mine_extreme_tier1a_candidates(fwpk: dict, lists: dict, u_n: np.ndarray, u_a
         cands.append(tup)
         return True
 
-    # Template 1 (SVO-Adj): target ~950 candidates
+    # Template 1 (SVO-ObjAdj): N1 + V_tr + Adj + N2 (~650)
     t1_added = 0
     for v in v_pool:
         per_v = 0
-        for n1 in n1_pool:
+        for n1 in n_agent_pool:
             s1 = int(Q_nv[n1, v])
-            if s1 == 0 or (desc and s1 < 6) or (not desc and s1 > 4):
+            if s1 < 9 or (desc and s1 < hi_s) or (not desc and s1 > lo_max):
                 continue
             for n2 in n2_pool:
                 if n1 == n2:
                     continue
                 s2 = int(Q_vn[v, n2])
-                if s2 == 0 or (desc and s2 < 6) or (not desc and s1 + s2 > th1 + 1):
+                if s2 < 9 or (desc and s2 < hi_s) or (not desc and s2 > lo_max + 1):
                     continue
                 for a in a_pool:
                     s3 = int(Q_an[a, n2])
-                    if s3 == 0:
+                    if s3 < 9:
                         continue
                     sm = s1 + s2 + s3
-                    if sm < th1 or (not desc and sm > th1 + 1):
+                    if sm < th1 or (not desc and sm > th1 + 2):
                         continue
                     if add_cand((1, n1, v, a, n2), {"template": 1, "n1": n1, "v": v, "a": a, "n2": n2}):
                         t1_added += 1
                         per_v += 1
-                        if per_v >= 28 or t1_added >= 1000:
+                        if per_v >= 22 or t1_added >= 650:
                             break
-                if per_v >= 28 or t1_added >= 1000:
+                if per_v >= 22 or t1_added >= 650:
                     break
-            if per_v >= 28 or t1_added >= 1000:
+            if per_v >= 22 or t1_added >= 650:
                 break
-        if t1_added >= 1000:
+        if t1_added >= 650:
             break
 
-    # Template 2 (SVO-Adv): target ~500 candidates
+    # Template 2 (SubjAdj-SVO): Adj + N1 + V_tr + N2 (~650)
     t2_added = 0
-    for v in v_pool[:35]:
+    for v in v_pool:
         per_v = 0
-        for n1 in n1_pool:
-            s1 = int(Q_nv[n1, v])
-            if s1 == 0 or (desc and s1 < 6) or (not desc and s1 > 4):
+        for n1 in n_agent_pool:
+            s2 = int(Q_nv[n1, v])
+            if s2 < 9 or (desc and s2 < hi_s) or (not desc and s2 > lo_max):
                 continue
-            for n2 in n2_pool[:55]:
-                if n1 == n2:
+            for a in a_pool:
+                s1 = int(Q_an[a, n1])
+                if s1 < 9 or (desc and s1 < hi_s) or (not desc and s1 > lo_max + 1):
                     continue
-                s2 = int(Q_vn[v, n2])
-                if s2 == 0 or (desc and s2 < 6):
-                    continue
-                for adv in adv_pool:
-                    s3 = int(Q_adv_v[adv, v])
-                    if s3 == 0:
+                for n2 in n2_pool:
+                    if n1 == n2:
+                        continue
+                    s3 = int(Q_vn[v, n2])
+                    if s3 < 9:
                         continue
                     sm = s1 + s2 + s3
-                    if sm < th2 or (not desc and sm > th2 + 1):
+                    if sm < th2 or (not desc and sm > th2 + 2):
                         continue
-                    if add_cand((2, n1, adv, v, n2), {"template": 2, "n1": n1, "adv": adv, "v": v, "n2": n2}):
+                    if add_cand((2, a, n1, v, n2), {"template": 2, "a": a, "n1": n1, "v": v, "n2": n2}):
                         t2_added += 1
                         per_v += 1
-                        if per_v >= 20 or t2_added >= 500:
+                        if per_v >= 22 or t2_added >= 650:
                             break
-                if per_v >= 20 or t2_added >= 500:
+                if per_v >= 22 or t2_added >= 650:
                     break
-            if per_v >= 20 or t2_added >= 500:
+            if per_v >= 22 or t2_added >= 650:
                 break
-        if t2_added >= 500:
+        if t2_added >= 650:
             break
 
-    # Template 3 (Royal-Intr): target ~450 candidates
+    # Template 3 (Royal-Intr): Adj1 + Adj2 + N + V_intr (~300)
     t3_added = 0
-    for n in n1_pool:
+    for n in n_all_pool:
         per_n = 0
         for vi in vi_pool:
             s3 = int(Q_nvi[n, vi])
-            if s3 == 0 or (desc and s3 < 6):
+            if s3 < 9 or (desc and s3 < hi_s) or (not desc and s3 > lo_max):
                 continue
             for a1 in a1_pool[:22]:
                 s1 = int(Q_an[a1, n])
-                if s1 == 0 or (desc and s1 < 6):
+                if s1 < 9 or (desc and s1 < hi_s):
                     continue
                 for a2 in a2_pool[:22]:
                     s2 = int(Q_an[a2, n])
-                    if s2 == 0:
+                    if s2 < 9:
                         continue
                     sm = s1 + s2 + s3
-                    if sm < th3 or (not desc and sm > th3 + 1):
+                    if sm < th3 or (not desc and sm > th3 + 2):
                         continue
                     if add_cand((3, a1, a2, n, vi), {"template": 3, "a1": a1, "a2": a2, "n": n, "vi": vi}):
                         t3_added += 1
                         per_n += 1
-                        if per_n >= 16 or t3_added >= 450:
+                        if per_n >= 14 or t3_added >= 300:
                             break
-                if per_n >= 16 or t3_added >= 450:
+                if per_n >= 14 or t3_added >= 300:
                     break
-            if per_n >= 16 or t3_added >= 450:
+            if per_n >= 14 or t3_added >= 300:
                 break
-        if t3_added >= 450:
+        if t3_added >= 300:
             break
 
-    # Template 4 (Spatial-Prep): target ~750 candidates
+    # Template 4 (Spatial-L): Adj + N1 + Prep + N2 (~500)
     t4_added = 0
-    for p in range(fwpk["prep_cnt"]):
+    for p in range(PREP_PRIME_COUNT):
         per_p = 0
-        for n1 in n1_pool:
+        for n1 in n_all_pool:
             s2 = int(Q_n1p[n1, p])
-            if s2 == 0 or (desc and s2 < 6):
+            if s2 < 9 or (desc and s2 < hi_s) or (not desc and s2 > lo_max):
                 continue
             for a in a_pool[:30]:
                 s1 = int(Q_an[a, n1])
-                if s1 == 0 or (desc and s1 < 6):
+                if s1 < 9 or (desc and s1 < hi_s):
                     continue
                 for n2 in n2_pool[:55]:
                     if n1 == n2:
                         continue
                     s3 = int(Q_pn2[p, n2])
-                    if s3 == 0:
+                    if s3 < 9:
                         continue
                     sm = s1 + s2 + s3
-                    if sm < th4 or (not desc and sm > th4 + 1):
+                    if sm < th4 or (not desc and sm > th4 + 2):
                         continue
                     if add_cand((4, a, n1, p, n2), {"template": 4, "a": a, "n1": n1, "p": p, "n2": n2}):
                         t4_added += 1
                         per_p += 1
-                        if per_p >= 35 or t4_added >= 750:
+                        if per_p >= 28 or t4_added >= 500:
                             break
-                if per_p >= 35 or t4_added >= 750:
+                if per_p >= 28 or t4_added >= 500:
                     break
-            if per_p >= 35 or t4_added >= 750:
+            if per_p >= 28 or t4_added >= 500:
                 break
-        if t4_added >= 750:
+        if t4_added >= 500:
+            break
+
+    # Template 5 (Spatial-R): N1 + Prep + Adj + N2 (~500)
+    t5_added = 0
+    for p in range(PREP_PRIME_COUNT):
+        per_p = 0
+        for n1 in n_all_pool:
+            s1 = int(Q_n1p[n1, p])
+            if s1 < 9 or (desc and s1 < hi_s) or (not desc and s1 > lo_max):
+                continue
+            for n2 in n2_pool[:55]:
+                if n1 == n2:
+                    continue
+                s2 = int(Q_pn2[p, n2])
+                if s2 < 9 or (desc and s2 < hi_s):
+                    continue
+                for a in a_pool[:30]:
+                    s3 = int(Q_an[a, n2])
+                    if s3 < 9:
+                        continue
+                    sm = s1 + s2 + s3
+                    if sm < th5 or (not desc and sm > th5 + 2):
+                        continue
+                    if add_cand((5, n1, p, a, n2), {"template": 5, "n1": n1, "p": p, "a": a, "n2": n2}):
+                        t5_added += 1
+                        per_p += 1
+                        if per_p >= 28 or t5_added >= 500:
+                            break
+                if per_p >= 28 or t5_added >= 500:
+                    break
+            if per_p >= 28 or t5_added >= 500:
+                break
+        if t5_added >= 500:
             break
 
     return cands[:target_cands]
@@ -362,7 +434,7 @@ def summarize_neural(rows: list[dict]) -> dict:
     nlls = np.array([r["meanNll"] for r in rows], dtype=np.float64)
     vlps = np.array([r["visualLp"] for r in rows], dtype=np.float64)
     vnlls = np.array([r["visualNll"] for r in rows], dtype=np.float64)
-    t_counts = {str(t): sum(1 for r in rows if r["indices"]["template"] == t) for t in (1, 2, 3, 4)}
+    t_counts = {str(t): sum(1 for r in rows if r["indices"]["template"] == t) for t in (1, 2, 3, 4, 5)}
     return {
         "count": len(rows),
         "templateCounts": t_counts,
@@ -416,7 +488,6 @@ def main() -> None:
     t0 = time.time()
     lists = {
         "preps": (GEN_DIR / "prep.txt").read_text(encoding="utf-8").splitlines(),
-        "advs": (GEN_DIR / "adv.txt").read_text(encoding="utf-8").splitlines(),
         "adjs": (GEN_DIR / "adj.txt").read_text(encoding="utf-8").splitlines(),
         "verbs": (GEN_DIR / "verb.txt").read_text(encoding="utf-8").splitlines(),
         "verbs_intr": (GEN_DIR / "verb_intr.txt").read_text(encoding="utf-8").splitlines(),
@@ -436,15 +507,13 @@ def main() -> None:
     model = AutoModelForCausalLM.from_pretrained("gpt2", local_files_only=True).to(device)
     model.eval()
 
-    # Step 1: Fast unigram slot priors for discovering extreme Tier 1A candidates across all 4 templates
+    # Step 1: Fast unigram slot priors for discovering extreme Tier 1 Prime candidates across all 5 templates
     print("Step 1/5: Computing GPT-2 visual + fluency slot priors...")
     t1 = time.time()
-    n_lim = fwpk["n_t1a"]
-    u_n, _ = score_sentences_exact(model, tok, [f"A vivid illustration of {art[w]} {w}." for w in lists["nouns"][:n_lim]], device, 256)
+    u_n, _ = score_sentences_exact(model, tok, [f"A vivid illustration of {art[w]} {w}." for w in lists["nouns"][:N_T1_PRIME]], device, 256)
     u_a, _ = score_sentences_exact(model, tok, [f"A vivid illustration of {art[w]} {w} box." for w in lists["adjs"][:fwpk["a_hab"]]], device, 256)
-    u_v, _ = score_sentences_exact(model, tok, [f"The fox {w} the lantern." for w in lists["verbs"][:fwpk["v_hab"]]], device, 256)
-    u_vi, _ = score_sentences_exact(model, tok, [f"The lantern {w}." for w in lists["verbs_intr"]], device, 256)
-    u_adv, _ = score_sentences_exact(model, tok, [f"The fox {w} built the raft." for w in lists["advs"]], device, 256)
+    u_v, _ = score_sentences_exact(model, tok, [f"The fox {w} the lantern." for w in lists["verbs"][:V_PRIME_COUNT]], device, 256)
+    u_vi, _ = score_sentences_exact(model, tok, [f"The candle {w}." for w in lists["verbs_intr"][:VI_PRIME_COUNT]], device, 256)
     print(f"  Slot priors ready in {time.time() - t1:.1f}s")
 
     def score_cohort_tuples(tuples: list[dict]) -> list[dict]:
@@ -472,10 +541,10 @@ def main() -> None:
             })
         return rows
 
-    # Step 2: Top 1,000 Tier 1A Sentences
-    print("Step 2/5: Discovering & scoring TRUE Neural Top 1,000 Tier 1A sentences (all 4 templates)...")
+    # Step 2: Top 1,000 Tier 1 Prime Sentences
+    print("Step 2/5: Discovering & scoring TRUE Neural Top 1,000 Tier 1 Prime sentences (all 5 templates)...")
     t2 = time.time()
-    top_cands = mine_extreme_tier1a_candidates(fwpk, lists, u_n, u_a, u_v, u_vi, u_adv, desc=True, target_cands=2500)
+    top_cands = mine_extreme_tier1_candidates(fwpk, u_n, u_a, u_v, u_vi, desc=True, target_cands=2500)
     top_scored = score_cohort_tuples(top_cands)
     top_scored.sort(key=lambda r: -(0.5 * r["totalLp"] + 0.5 * r["visualLp"]))
     top_1000 = pick_diverse_k(top_scored, 1000, max_word=45, max_pair=8)
@@ -484,10 +553,10 @@ def main() -> None:
     assert len(top_1000) == 1000, f"Expected 1000 top rows, got {len(top_1000)}"
     print(f"  Top 1,000 ready in {time.time() - t2:.1f}s (best logP={top_1000[0]['totalLp']:.2f}, visLogP={top_1000[0]['visualLp']:.2f})")
 
-    # Step 3: Bottom 1,000 Tier 1A Sentences
-    print("Step 3/5: Discovering & scoring TRUE Neural Bottom 1,000 Tier 1A sentences (all 4 templates)...")
+    # Step 3: Bottom 1,000 Tier 1 Prime Sentences
+    print("Step 3/5: Discovering & scoring TRUE Neural Bottom 1,000 Tier 1 Prime sentences (all 5 templates)...")
     t3 = time.time()
-    bot_cands = mine_extreme_tier1a_candidates(fwpk, lists, u_n, u_a, u_v, u_vi, u_adv, desc=False, target_cands=2500)
+    bot_cands = mine_extreme_tier1_candidates(fwpk, u_n, u_a, u_v, u_vi, desc=False, target_cands=2500)
     bot_scored = score_cohort_tuples(bot_cands)
     bot_scored.sort(key=lambda r: (0.5 * r["totalLp"] + 0.5 * r["visualLp"]))
     bot_1000 = pick_diverse_k(bot_scored, 1000, max_word=45, max_pair=8)
@@ -496,58 +565,61 @@ def main() -> None:
     assert len(bot_1000) == 1000, f"Expected 1000 bottom rows, got {len(bot_1000)}"
     print(f"  Bottom 1,000 ready in {time.time() - t3:.1f}s (worst logP={bot_1000[0]['totalLp']:.2f}, visLogP={bot_1000[0]['visualLp']:.2f})")
 
-    # Step 4: Locked 1,000-Grid Tier 1A Control + 1,000-Grid Tier 1B Rural Control
-    print("Step 4/5: Scoring locked 1,000-grid Tier 1A Populated + 1,000-grid Tier 1B Rural controls...")
+    # Step 4: Locked 1,000-Grid Tier 1 Prime + Tier 2 Global Urban + Tier 3 Rural Controls
+    print("Step 4/5: Scoring locked 1,000-grid Tier 1 Prime, Tier 2 Urban, and Tier 3 Rural controls...")
     t4 = time.time()
     ctrl_data = json.loads((EVAL_DIR / "habited_control_1000.json").read_text(encoding="utf-8"))
-    ctrl_t1a_tuples = [g["indices"] for g in ctrl_data["habited"]]
-    ctrl_t1a_rows = score_cohort_tuples(ctrl_t1a_tuples)
-    for i, r in enumerate(ctrl_t1a_rows):
-        r["index"] = i
-        r["gridId"] = ctrl_data["habited"][i]["gridId"]
-        r["lat"] = ctrl_data["habited"][i]["lat"]
-        r["lon"] = ctrl_data["habited"][i]["lon"]
 
-    ctrl_t1b_tuples = [g["indices"] for g in ctrl_data["rural"]]
-    ctrl_t1b_rows = score_cohort_tuples(ctrl_t1b_tuples)
-    for i, r in enumerate(ctrl_t1b_rows):
-        r["index"] = i
-        r["gridId"] = ctrl_data["rural"][i]["gridId"]
-        r["lat"] = ctrl_data["rural"][i]["lat"]
-        r["lon"] = ctrl_data["rural"][i]["lon"]
+    def score_ctrl_slice(src_rows: list[dict]) -> tuple[list[dict], list[dict]]:
+        tups = [g["indices"] for g in src_rows]
+        scored = score_cohort_tuples(tups)
+        for i, r in enumerate(scored):
+            r["index"] = i
+            r["gridId"] = src_rows[i]["gridId"]
+            r["lat"] = src_rows[i]["lat"]
+            r["lon"] = src_rows[i]["lon"]
+        return tups, scored
+
+    ctrl_t1_tuples, ctrl_t1_rows = score_ctrl_slice(ctrl_data["habited"])
+    ctrl_t2_tuples, ctrl_t2_rows = score_ctrl_slice(ctrl_data["urban"])
+    ctrl_t3_tuples, ctrl_t3_rows = score_ctrl_slice(ctrl_data["rural"])
     print(f"  Controls scored in {time.time() - t4:.1f}s")
 
-    # Step 5: Live JS FourWordsCodec verification
-    print("Step 5/5: Live-verifying all 4,000 tuples via JS FourWordsCodec...")
+    # Step 5: Live JS FourWordsCodec verification across ALL 5,000 tuples
+    print("Step 5/5: Live-verifying all 5,000 tuples via JS FourWordsCodec...")
     v_top = verify_with_js_codec([r["indices"] for r in top_1000], expected_tier=1)
-    v_ctrl = verify_with_js_codec(ctrl_t1a_tuples, expected_tier=1)
-    v_rural = verify_with_js_codec(ctrl_t1b_tuples, expected_tier=2)
+    v_ctrl = verify_with_js_codec(ctrl_t1_tuples, expected_tier=1)
+    v_urban = verify_with_js_codec(ctrl_t2_tuples, expected_tier=2)
+    v_rural = verify_with_js_codec(ctrl_t3_tuples, expected_tier=3)
     v_bot = verify_with_js_codec([r["indices"] for r in bot_1000], expected_tier=1)
 
-    ctrl_sorted = sorted(ctrl_t1a_rows, key=lambda r: r["totalLp"])
+    ctrl_sorted = sorted(ctrl_t1_rows, key=lambda r: r["totalLp"])
     report = {
-        "version": "v0.2-habited-sentence-and-imagery-benchmark",
+        "version": "v0.3-storybook-sentence-and-imagery-benchmark",
         "model": "gpt2",
         "createdAt": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "elapsedSeconds": round(time.time() - t0, 1),
         "verification": {
             "top1000": v_top,
             "control1000": v_ctrl,
+            "urbanControl1000": v_urban,
             "ruralControl1000": v_rural,
             "bottom1000": v_bot,
         },
         "summary": {
             "top1000": summarize_neural(top_1000),
-            "control1000": summarize_neural(ctrl_t1a_rows),
-            "ruralControl1000": summarize_neural(ctrl_t1b_rows),
+            "control1000": summarize_neural(ctrl_t1_rows),
+            "urbanControl1000": summarize_neural(ctrl_t2_rows),
+            "ruralControl1000": summarize_neural(ctrl_t3_rows),
             "bottom1000": summarize_neural(bot_1000),
         },
         "controlBest20": ctrl_sorted[-20:][::-1],
         "controlWorst20": ctrl_sorted[:20],
         "top1000": top_1000,
         "bottom1000": bot_1000,
-        "control1000": ctrl_t1a_rows,
-        "ruralControl1000": ctrl_t1b_rows,
+        "control1000": ctrl_t1_rows,
+        "urbanControl1000": ctrl_t2_rows,
+        "ruralControl1000": ctrl_t3_rows,
     }
 
     (EVAL_DIR / "habited_sentence_benchmark.json").write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
@@ -560,12 +632,13 @@ def main() -> None:
         encoding="utf-8",
     )
 
-    print(f"\n=== v0.2 SENTENCE-NESS & VISUAL IMAGERY BENCHMARK (GPT-2 EXACT, {time.time()-t0:.1f}s) ===")
+    print(f"\n=== v0.3 STORYBOOK SENTENCE-NESS & VISUAL IMAGERY BENCHMARK (GPT-2 EXACT, {time.time()-t0:.1f}s) ===")
     for label, key in [
-        ("Top 1,000 (Tier 1A)", "top1000"),
-        ("Control 1,000 (Tier 1A)", "control1000"),
-        ("Rural Ctrl 1k (Tier 1B)", "ruralControl1000"),
-        ("Bottom 1,000 (Tier 1A)", "bottom1000"),
+        ("Top 1,000 (T1 Prime)", "top1000"),
+        ("Control 1,000 (T1 Prime)", "control1000"),
+        ("Urban Ctrl 1k (T2 Urban)", "urbanControl1000"),
+        ("Rural Ctrl 1k (T3 Rural)", "ruralControl1000"),
+        ("Bottom 1,000 (T1 Prime)", "bottom1000"),
     ]:
         s = report["summary"][key]
         print(
@@ -573,11 +646,11 @@ def main() -> None:
             f"medPPL={s['medianPpl']:7.1f} | visualLogP={s['visualLpMean']:7.2f} (visPPL={s['visualMedianPpl']:6.1f})"
         )
 
-    print("\n--- Top 15 Tier 1A Sentences (Verified v0.2) ---")
+    print("\n--- Top 15 Tier 1 Prime Sentences (Verified v0.3) ---")
     for r in top_1000[:15]:
         print(f"  #{r['rank']:4d} T{r['indices']['template']} lp={r['totalLp']:6.2f} vis={r['visualLp']:6.2f}  {r['phrase']}")
 
-    print("\n--- Control 1,000 (Tier 1A Populated): Best 10 vs Worst 10 Actual 4m Squares ---")
+    print("\n--- Control 1,000 (Tier 1 Prime): Best 10 vs Worst 10 Actual 4m Squares ---")
     print("  [Best 10]")
     for r in report["controlBest20"][:10]:
         print(f"    T{r['indices']['template']} lp={r['totalLp']:6.2f} vis={r['visualLp']:6.2f}  {r['phrase']:36s} ({r['lat']:+.3f}, {r['lon']:+.3f})")
@@ -585,7 +658,7 @@ def main() -> None:
     for r in report["controlWorst20"][:10]:
         print(f"    T{r['indices']['template']} lp={r['totalLp']:6.2f} vis={r['visualLp']:6.2f}  {r['phrase']:36s} ({r['lat']:+.3f}, {r['lon']:+.3f})")
 
-    print("\n--- Bottom 15 Tier 1A Sentences (Verified Tier 1A Floor!) ---")
+    print("\n--- Bottom 15 Tier 1 Prime Sentences (Verified Tier 1 Prime Floor!) ---")
     for r in bot_1000[:15]:
         print(f"  #{r['rank']:4d} T{r['indices']['template']} lp={r['totalLp']:6.2f} vis={r['visualLp']:6.2f}  {r['phrase']}")
 

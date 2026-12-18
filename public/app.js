@@ -9,7 +9,7 @@
 import { FourWordsCodec } from '/core/codec.js';
 import { DELTA_LAT_DEG, N_LAT, haversineMeters, latLonToRowCol, nLon } from '/core/grid.js';
 import { TierMask } from '/core/mask.js';
-import { NeuralFourTemplatePacker } from '/core/packer.js';
+import { NeuralStorybookPacker } from '/core/packer.js';
 import { normalizeTokens, parsePhrase, stripSpokenArticles } from '/core/parser.js';
 import { searchOfflineLandmarks } from '/offline_places.js';
 import {
@@ -17,7 +17,7 @@ import {
   getMapProviderChain,
 } from '/tiles.js';
 
-const DATA_VERSION = '0.2.1';
+const DATA_VERSION = '0.3.0';
 
 // DOM refs
 const searchForm = document.getElementById('search-form');
@@ -111,7 +111,17 @@ let dirAbort = null;
 let dirRequestSeq = 0;
 
 function tierShortLabel(tier) {
-  return tier === 1 ? 'Populated' : tier === 2 ? 'Rural' : 'Wilderness';
+  if (tier === 1) return 'Prime';
+  if (tier === 2) return 'Urban';
+  if (tier === 3) return 'Rural';
+  return 'Wilderness';
+}
+
+function tierFullLabel(tier) {
+  if (tier === 1) return 'Prime Populated';
+  if (tier === 2) return 'Global Urban';
+  if (tier === 3) return 'Rural Habited';
+  return 'Wilderness & Ocean';
 }
 
 function buildGoogleMapsUrl({ origin = null, destination = null, mode = 'driving' }) {
@@ -224,14 +234,13 @@ function getFlyToPadding() {
 }
 
 /**
- * Load the v0.2 offline wordlists, 3-tier spatial mask, 3-bit neural DP tables, and phonemes.
+ * Load the v0.3 offline wordlists, 4-tier sharp 2km spatial mask, 4-bit neural DP tables, and phonemes.
  */
 async function loadClientCodec() {
   const q = `?v=${DATA_VERSION}`;
-  const [prepsTxt, advsTxt, adjsTxt, verbsTxt, verbsIntrTxt, nounsTxt, phonemesTxt, maskBuf, tablesBuf] =
+  const [prepsTxt, adjsTxt, verbsTxt, verbsIntrTxt, nounsTxt, phonemesTxt, maskBuf, tablesBuf] =
     await Promise.all([
       fetch(`/data/prep.txt${q}`).then((r) => r.text()),
-      fetch(`/data/adv.txt${q}`).then((r) => r.text()),
       fetch(`/data/adj.txt${q}`).then((r) => r.text()),
       fetch(`/data/verb.txt${q}`).then((r) => r.text()),
       fetch(`/data/verb_intr.txt${q}`).then((r) => r.text()),
@@ -242,14 +251,13 @@ async function loadClientCodec() {
     ]);
 
   const preps = prepsTxt.trim().split('\n');
-  const advs = advsTxt.trim().split('\n');
   const adjs = adjsTxt.trim().split('\n');
   const verbs = verbsTxt.trim().split('\n');
   const verbsIntr = verbsIntrTxt.trim().split('\n');
   const nouns = nounsTxt.trim().split('\n');
   const mask = new TierMask(maskBuf);
-  const packer = new NeuralFourTemplatePacker(tablesBuf);
-  return new FourWordsCodec({ preps, advs, adjs, verbs, verbsIntr, nouns, mask, packer, phonemes: phonemesTxt });
+  const packer = new NeuralStorybookPacker(tablesBuf);
+  return new FourWordsCodec({ preps, adjs, verbs, verbsIntr, nouns, mask, packer, phonemes: phonemesTxt });
 }
 
 let gridBufferBounds = null;
@@ -707,8 +715,7 @@ function showSelectedCell(
   if (expandSheet) setSheetCollapsed(false);
 
   tierBadge.className = `tier-pill t${addr.tier}`;
-  tierBadge.textContent =
-    addr.tier === 1 ? 'Populated' : addr.tier === 2 ? 'Rural Habited' : 'Wilderness & Ocean';
+  tierBadge.textContent = tierFullLabel(addr.tier);
   phraseText.textContent = addr.phrase;
 
   if (repairNote) {
@@ -939,7 +946,7 @@ function buildFourWordDiagnostic(query, { explicit = false } = {}) {
   }
 
   return (
-    `4words phrases match one of 4 vivid templates (e.g. fox.found.warm.cabin, otter.neatly.built.raft, warm.amber.candle.glowed, copper.teapot.under.bridge):` +
+    `4words phrases match one of 5 vivid templates (e.g. fox.found.warm.cabin, golden.owl.watched.harbor, warm.amber.candle.glowed, copper.lantern.under.bridge, otter.beside.mossy.pond):` +
     `<div class="diag-tokens">${pillsHtml}</div>`
   );
 }
@@ -1217,14 +1224,9 @@ document.querySelectorAll('.pill-btn').forEach((btn) => {
     const addr = codec.randomInTier(tier);
     clearSearch();
     showSelectedCell(addr, {
-      caption:
-        tier === 1
-          ? 'Random populated square'
-          : tier === 2
-            ? 'Random rural square'
-            : 'Random wilderness square',
+      caption: `Random ${tierFullLabel(tier).toLowerCase()} square`,
       pan: true,
-      zoom: tier === 1 ? 14 : tier === 2 ? 11 : 6,
+      zoom: tier === 1 ? 15 : tier === 2 ? 14 : tier === 3 ? 11 : 6,
     });
   });
 });

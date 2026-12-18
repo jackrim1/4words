@@ -565,11 +565,16 @@ body.directions-open .explore-pills {
 }
 
 .tier-pill.t2 {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.tier-pill.t3 {
   background: #fef3c7;
   color: #92400e;
 }
 
-.tier-pill.t3 {
+.tier-pill.t4 {
   background: var(--ocean-bg);
   color: var(--ocean-fg);
 }
@@ -1026,7 +1031,7 @@ body.directions-open .explore-pills {
 }
 
 /* Medium tablet / narrow desktop: move explore pills below search so they never collide with layer switcher */
-@media (max-width: 1080px) and (min-width: 721px) {
+@media (max-width: 1180px) and (min-width: 721px) {
   .explore-pills {
     top: 68px;
     left: 14px;

@@ -40,7 +40,6 @@ from semantic_classes import (
     A_ROYAL_1_UNIV,
     A_TASTE_ONLY,
     A_TOTAL_COUNT,
-    ADV_COUNT,
     BAD_ADJS_STAGE1,
     BAD_VERBS_STAGE1,
     EXTRA_ANIMATE_NOUNS,
@@ -50,8 +49,9 @@ from semantic_classes import (
     N_ANIM_COUNT,
     N_FOOD_COUNT,
     N_FORCE_COUNT,
-    N_T1A_COUNT,
-    N_T1B_COUNT,
+    N_T1_PRIME,
+    N_T2_URBAN,
+    N_T3_RURAL,
     N_TOTAL_COUNT,
     NON_ANIMAL_FINAL,
     PREP_COUNT,
@@ -60,9 +60,9 @@ from semantic_classes import (
     V_HAB_COUNT,
     V_PHYS_COUNT,
     V_PHYS_STRICT,
+    V_PRIME_COUNT,
     V_TOTAL_COUNT,
     VI_COUNT,
-    VIVID_MANNER_ADVERBS,
 )
 from word_filters import (
     CLEAN_IRREGULAR_INTRANS_VERBS,
@@ -162,7 +162,117 @@ STAGE1_EXTRA_BAD_NOUNS = frozenset({
     "courtroom", "coffeehouse", "airport", "freeway", "motorcade", "asphalt",
     "dropper", "eyedropper", "sweetener", "waxwork", "comeback", "expertise",
     "reappraisal", "northeast", "northwest", "southeast", "southwest",
+    # v0.3 mental-imagery & non-visual abstract/sound/medical/jargon leaks purged from all concrete tiers
+    "sigh", "laughter", "fracture", "karate", "mixture", "billion", "million",
+    "trillion", "thousand", "hundred", "blemish", "lumbar", "workup", "node",
+    "wad", "ace", "welt", "receipt", "memo", "insignia", "bottleneck",
+    "investigator", "tranquilizer", "artillery", "teleprompter", "groundwater",
+    "greenback", "celluloid", "defroster", "shredder", "condenser", "transistor",
+    "turbofan", "photometer", "magnetometer", "breathalyzer", "resettlement",
+    "insinuation", "chronology", "elitism", "efficiency", "jealousy", "bibliography",
+    "surgery", "cockroach", "commode", "dumpster", "junkyard", "webpage", "lottery",
+    "contract", "invoice", "methane", "sharpie", "bailiff", "cursor", "template",
+    "newscast", "landline", "warplane", "blockade", "wreckage", "werewolf",
+    "outhouse", "gizzard", "gristle", "bathroom", "washroom", "drumbeat", "channel",
 }) - {"sextant"}
+
+# v0.3 hard safety & gross/violent/obscure verb bans across ALL tiers
+V03_BANNED_VERBS = frozenset({
+    "bombed", "peed", "maimed", "stoned", "boned", "pooped", "cocked", "cussed",
+    "soiled", "skinned", "clubbed", "slugged", "whipped", "blinded", "stalked",
+    "stripped", "mounted", "balled", "pricked", "jawed", "pierced", "jabbed",
+    "ditched", "sacked", "cramped", "spiked", "keyed", "barred", "tweaked",
+    "shaved", "smoked", "tooted",
+})
+
+# v0.3 Storybook Prime demotions (kept in T2/T3/T4 for capacity, demoted out of Tier 1 Prime!)
+PRIME_DEMOTE_NOUNS = frozenset({
+    "beam", "fluid", "striker", "bran", "supermarket", "chinchilla", "anaconda",
+    "platypus", "axolotl", "throttle", "kibble", "gauntlet", "eyepiece", "socket",
+    "pawn", "nylon", "mantle", "outfit", "poster", "spindle", "towboat", "bobsled",
+    "clothespin", "archipelago", "cooker", "vacuum", "blender", "toaster", "printer",
+    "reactor", "piston", "valve", "dynamo", "generator", "flywheel", "bellows",
+    # v0.3.1 spot-audit demotions (events, roles, obscure critters, dull/clinical items)
+    "birth", "concert", "teller", "loot", "fixture", "girdle", "pimento", "stencil",
+    "snapshot", "flytrap", "turbine", "headlight", "backseat", "corridor", "barrier",
+    "sturgeon", "crawfish", "crayfish", "anchovy", "sardine", "mackerel", "herring",
+    "halibut", "haddock", "flounder", "mullet", "minnow", "guppy", "catfish",
+    "piranha", "barnacle", "krill", "mussel", "scallop", "locust", "hornet", "wasp",
+    "spider", "scorpion", "snorer", "washcloth", "backroom", "hairspray", "treadmill",
+    "mousetrap", "clipboard", "blowtorch", "eggplant", "turnip", "radish", "parsnip",
+    "rutabaga", "jicama", "cassava", "taro", "okra", "kale", "chard", "endive",
+    "arugula", "shallot", "leek", "chive", "fennel", "caper", "gherkin", "canola",
+    "millet", "spelt", "quinoa", "tripe", "brisket", "salami", "pastrami", "kipper",
+    "caviar", "kefir", "muesli", "grits", "polenta", "couscous", "chutney", "pesto",
+    "fondue", "goulash", "gumbo", "chowder", "tamale", "enchilada", "calzone",
+    "ravioli", "risotto", "paella", "pilaf", "tempura", "teriyaki", "kimchi",
+    "brioche", "strudel", "baklava", "halva", "nougat", "praline", "marzipan",
+    "dorm", "laser", "repairer", "lozenge", "borax", "talc", "lacquer", "seltzer",
+    "chevron", "squeegee", "placard", "spackle", "earplug", "mothball", "deadbolt",
+    "pantsuit", "jumpsuit", "bankbook", "checkbook", "workbook", "playbook", "logbook",
+    "handset", "clicker", "desktop", "airstrip", "airbase", "airfield", "turnpike",
+    "blacktop", "pavement", "stairwell", "playroom", "ballroom", "newsroom", "drugstore",
+    "eatery", "nightclub", "armory", "barrack", "shipyard", "barnyard", "pueblo",
+    "commode", "dustbin", "scrubber", "hauler", "sweeper", "paver", "groomer",
+    "brigade", "quintet", "ballgame", "croquet", "lacrosse", "pinball", "swimwear",
+    "eyewear", "woodwork", "postage", "postmark", "shipment", "telegram", "pamphlet",
+    "specimen", "backdrop", "hemline", "ponytail", "kerchief", "stinger", "footstep",
+    "sunspot", "crevice", "sinkhole", "molehill", "bullion", "cacti", "foliage",
+    "pigment", "textile", "corduroy", "cassette", "joystick", "recorder", "intercom",
+    "bullhorn", "cowbell", "goalpost", "plywood", "vitamin", "router", "cleanser",
+    "graffiti", "cookout", "crabmeat", "cornmeal", "breadbox", "matchbox", "fishbowl",
+    "birdcage", "doghouse", "catwalk", "footpath", "walkway", "pathway", "poolside",
+    "hayloft", "longhorn", "humpback", "cylinder", "triangle", "pedestal", "abacus",
+})
+PRIME_DEMOTE_VERBS = frozenset({
+    "banded", "jointed", "propped", "revealed", "detected", "anchored", "braced",
+    "clamped", "taped", "linked", "tested", "solved", "faced", "counted", "warned",
+    "hailed", "rounded", "crumpled", "mashed", "blocked", "bumped", "tipped",
+    "zipped", "marked", "laced", "glued", "dimmed", "etched", "pinned", "shoved",
+    # v0.3.1 spot-audit demotions (awkward/technical/weak-imagery transitive verbs)
+    "poised", "blurred", "streaked", "tagged", "raked", "snagged", "tangled",
+    "muffled", "angled", "ringed", "flanked", "veiled", "warped", "hemmed",
+    "hinged", "rimmed", "dented", "straddled", "wedged", "buckled", "poked",
+    "yanked", "dragged", "dunked", "honed", "cranked", "fused", "reaped",
+    "bagged", "printed", "added", "minded", "scored", "checked", "copied",
+    "aged", "jotted", "paired", "clipped", "fastened", "softened", "hardened",
+    "powered", "contained", "flattened", "widened", "narrowed", "loosened",
+    "tightened", "shortened", "lengthened", "aligned", "centered", "grouped",
+    "matched", "merged", "welded", "bolted", "soldered", "riveted", "caulked",
+    "grouted", "plastered", "mortared", "shingled", "slated", "planked", "decked",
+    "floored", "paved", "fenced", "walled", "hedged", "gated", "tunneled",
+    "trenched", "dredged", "excavated", "quarried", "mined", "panned", "winnowed",
+    "threshed", "baled", "racked", "shelved", "crated", "boxed", "sacked",
+    "barreled", "casked", "kegged", "jarred", "corked", "stoppered", "capped",
+    "lidded", "swaddled", "lashed", "belted", "cinched", "girded", "harnessed",
+    "yoked", "hitched", "bridled", "saddled", "reined", "haltered", "leashed",
+    "tethered", "penned", "corralled", "stabled", "kenneled", "fished", "reeled",
+    "snapped", "stowed", "untied", "swiped", "rubbed", "drained", "bowed",
+    "bought", "sold", "sent", "met", "won", "changed", "formed", "stopped",
+})
+PRIME_DEMOTE_ADJS = frozenset({
+    "steely", "bubbly", "squat", "buoyant", "knotty", "rural", "retro", "handheld",
+    "tubular", "clunky", "craggy", "droopy", "flaky", "gritty", "lumpy", "murky",
+    "papery", "porous", "puny", "rubbery", "scaly", "soapy", "sooty", "soupy",
+    "spongy", "stubby", "stumpy", "tinny", "tubby", "tufty", "waxy", "weedy",
+    "wiry", "wrinkly", "chummy", "gruff", "nosy", "pesky", "scrappy", "sneaky",
+    # v0.3.1 spot-audit demotions (awkward/jarring/over-specific adjectives)
+    "spiny", "spiky", "sporty", "molten", "choppy", "patchy", "inky", "dressy",
+    "urban", "liquid", "ashy", "ashen", "stark", "sedate", "swampy", "marshy",
+    "nippy", "raspy", "oblong", "frothy", "cushy", "jazzy", "idle", "indoor",
+    "outdoor", "concrete", "mineral", "handmade", "homemade", "western", "eastern",
+    "southern", "northern", "modern", "chunky", "snappy", "bent", "shaggy",
+    "comfy", "bulky", "bumpy", "boxy", "bendy", "blunt", "brittle", "coarse",
+    "creaky", "crinkly", "crooked", "crumbly", "crusty", "dense", "dizzy",
+    "drafty", "drippy", "dull", "filmy", "fizzy", "fragile", "giddy", "grainy",
+    "hefty", "humid", "jagged", "jaunty", "lanky", "leaky", "limber", "matte",
+    "opaque", "peppy", "perky", "plucky", "pointy", "prickly", "rigid", "roomy",
+    "ruddy", "rusty", "salty", "sepia", "sheer", "slick", "slender", "smoky",
+    "soggy", "sparse", "stiff", "stocky", "stoic", "stout", "stray", "stretchy",
+    "stubborn", "sunken", "supple", "tacky", "tame", "tangy", "tartan", "teeny",
+    "teensy", "thorny", "tight", "tough", "tropic", "tropical", "umber", "upbeat",
+    "upright", "wary", "watery", "zippy", "zigzag", "full", "empty", "firm",
+})
 
 # Extra vivid visual/sensory adjectives to ensure clean 750 after purging non-visuals
 EXTRA_VISUAL_ADJS = [
@@ -339,50 +449,17 @@ def main() -> None:
     used_prons: dict[str, str] = {}
 
     # ------------------------------------------------------------------
-    # 1. PREPOSITIONS (prep.txt, 20)
+    # 1. PREPOSITIONS (prep.txt, 26) — ZERO adverbs in v0.3!
     # ------------------------------------------------------------------
     prep_cands = [w for w in SPATIAL_PREPS if is_valid_prep(w)]
     preps, prep_drop = deduplicate_phonetic(prep_cands, cmu, used_prons)
     assert len(preps) == PREP_COUNT, f"Expected {PREP_COUNT} preps, got {len(preps)}"
     used_words.update(preps)
+    advs: list[str] = []  # v0.3 eliminates adverbs globally!
 
-    # ------------------------------------------------------------------
-    # 2. MANNER ADVERBS (adv.txt, 140 — strictly curated vivid manner adverbs!)
-    # ------------------------------------------------------------------
-    adv_pool: set[str] = set()
-    for w in VIVID_MANNER_ADVERBS:
-        if (
-            w not in used_words
-            and w not in BAD_ADVERBS_FINAL
-            and is_valid_adv(w)
-            and w in brys
-            and brys[w]["pk"] >= 0.88
-            and not is_spelling_tricky(w)
-            and syllable_count(w, cmu) <= 3
-        ):
-            adv_pool.add(w)
-
-    adv_scored = []
-    for w in adv_pool:
-        d = brys[w]
-        sc = (
-            freq_points(d["freq"]) * 0.9
-            + known_points(d["pk"]) * 0.9
-            + brevity_points(w, cmu)
-            + speech_imagery_bonus(w, d, cmu)
-            + (8.0 if w in VIVID_MANNER_ADVERBS else 0.0)
-        )
-        adv_scored.append((sc, w))
-    adv_scored.sort(key=lambda x: (-x[0], x[1]))
-    adv_kept, adv_drop = deduplicate_phonetic([w for _, w in adv_scored], cmu, used_prons)
-    assert len(adv_kept) >= ADV_COUNT, f"Only {len(adv_kept)} clean adverbs; need {ADV_COUNT}"
-    # Only keep the top ADV_COUNT and re-sync used_prons so unused adverbs don't block other slots!
-    advs = adv_kept[:ADV_COUNT]
-    used_words.update(advs)
-
-    # Rebuild exact reserved pron map from committed slots (preps + advs)
+    # Rebuild exact reserved pron map from committed slots (preps)
     used_prons.clear()
-    deduplicate_phonetic(preps + advs, cmu, used_prons)
+    deduplicate_phonetic(preps, cmu, used_prons)
 
     # ------------------------------------------------------------------
     # 3. VISUAL / SENSORY ATTRIBUTIVE ADJECTIVES (adj.txt, 600 — 100% CURATED SAFE LISTS ONLY!)
@@ -418,6 +495,8 @@ def main() -> None:
         )
         if w.endswith(("ative", "itive", "atory", "ical", "istic", "esque", "arian")):
             sc -= 12.0
+        if w in PRIME_DEMOTE_ADJS:
+            sc -= 35.0
         adj_scored.append((sc, w))
     adj_scored.sort(key=lambda x: (-x[0], x[1]))
 
@@ -468,9 +547,9 @@ def main() -> None:
     deduplicate_phonetic(preps + advs + adjs, cmu, used_prons)
 
     # ------------------------------------------------------------------
-    # 4. TRANSITIVE PAST VERBS (verb.txt, 560: 160 V_PHYS + 320 V_AGENT + 80 T3)
+    # 4. TRANSITIVE PAST VERBS (verb.txt, 600: 100 V_PHYS + 340 V_AGENT + 160 T4)
     # ------------------------------------------------------------------
-    banned_v = EXTRA_VERB_BLOCKLIST | BANNED_POOR_VERBS | BAD_VERBS_STAGE1
+    banned_v = EXTRA_VERB_BLOCKLIST | BANNED_POOR_VERBS | BAD_VERBS_STAGE1 | V03_BANNED_VERBS
     v_pool: set[str] = set()
     for w in list(TRANSITIVE_ED_VERBS) + list(HIGH_VERSATILITY_VERBS) + list(CLEAN_IRREGULAR_PAST_VERBS) + list(V_PHYS_STRICT):
         if w not in used_words and w not in banned_v and is_valid_verb(w):
@@ -507,6 +586,8 @@ def main() -> None:
         )
         if w.startswith("un") and len(w) >= 8:
             sc -= 5.0
+        if w in PRIME_DEMOTE_VERBS:
+            sc -= 35.0
         v_scored.append((sc, w))
     v_scored.sort(key=lambda x: (-x[0], x[1]))
 
@@ -529,11 +610,11 @@ def main() -> None:
     deduplicate_phonetic(preps + advs + adjs + verbs, cmu, used_prons)
 
     # ------------------------------------------------------------------
-    # 5. INTRANSITIVE PAST VERBS (verb_intr.txt, 200)
+    # 5. INTRANSITIVE PAST VERBS (verb_intr.txt, 180)
     # ------------------------------------------------------------------
     vi_pool: set[str] = set()
     for w in INTRANSITIVE_PAST_VERBS_POOL:
-        if w not in used_words and is_valid_verb_intr(w):
+        if w not in used_words and w not in V03_BANNED_VERBS and is_valid_verb_intr(w):
             vi_pool.add(w)
     vi_scored = []
     for w in vi_pool:
@@ -590,6 +671,13 @@ def main() -> None:
 
         if w in ocean_tech:
             bonus -= 18.0
+        if w in PRIME_DEMOTE_NOUNS:
+            bonus -= 38.0
+        # v0.3 storybook familiarity & brevity boost so everyday visual nouns dominate [0..2050)
+        if d["freq"] >= 25 and d["conc"] >= 4.4 and d["pk"] >= 0.95 and len(w) <= 8:
+            bonus += 14.0
+        elif d["freq"] < 5:
+            bonus -= 14.0
         if w.endswith((
             "tion", "sion", "ment", "ness", "ity", "ance", "ence", "ism",
             "ship", "hood", "logy", "cracy", "ware", "yard", "house", "room",
@@ -618,60 +706,79 @@ def main() -> None:
     n_kept, n_drop = deduplicate_phonetic([w for _, w in n_scored], cmu, temp_prons)
     assert len(n_kept) >= N_TOTAL_COUNT, f"Only {len(n_kept)} clean Brysbaert nouns; need {N_TOTAL_COUNT}"
 
-    # Partition top 8,500 into exact blocks (STRICT Conc.M >= 3.65 & pk >= 0.85 for Tier 1A!)
+    # Partition top 8,800 into exact v0.3 4-tier blocks:
+    #   [0..320)      N_ANIM     (iconic creatures)
+    #   [320..460)    N_FORCE    (natural forces & moving vehicles; zero appliances!)
+    #   [460..820)    N_FOOD     (foods, fruits, trees & flowers)
+    #   [820..2050)   N_OBJ_T1   (1,230 ultra-storybook everyday objects, Conc>=4.15, pk>=0.92, CMUdict)
+    #   [2050..3600)  N_OBJ_T2   (1,550 clean concrete objects for Global Urban Tier 2)
+    #   [3600..5200)  N_OBJ_T3   (1,600 concrete objects for Rural Habited Tier 3)
+    #   [5200..8800)  N_DEEP_T4  (3,600 remaining Brysbaert nouns for Wilderness Tier 4)
     top_pool = n_kept[:N_TOTAL_COUNT]
-    n_anim = [w for w in top_pool if w in anim_clean_set and brys[w]["conc"] >= 3.6][:N_ANIM_COUNT]
+    n_anim = [w for w in top_pool if w in anim_clean_set and brys[w]["conc"] >= 3.6 and w not in PRIME_DEMOTE_NOUNS][:N_ANIM_COUNT]
     used_n = set(n_anim)
 
-    n_force = [w for w in top_pool if w not in used_n and w in FORCE_AND_VEHICLE_NOUNS and brys[w]["conc"] >= 3.4][:N_FORCE_COUNT]
+    n_force = [w for w in top_pool if w not in used_n and w in FORCE_AND_VEHICLE_NOUNS and brys[w]["conc"] >= 3.4 and w not in PRIME_DEMOTE_NOUNS][:N_FORCE_COUNT]
     used_n.update(n_force)
 
-    n_food = [w for w in top_pool if w not in used_n and w in FOOD_PLANT_NOUNS and brys[w]["conc"] >= 3.6][:N_FOOD_COUNT]
+    n_food = [w for w in top_pool if w not in used_n and w in FOOD_PLANT_NOUNS and brys[w]["conc"] >= 3.6 and w not in PRIME_DEMOTE_NOUNS][:N_FOOD_COUNT]
     used_n.update(n_food)
 
     rem_n = [w for w in top_pool if w not in used_n]
-    # Guarantee Tier 1A concrete objects are 100% concrete (Conc.M >= 3.65) AND CMUdict-verified!
-    rem_concrete_cmu = [w for w in rem_n if w in cmu and brys[w]["conc"] >= 3.65 and brys[w]["pk"] >= 0.85]
-    rem_concrete_set = set(rem_concrete_cmu)
-    rem_concrete_rest = [w for w in rem_n if w not in rem_concrete_set and brys[w]["conc"] >= 3.65 and brys[w]["pk"] >= 0.85]
-    rem_concrete = rem_concrete_cmu + rem_concrete_rest
-    rem_other = [w for w in rem_n if w not in set(rem_concrete)]
+    # Strict Storybook Tier 1 Prime Objects: CMUdict + Conc.M >= 4.15 + pk >= 0.92 + non-demoted
+    rem_prime = [
+        w for w in rem_n
+        if w in cmu and w not in PRIME_DEMOTE_NOUNS and brys[w]["conc"] >= 4.15 and brys[w]["pk"] >= 0.92
+    ]
+    rem_prime_set = set(rem_prime)
+    rem_concrete = [
+        w for w in rem_n
+        if w not in rem_prime_set and brys[w]["conc"] >= 3.65 and brys[w]["pk"] >= 0.85
+    ]
+    rem_concrete_set = set(rem_concrete)
+    rem_other = [w for w in rem_n if w not in rem_prime_set and w not in rem_concrete_set]
 
-    need_obj_t1a = N_T1A_COUNT - (len(n_anim) + len(n_force) + len(n_food))
-    need_obj_t1b = N_T1B_COUNT - N_T1A_COUNT
-    assert len(rem_concrete) >= need_obj_t1a, f"Only {len(rem_concrete)} concrete T1A objects; need {need_obj_t1a}"
+    need_obj_t1 = N_T1_PRIME - (len(n_anim) + len(n_force) + len(n_food))
+    need_obj_t2 = N_T2_URBAN - N_T1_PRIME
+    need_obj_t3 = N_T3_RURAL - N_T2_URBAN
 
-    n_obj_t1a = rem_concrete[:need_obj_t1a]
-    rem_after_t1a = rem_concrete[need_obj_t1a:] + rem_other
-    n_obj_t1b = rem_after_t1a[:need_obj_t1b]
-    n_deep_t3 = rem_after_t1a[need_obj_t1b:]
+    all_concrete_ordered = rem_prime + rem_concrete + rem_other
+    assert len(rem_prime) >= need_obj_t1, f"Only {len(rem_prime)} strict storybook T1 objects; need {need_obj_t1}"
+
+    n_obj_t1 = all_concrete_ordered[:need_obj_t1]
+    n_obj_t2 = all_concrete_ordered[need_obj_t1 : need_obj_t1 + need_obj_t2]
+    n_obj_t3 = all_concrete_ordered[need_obj_t1 + need_obj_t2 : need_obj_t1 + need_obj_t2 + need_obj_t3]
+    n_deep_t4 = all_concrete_ordered[need_obj_t1 + need_obj_t2 + need_obj_t3 :]
 
     assert len(n_anim) == N_ANIM_COUNT, f"N_ANIM: {len(n_anim)} != {N_ANIM_COUNT}"
     assert len(n_force) == N_FORCE_COUNT, f"N_FORCE: {len(n_force)} != {N_FORCE_COUNT}"
     assert len(n_food) == N_FOOD_COUNT, f"N_FOOD: {len(n_food)} != {N_FOOD_COUNT}"
-    assert len(n_obj_t1a) == need_obj_t1a
-    assert len(n_obj_t1b) == need_obj_t1b
-    assert len(n_deep_t3) == N_TOTAL_COUNT - N_T1B_COUNT
+    assert len(n_obj_t1) == need_obj_t1
+    assert len(n_obj_t2) == need_obj_t2
+    assert len(n_obj_t3) == need_obj_t3
+    assert len(n_deep_t4) == N_TOTAL_COUNT - N_T3_RURAL
 
-    nouns = n_anim + n_force + n_food + n_obj_t1a + n_obj_t1b + n_deep_t3
+    nouns = n_anim + n_force + n_food + n_obj_t1 + n_obj_t2 + n_obj_t3 + n_deep_t4
     assert len(nouns) == N_TOTAL_COUNT
 
-    # Final global verification: 0 overlaps AND 0 exact US/RP homophones across ALL 6 lists!
-    all_6 = [("prep", preps), ("adv", advs), ("adj", adjs), ("verb", verbs), ("verb_intr", verbs_intr), ("noun", nouns)]
+    # Final global verification: 0 overlaps AND 0 exact US/RP homophones across ALL 5 lists!
+    all_5 = [("prep", preps), ("adj", adjs), ("verb", verbs), ("verb_intr", verbs_intr), ("noun", nouns)]
     seen_all = set()
-    for slot, lst in all_6:
+    for slot, lst in all_5:
         for w in lst:
             assert w not in seen_all, f"Cross-slot overlap: {w} in {slot}"
             seen_all.add(w)
     check_prons: dict[str, str] = {}
-    _, global_drops = deduplicate_phonetic([w for _, lst in all_6 for w in lst], cmu, check_prons)
+    _, global_drops = deduplicate_phonetic([w for _, lst in all_5 for w in lst], cmu, check_prons)
     assert len(global_drops) == 0, f"Global homophone leak: {global_drops[:10]}"
 
-    # Write all 6 wordlists
+    # Write all 5 wordlists (and remove obsolete adv.txt if present)
     GEN_DIR.mkdir(parents=True, exist_ok=True)
+    adv_file = GEN_DIR / "adv.txt"
+    if adv_file.exists():
+        adv_file.unlink()
     for fname, lst in [
         ("prep.txt", preps),
-        ("adv.txt", advs),
         ("adj.txt", adjs),
         ("verb.txt", verbs),
         ("verb_intr.txt", verbs_intr),
@@ -680,9 +787,8 @@ def main() -> None:
         (GEN_DIR / fname).write_text("\n".join(lst) + "\n", encoding="utf-8")
 
     # Build compact phonetic map (word -> primary stress-stripped ARPAbet) for Stage 5 speech recovery!
-    # Stored as compact line-delimited text (or binary) ~140 KB raw / ~42 KB gzipped!
     phon_lines = []
-    for _, lst in all_6:
+    for _, lst in all_5:
         for w in lst:
             prons = cmu.get(w)
             if prons:
@@ -690,23 +796,22 @@ def main() -> None:
     (GEN_DIR / "phonemes.tsv").write_text("\n".join(phon_lines) + "\n", encoding="utf-8")
 
     # Summary stats
-    t1a_nouns = nouns[:N_T1A_COUNT]
-    avg_conc_t1a = sum(brys[w]["conc"] for w in t1a_nouns) / len(t1a_nouns)
-    avg_sd_t1a = sum(brys[w]["conc_sd"] for w in t1a_nouns) / len(t1a_nouns)
-    avg_syl_t1a = sum(syllable_count(w, cmu) for w in t1a_nouns) / len(t1a_nouns)
-    tricky_t1a = sum(1 for w in t1a_nouns if is_spelling_tricky(w))
+    t1_nouns = nouns[:N_T1_PRIME]
+    avg_conc_t1 = sum(brys[w]["conc"] for w in t1_nouns) / len(t1_nouns)
+    avg_sd_t1 = sum(brys[w]["conc_sd"] for w in t1_nouns) / len(t1_nouns)
+    avg_syl_t1 = sum(syllable_count(w, cmu) for w in t1_nouns) / len(t1_nouns)
+    tricky_t1 = sum(1 for w in t1_nouns if is_spelling_tricky(w))
 
-    print("=== STAGE 1 GLOBAL 6-SLOT LEXICON BUILT (0 CROSS-SLOT HOMOPHONES!) ===")
+    print("=== v0.3 STAGE 1 GLOBAL 5-SLOT STORYBOOK LEXICON BUILT (0 ADVERBS, 0 CROSS-SLOT HOMOPHONES!) ===")
     print(f"  prep.txt      : {len(preps):5d} | {preps}")
-    print(f"  adv.txt       : {len(advs):5d} | head: {advs[:12]} | tail: {advs[-8:]}")
-    print(f"  adj.txt       : {len(adjs):5d} | R1_U={len(a_r1_univ)}, R1_M={len(a_r1_mood)}, R2_U={len(a_r2_univ)}, R2_T={len(a_r2_taste)}, T3={len(a_t3)}")
-    print(f"                  R1 head: {a_r1_univ[:10]} | Mood: {a_r1_mood[:10]} | R2 head: {a_r2_univ[:10]} | Taste: {a_r2_taste[:10]}")
-    print(f"  verb.txt      : {len(verbs):5d} | V_PHYS={len(v_phys)}, V_AGENT={len(v_agent)}, T3={len(v_t3)}")
+    print(f"  adj.txt       : {len(adjs):5d} | R1_U={len(a_r1_univ)}, R1_M={len(a_r1_mood)}, R2_U={len(a_r2_univ)}, R2_T={len(a_r2_taste)}, T4={len(a_t3)}")
+    print(f"                  R1 head: {a_r1_univ[:12]} | R2 head: {a_r2_univ[:12]}")
+    print(f"  verb.txt      : {len(verbs):5d} | V_PHYS={len(v_phys)}, V_AGENT={len(v_agent)}, T4={len(v_t3)}")
     print(f"                  PHYS head: {v_phys[:12]} | AGENT head: {v_agent[:12]}")
     print(f"  verb_intr.txt : {len(verbs_intr):5d} | head: {verbs_intr[:14]} | tail: {verbs_intr[-8:]}")
-    print(f"  noun.txt      : {len(nouns):5d} | Anim={len(n_anim)}, Force={len(n_force)}, Food={len(n_food)}, T1A_Obj={len(n_obj_t1a)}, T1B_Obj={len(n_obj_t1b)}, T3={len(n_deep_t3)}")
-    print(f"                  Anim head: {n_anim[:12]} | Force head: {n_force[:12]} | Food head: {n_food[:12]} | Obj head: {n_obj_t1a[:12]}")
-    print(f"  Tier 1A Nouns : avgConc={avg_conc_t1a:.2f}, avgConcSD={avg_sd_t1a:.2f}, avgSyl={avg_syl_t1a:.2f}, trickySpelling={tricky_t1a}/{len(t1a_nouns)} ({tricky_t1a/len(t1a_nouns)*100:.1f}%)")
+    print(f"  noun.txt      : {len(nouns):5d} | Anim={len(n_anim)}, Force={len(n_force)}, Food={len(n_food)}, T1_Obj={len(n_obj_t1)}, T2_Obj={len(n_obj_t2)}, T3_Obj={len(n_obj_t3)}, T4={len(n_deep_t4)}")
+    print(f"                  Anim head: {n_anim[:12]} | Force head: {n_force[:12]} | Food head: {n_food[:12]} | T1 Obj head: {n_obj_t1[:12]} | T1 Obj tail: {n_obj_t1[-12:]}")
+    print(f"  Tier 1 Prime  : {len(t1_nouns)} nouns | avgConc={avg_conc_t1:.2f}, avgConcSD={avg_sd_t1:.2f}, avgSyl={avg_syl_t1:.2f}, trickySpelling={tricky_t1}/{len(t1_nouns)} ({tricky_t1/len(t1_nouns)*100:.1f}%)")
     print(f"  phonemes.tsv  : {len(phon_lines):5d} CMUdict entries ({(GEN_DIR / 'phonemes.tsv').stat().st_size / 1024:.1f} KB raw)")
 
 

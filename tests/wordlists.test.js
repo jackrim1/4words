@@ -42,29 +42,24 @@ function rpCodaKey(phones) {
 }
 
 const preps = loadList('prep.txt');
-const advs = loadList('adv.txt');
 const adjs = loadList('adj.txt');
 const verbs = loadList('verb.txt');
 const verbsIntr = loadList('verb_intr.txt');
 const nouns = loadList('noun.txt');
 
-test('all 6 POS-disjoint v0.2 wordlists have exact specification counts', () => {
+test('all 5 adverb-free POS-disjoint v0.3 wordlists have exact specification counts', () => {
   assert.equal(preps.length, 26);
-  assert.equal(advs.length, 84);
   assert.equal(adjs.length, 600);
   assert.equal(verbs.length, 600);
   assert.equal(verbsIntr.length, 180);
-  assert.equal(nouns.length, 8800);
+  assert.equal(nouns.length, 8600);
+  assert.equal(fs.existsSync(path.join(GEN_DIR, 'adv.txt')), false, 'v0.3 must NOT ship clunky -ly adv.txt');
 });
 
 test('all words obey strict lowercase ASCII [a-z]{3,12} and slot grammar', () => {
   const asciiRe = /^[a-z]{3,12}$/;
   for (const w of preps) {
     assert.match(w, asciiRe, `Bad prep orthography: ${w}`);
-  }
-  for (const w of advs) {
-    assert.match(w, asciiRe, `Bad adv orthography: ${w}`);
-    assert.ok(w.endsWith('ly'), `Adv does not end with -ly: ${w}`);
   }
   for (const w of adjs) {
     assert.match(w, asciiRe, `Bad adj orthography: ${w}`);
@@ -103,10 +98,9 @@ test('all words obey strict lowercase ASCII [a-z]{3,12} and slot grammar', () =>
   }
 });
 
-test('all 6 wordlists have zero internal duplicates and ZERO cross-slot overlaps', () => {
+test('all 5 wordlists have zero internal duplicates and ZERO cross-slot overlaps', () => {
   const slots = [
     ['prep', preps],
-    ['adv', advs],
     ['adj', adjs],
     ['verb', verbs],
     ['verb_intr', verbsIntr],
@@ -126,58 +120,66 @@ test('all 6 wordlists have zero internal duplicates and ZERO cross-slot overlaps
   }
 });
 
-test('semantic blocks place vivid animals, forces, foods, objects, physical verbs, and Royal Order adjs cleanly', () => {
-  const r1Univ = new Set(adjs.slice(0, 200));
-  const r1Mood = new Set(adjs.slice(200, 255));
-  const r2Univ = new Set(adjs.slice(255, 490));
-  const r2Taste = new Set(adjs.slice(490, 520));
+test('v0.3 semantic blocks place vivid animals, genuine forces, foods, storybook objects, physical verbs, singular preps, and Royal Order adjs cleanly', () => {
+  const prepPrime = new Set(preps.slice(0, 23));
+  for (const pluralPrep of ['amid', 'among', 'between']) {
+    assert.ok(!prepPrime.has(pluralPrep), `Plural-only prep "${pluralPrep}" must NOT be in Tier 1 Prime preps[0..22]`);
+  }
+
+  const r1Univ = new Set(adjs.slice(0, 170));
+  const r1Mood = new Set(adjs.slice(170, 220));
+  const r2Univ = new Set(adjs.slice(220, 410));
+  const r2Taste = new Set(adjs.slice(410, 440));
 
   const vPhys = new Set(verbs.slice(0, 100));
-  const vAgent = new Set(verbs.slice(100, 480));
+  const vAgent = new Set(verbs.slice(100, 440));
 
-  const animNouns = new Set(nouns.slice(0, 300));
-  const forceNouns = new Set(nouns.slice(300, 480));
-  const foodNouns = new Set(nouns.slice(480, 840));
-  const t1aObjNouns = new Set(nouns.slice(840, 4300));
+  const animNouns = new Set(nouns.slice(0, 275));
+  const forceNouns = new Set(nouns.slice(275, 390));
+  const foodNouns = new Set(nouns.slice(390, 710));
+  const primeObjNouns = new Set(nouns.slice(710, 1950));
 
   for (const w of ['warm', 'tiny', 'tall', 'round']) {
-    assert.ok(r1Univ.has(w), `Expected R1 universal adj in [0..239]: ${w}`);
+    assert.ok(r1Univ.has(w), `Expected R1 universal adj in [0..169]: ${w}`);
   }
   for (const w of ['brave', 'happy', 'shy', 'proud']) {
-    assert.ok(r1Mood.has(w), `Expected R1 animate-mood adj in [240..299]: ${w}`);
+    assert.ok(r1Mood.has(w), `Expected R1 animate-mood adj in [170..219]: ${w}`);
   }
   for (const w of ['amber', 'wooden', 'copper', 'mossy']) {
-    assert.ok(r2Univ.has(w) || r1Univ.has(w), `Expected vivid visual adj in Habited: ${w}`);
+    assert.ok(r2Univ.has(w) || r1Univ.has(w), `Expected vivid visual adj in Core: ${w}`);
   }
   for (const w of ['tasty', 'spicy', 'crispy', 'ripe']) {
-    assert.ok(r2Taste.has(w), `Expected R2 food-taste adj in [620..649]: ${w}`);
+    assert.ok(r2Taste.has(w), `Expected R2 food-taste adj in [410..439]: ${w}`);
   }
   for (const w of ['dog', 'cat', 'fox', 'owl', 'otter', 'parrot']) {
-    assert.ok(animNouns.has(w), `Expected animate creature in [0..299]: ${w}`);
+    assert.ok(animNouns.has(w), `Expected animate creature in [0..274]: ${w}`);
   }
-  for (const w of ['boat', 'ship', 'train', 'lamp', 'moon', 'clock']) {
-    assert.ok(forceNouns.has(w), `Expected force/vehicle noun in [300..479]: ${w}`);
+  for (const w of ['boat', 'ship', 'train', 'moon', 'sun', 'comet']) {
+    assert.ok(forceNouns.has(w), `Expected genuine force/vehicle noun in [275..389]: ${w}`);
+  }
+  // Stationary household appliances must NOT masquerade as verb-capable forces/vehicles!
+  for (const stationary of ['lamp', 'clock', 'stove', 'fan', 'oven', 'toaster']) {
+    assert.ok(!forceNouns.has(stationary), `Stationary object "${stationary}" must NOT be in Force/Vehicle block`);
   }
   for (const w of ['apple', 'pizza', 'pie', 'peach']) {
-    assert.ok(foodNouns.has(w), `Expected food/plant noun in [480..839]: ${w}`);
+    assert.ok(foodNouns.has(w), `Expected food/plant noun in [390..709]: ${w}`);
   }
   for (const w of ['teapot', 'book', 'boot', 'tent']) {
-    assert.ok(t1aObjNouns.has(w), `Expected concrete object noun in T1A [840..4299]: ${w}`);
+    assert.ok(primeObjNouns.has(w), `Expected concrete object noun in Tier 1 Prime [710..1949]: ${w}`);
   }
   for (const w of ['covered', 'framed', 'mirrored', 'shaded']) {
     assert.ok(vPhys.has(w), `Expected strictly physical verb in V_PHYS[0..99]: ${w}`);
   }
   for (const w of ['built', 'found', 'cooked', 'baked']) {
-    assert.ok(vAgent.has(w), `Expected agentive verb in V_AGENT[100..479]: ${w}`);
+    assert.ok(vAgent.has(w), `Expected agentive verb in V_AGENT[100..439]: ${w}`);
   }
-  // Confirm zero non-physical agentive verbs leaked into V_PHYS
   for (const bad of ['made', 'saved', 'gave', 'fed', 'brought', 'pulled', 'pushed']) {
     assert.ok(!vPhys.has(bad), `Agentive verb "${bad}" should NOT be in V_PHYS`);
   }
 });
 
-test('zero safety-banned, human-role, brand, predicative, or UK/US divergent words appear in any wordlist', () => {
-  const all = new Set([...preps, ...advs, ...adjs, ...verbs, ...verbsIntr, ...nouns]);
+test('zero safety-banned, gross-verb, human-role, brand, predicative, or UK/US divergent words appear in any wordlist', () => {
+  const all = new Set([...preps, ...adjs, ...verbs, ...verbsIntr, ...nouns]);
   const banned = [
     // Classic safety bans
     'child', 'vicar', 'nurse', 'judge', 'king', 'queen', 'farmer', 'clown',
@@ -192,7 +194,7 @@ test('zero safety-banned, human-role, brand, predicative, or UK/US divergent wor
     'valium', 'swastika', 'asshole', 'wanker', 'retard', 'molester', 'pedophile', 'sodomy',
     'bondage', 'erotica', 'switchblade', 'bazooka', 'landmine', 'crematorium', 'funeral',
     'threesome', 'foursome', 'blowjob', 'intercourse', 'foreplay', 'bordello',
-    // Stage 1 audit scrubs (Bottom-1000, Control-1000 & GPT-2 human/brand audit)
+    // Stage 1 + v0.3 audit scrubs
     'behead', 'townspeople', 'gypsy', 'floozy', 'grandmamma', 'ghetto', 'racism',
     'poo', 'yodeler', 'halfback', 'climber', 'commando', 'teamster', 'quitter',
     'nonsmoker', 'meddler', 'pundit', 'baptizer', 'klutz', 'dunce', 'madame',
@@ -206,12 +208,13 @@ test('zero safety-banned, human-role, brand, predicative, or UK/US divergent wor
     'billfold', 'stagehand', 'redial', 'visited',
     'colostomy', 'colonoscopy', 'mammography', 'mastectomy', 'hysterectomy',
     'appendectomy', 'glaucoma', 'lymphoma', 'hematoma', 'frostbite',
-    'sincerely', 'earnestly', 'meekly', 'humbly', 'surely', 'frankly',
+    // v0.3 gross/violent verb scrubs
+    'puked', 'barfed', 'vomited', 'burped', 'farted', 'belched', 'peed', 'pooped',
+    'stabbed', 'strangled', 'murdered', 'killed', 'maimed', 'choked',
   ];
   for (const w of banned) {
     assert.ok(!all.has(w), `Banned word leaked into wordlist: ${w}`);
   }
-  // Nouns like "canopy" belong in noun.txt only, never in adj.txt
   assert.ok(!adjs.includes('canopy'), 'Noun "canopy" leaked into adj.txt');
 
   const sexualOrganRe = /(hymen|clit|vulv|vagin|cervi|uterus|ovar|placen|foreskin|penis|phall|scrot|testic|prostat|urethra|gonad|sperm|semen|orgasm|sodomy|pedoph|molest|swastika|asshole|wanker|bondage|erotic|threesome|foursome|twosome|blowjob|handjob|intercours|foreplay|bordello|stripteas|aphrodis|penetrat|porn|hentai)/;
@@ -220,12 +223,11 @@ test('zero safety-banned, human-role, brand, predicative, or UK/US divergent wor
   }
 });
 
-test('ZERO global CMUdict US & UK-RP homophone collisions WITHIN or ACROSS all 6 slots', () => {
+test('ZERO global CMUdict US & UK-RP homophone collisions WITHIN or ACROSS all 5 slots', () => {
   const cmu = loadCmuDict();
   const seenPron = new Map();
   const slots = [
     ['prep', preps],
-    ['adv', advs],
     ['adj', adjs],
     ['verb', verbs],
     ['verb_intr', verbsIntr],

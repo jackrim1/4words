@@ -1,16 +1,18 @@
 /**
- * End-to-End 4-Word Geo-Addressing Codec v0.2 (Stages 1–4 + 3-Tier C1 + 4-Template Neural DP + Overrides)
+ * End-to-End 4-Word Geo-Addressing Codec v0.3 (4-Tier Sharp 2km Mask + 5 Adverb-Free Storybook Templates)
  *
- * Strictly POS-disjoint 4-Template Architecture (Option B):
- *   Template 1 (SVO-Adj)     : N1 + V_tr + Adj + N2          (e.g. fox.found.warm.cabin)
- *   Template 2 (SVO-Adv)     : N1 + Adv(-ly) + V_tr + N2     (e.g. otter.neatly.built.raft)
- *   Template 3 (Royal-Intr)  : Adj1 + Adj2 + N + V_intr      (e.g. warm.amber.candle.glowed)
- *   Template 4 (Spatial-Prep): Adj + N1 + Prep + N2          (e.g. copper.teapot.under.bridge)
+ * 5 Adverb-Free Storybook Templates (ZERO clunky -ly adverbs anywhere on Earth!):
+ *   Template 1 (SVO-ObjAdj)  : N1 + V_tr + Adj + N2         (e.g. fox · found · warm · cabin)
+ *   Template 2 (SubjAdj-SVO) : Adj + N1 + V_tr + N2         (e.g. golden · owl · watched · harbor)
+ *   Template 3 (Royal-Intr)  : Adj1 + Adj2 + N + V_intr     (e.g. warm · amber · candle · glowed)
+ *   Template 4 (Spatial-L)   : Adj + N1 + Prep + N2         (e.g. copper · lantern · under · bridge)
+ *   Template 5 (Spatial-R)   : N1 + Prep + Adj + N2         (e.g. otter · beside · mossy · pond)
  *
- * 3-Tier Populated/Visited Earth Mask (C1):
- *   Tier 1: Tier 1A · Populated & Visited (<= 30 km + Urban)
- *   Tier 2: Tier 1B · Rural Habited       (30..75 km)
- *   Tier 3: Tier 2  · Wilderness & Oceans
+ * 4-Tier Sharp 2 km Geography (FWMK v4, OSM-fused Kontur + NE 10m Urban + GeoNames + English-First):
+ *   Tier 1: Prime Populated     (~83.3B cells — Ultra-Storybook Core, 0 inanimate verb subjects!)
+ *   Tier 2: Global Urban/Towns  (~572.4B cells — Global cities, suburbs & towns)
+ *   Tier 3: Rural Habited       (~1,291.6B cells — Inhabited countryside & villages)
+ *   Tier 4: Wilderness & Oceans (~29,985.3B cells — Empty steppe, deserts, oceans)
  *
  * Pure ES module (zero deps) — runs identically in Node.js 22+ and modern browsers.
  */
@@ -25,16 +27,18 @@ import { DEFAULT_GENESIS_SEED, FeistelPermuter } from './feistel.js';
 import { GenesisOverrideTable } from './overrides.js';
 
 export const TIER_NAMES = {
-  1: 'Tier 1A · Populated & Visited',
-  2: 'Tier 1B · Rural Habited',
-  3: 'Tier 2 · Wilderness & Oceans',
+  1: 'Tier 1 · Prime Populated',
+  2: 'Tier 2 · Global Urban',
+  3: 'Tier 3 · Rural Habited',
+  4: 'Tier 4 · Wilderness & Oceans',
 };
 
 export const TEMPLATE_NAMES = {
-  1: 'SVO-Adj',
-  2: 'SVO-Adv',
+  1: 'SVO-ObjAdj',
+  2: 'SubjAdj-SVO',
   3: 'Royal-Intr',
-  4: 'Spatial-Prep',
+  4: 'Spatial-L',
+  5: 'Spatial-R',
 };
 
 /**
@@ -57,24 +61,8 @@ export function parsePhonemesTsv(tsvText) {
 }
 
 export class FourWordsCodec {
-  /**
-   * @param {{
-   *   preps: string[],
-   *   advs: string[],
-   *   adjs: string[],
-   *   verbs: string[],
-   *   verbsIntr: string[],
-   *   nouns: string[],
-   *   mask: import('./mask.js').TierMask,
-   *   packer: import('./packer.js').NeuralFourTemplatePacker,
-   *   phonemes?: Map<string, string[]> | string | null,
-   *   permuter?: FeistelPermuter,
-   *   overrides?: GenesisOverrideTable,
-   * }} config
-   */
   constructor({
     preps,
-    advs,
     adjs,
     verbs,
     verbsIntr,
@@ -85,16 +73,14 @@ export class FourWordsCodec {
     permuter = null,
     overrides = null,
   }) {
-    if (!packer) throw new Error('FourWordsCodec v0.2 requires a NeuralFourTemplatePacker instance');
+    if (!packer) throw new Error('FourWordsCodec v0.3 requires a NeuralStorybookPacker instance');
     if (preps.length !== packer.prepCnt) throw new Error(`Expected ${packer.prepCnt} preps, got ${preps.length}`);
-    if (advs.length !== packer.advCnt) throw new Error(`Expected ${packer.advCnt} advs, got ${advs.length}`);
     if (adjs.length !== packer.aTotal) throw new Error(`Expected ${packer.aTotal} adjs, got ${adjs.length}`);
     if (verbs.length !== packer.vTotal) throw new Error(`Expected ${packer.vTotal} verbs, got ${verbs.length}`);
     if (verbsIntr.length !== packer.viCnt) throw new Error(`Expected ${packer.viCnt} verbsIntr, got ${verbsIntr.length}`);
     if (nouns.length !== packer.nTotal) throw new Error(`Expected ${packer.nTotal} nouns, got ${nouns.length}`);
 
     this.preps = preps;
-    this.advs = advs;
     this.adjs = adjs;
     this.verbs = verbs;
     this.verbsIntr = verbsIntr;
@@ -108,11 +94,9 @@ export class FourWordsCodec {
       this.permuter.setTierCapacities(packer.tierCapacities);
     }
 
-    // Disjoint slot lookup maps
+    // 5 strictly disjoint POS lookup maps
     this.prepIndex = new Map();
     preps.forEach((w, i) => this.prepIndex.set(w, i));
-    this.advIndex = new Map();
-    advs.forEach((w, i) => this.advIndex.set(w, i));
     this.adjIndex = new Map();
     adjs.forEach((w, i) => this.adjIndex.set(w, i));
     this.verbIndex = new Map();
@@ -130,10 +114,8 @@ export class FourWordsCodec {
           ? parsePhonemesTsv(phonemes)
           : new Map();
 
-    // Pre-indexed parallel phoneme arrays per slot (null when absent from CMUdict)
     this.slotPhones = {
       prep: preps.map((w) => this.phonemes.get(w) ?? null),
-      adv: advs.map((w) => this.phonemes.get(w) ?? null),
       adj: adjs.map((w) => this.phonemes.get(w) ?? null),
       verb: verbs.map((w) => this.phonemes.get(w) ?? null),
       verbIntr: verbsIntr.map((w) => this.phonemes.get(w) ?? null),
@@ -141,14 +123,9 @@ export class FourWordsCodec {
     };
   }
 
-  /**
-   * Classify a single lowercase word token into its unique disjoint POS slot.
-   */
   classifyToken(tok) {
     let idx = this.prepIndex.get(tok);
     if (idx !== undefined) return { tok, slot: 'prep', idx };
-    idx = this.advIndex.get(tok);
-    if (idx !== undefined) return { tok, slot: 'adv', idx };
     idx = this.adjIndex.get(tok);
     if (idx !== undefined) return { tok, slot: 'adj', idx };
     idx = this.verbIndex.get(tok);
@@ -160,32 +137,25 @@ export class FourWordsCodec {
     return { tok, slot: null, idx: -1 };
   }
 
-  /**
-   * Convert a 4-template tuple to its canonical 4-word English phrase array.
-   */
   tupleToWords(tup) {
     const t = tup.template;
     if (t === 1) return [this.nouns[tup.n1], this.verbs[tup.v], this.adjs[tup.a], this.nouns[tup.n2]];
-    if (t === 2) return [this.nouns[tup.n1], this.advs[tup.adv], this.verbs[tup.v], this.nouns[tup.n2]];
+    if (t === 2) return [this.adjs[tup.a], this.nouns[tup.n1], this.verbs[tup.v], this.nouns[tup.n2]];
     if (t === 3) return [this.adjs[tup.a1], this.adjs[tup.a2], this.nouns[tup.n], this.verbsIntr[tup.vi]];
     if (t === 4) return [this.adjs[tup.a], this.nouns[tup.n1], this.preps[tup.p], this.nouns[tup.n2]];
+    if (t === 5) return [this.nouns[tup.n1], this.preps[tup.p], this.adjs[tup.a], this.nouns[tup.n2]];
     throw new RangeError(`Invalid template: ${t}`);
   }
 
-  /**
-   * Extract clean serializable indices object from unpacked tuple.
-   */
   _extractIndices(tup) {
     if (tup.template === 1) return { template: 1, n1: tup.n1, v: tup.v, a: tup.a, n2: tup.n2 };
-    if (tup.template === 2) return { template: 2, n1: tup.n1, adv: tup.adv, v: tup.v, n2: tup.n2 };
+    if (tup.template === 2) return { template: 2, a: tup.a, n1: tup.n1, v: tup.v, n2: tup.n2 };
     if (tup.template === 3) return { template: 3, a1: tup.a1, a2: tup.a2, n: tup.n, vi: tup.vi };
     if (tup.template === 4) return { template: 4, a: tup.a, n1: tup.n1, p: tup.p, n2: tup.n2 };
+    if (tup.template === 5) return { template: 5, n1: tup.n1, p: tup.p, a: tup.a, n2: tup.n2 };
     throw new RangeError(`Invalid template: ${tup.template}`);
   }
 
-  /**
-   * Encode BigInt gridId -> full address record (without recomputing bbox unless desired).
-   */
   encodeGridId(gridId, includeBbox = true) {
     const gid = typeof gridId === 'bigint' ? gridId : BigInt(gridId);
     const overridePid = this.overrides.lookupByGridId(gid);
@@ -228,9 +198,6 @@ export class FourWordsCodec {
     return result;
   }
 
-  /**
-   * Encode WGS84 (lat, lon) -> full 4-word address record including 4m x 4m bbox.
-   */
   encode(lat, lon) {
     const { row, col } = latLonToRowCol(lat, lon);
     const gridId = rowColToGridId(row, col);
@@ -239,17 +206,14 @@ export class FourWordsCodec {
     return res;
   }
 
-  /**
-   * Decode a 4-template tuple object -> full address record | null (if invalid, retired, or unmapped surplus).
-   */
   decodeTuple(tup, { allowSurplus = false } = {}) {
     if (!tup || typeof tup !== 'object') return null;
     const t = tup.template;
-    if (t === 1 || t === 2 || t === 4) {
+    if (t === 1 || t === 2 || t === 4 || t === 5) {
       if (tup.n1 === tup.n2) return null;
     } else if (t === 3) {
       if (tup.a1 < 0 || tup.a1 >= this.packer.aR1) return null;
-      if (tup.a2 < this.packer.aR1 || tup.a2 >= this.packer.aTotal) return null;
+      if (tup.a2 < this.packer.aR1 || tup.a2 >= this.packer.aCore) return null;
     } else {
       return null;
     }
@@ -264,7 +228,6 @@ export class FourWordsCodec {
     const words = this.tupleToWords(tup);
     const indices = this._extractIndices(tup);
 
-    // 1. Check Genesis Override Table first
     const overrideGid = this.overrides.lookupByPhraseId(phraseId);
     if (overrideGid !== null) {
       return {
@@ -285,12 +248,10 @@ export class FourWordsCodec {
       };
     }
 
-    // 2. Reject retired original phrases from Case A Surplus Pool pins
     if (this.overrides.isRetired(phraseId)) {
       return null;
     }
 
-    // 3. Standard inverse Feistel -> TierMask select
     const tierLocalIdx = this.permuter.unscramble(tier, offset);
     const tierTotal = this.mask.tierTotals[tier];
     if (tierLocalIdx >= tierTotal) {
@@ -333,7 +294,7 @@ export class FourWordsCodec {
   }
 
   /**
-   * Strict canonical decode of a 4-word phrase string across all 4 POS-disjoint templates.
+   * Strict canonical decode across all 5 disjoint slot-sequence templates.
    */
   decode(phrase, opts = {}) {
     const tokens = String(phrase)
@@ -344,15 +305,15 @@ export class FourWordsCodec {
     if (tokens.length !== 4) return null;
 
     const c = tokens.map((tok) => this.classifyToken(tok));
-    // T1: N1 + V_tr + Adj + N2
+    // T1: N1 + V + Adj + N2
     if (c[0].slot === 'noun' && c[1].slot === 'verb' && c[2].slot === 'adj' && c[3].slot === 'noun') {
       return this.decodeTuple({ template: 1, n1: c[0].idx, v: c[1].idx, a: c[2].idx, n2: c[3].idx }, opts);
     }
-    // T2: N1 + Adv + V_tr + N2
-    if (c[0].slot === 'noun' && c[1].slot === 'adv' && c[2].slot === 'verb' && c[3].slot === 'noun') {
-      return this.decodeTuple({ template: 2, n1: c[0].idx, adv: c[1].idx, v: c[2].idx, n2: c[3].idx }, opts);
+    // T2: Adj + N1 + V + N2
+    if (c[0].slot === 'adj' && c[1].slot === 'noun' && c[2].slot === 'verb' && c[3].slot === 'noun') {
+      return this.decodeTuple({ template: 2, a: c[0].idx, n1: c[1].idx, v: c[2].idx, n2: c[3].idx }, opts);
     }
-    // T3: Adj1(R1) + Adj2(R2/T3) + N + V_intr
+    // T3: Adj1(R1) + Adj2(R2) + N + V_intr
     if (c[0].slot === 'adj' && c[1].slot === 'adj' && c[2].slot === 'noun' && c[3].slot === 'verbIntr') {
       return this.decodeTuple({ template: 3, a1: c[0].idx, a2: c[1].idx, n: c[2].idx, vi: c[3].idx }, opts);
     }
@@ -360,11 +321,15 @@ export class FourWordsCodec {
     if (c[0].slot === 'adj' && c[1].slot === 'noun' && c[2].slot === 'prep' && c[3].slot === 'noun') {
       return this.decodeTuple({ template: 4, a: c[0].idx, n1: c[1].idx, p: c[2].idx, n2: c[3].idx }, opts);
     }
+    // T5: N1 + Prep + Adj + N2
+    if (c[0].slot === 'noun' && c[1].slot === 'prep' && c[2].slot === 'adj' && c[3].slot === 'noun') {
+      return this.decodeTuple({ template: 5, n1: c[0].idx, p: c[1].idx, a: c[2].idx, n2: c[3].idx }, opts);
+    }
     return null;
   }
 
   /**
-   * Pick a random mapped 4m cell in the given tier (1, 2, or 3).
+   * Pick a random mapped 4m cell in the given tier (1, 2, 3, or 4).
    */
   randomInTier(tier) {
     const total = this.mask.tierTotals[tier];

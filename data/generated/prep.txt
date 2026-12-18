@@ -3,15 +3,12 @@ across
 against
 along
 alongside
-amid
-among
 around
 atop
 behind
 below
 beneath
 beside
-between
 beyond
 inside
 into
@@ -24,3 +21,6 @@ toward
 under
 underneath
 within
+amid
+among
+between

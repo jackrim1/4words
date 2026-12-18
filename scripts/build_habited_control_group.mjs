@@ -1,8 +1,10 @@
 /**
- * Build deterministic 1,000-grid Tier 1A (Populated & Visited <= 30 km + Urban)
- * AND 1,000-grid Tier 1B (Rural Habited 30..75 km) Control Groups.
+ * Build deterministic 1,000-grid Control Groups across ALL 3 Habited Tiers in v0.3:
+ *   - Tier 1 (`Prime Populated`, 67.7B cells — sharp 2 km Anglosphere + global urban cores)
+ *   - Tier 2 (`Global Urban & Towns`, 587.8B cells)
+ *   - Tier 3 (`Rural Habited`, 1,291.7B cells)
  *
- * Uses locked 64-bit SplitMix64 PRNGs over exact Tier 1 and Tier 2 ranks so every
+ * Uses locked 64-bit SplitMix64 PRNGs over exact Tier 1, 2, and 3 ranks so every
  * Mental Imagery, Speech Clarity & Sentence-ness benchmark is reproducible and
  * apples-to-apples comparable.
  *
@@ -62,33 +64,38 @@ function sampleTier(codec, tier, seed, count) {
   return rows;
 }
 
-const SEED_T1A = 0x4841424954454431n; // "HABITED1"
-const SEED_T1B = 0x4841424954454432n; // "HABITED2"
+const SEED_T1 = 0x4841424954454431n; // "HABITED1" -> Tier 1 Prime Populated
+const SEED_T2 = 0x4841424954454432n; // "HABITED2" -> Tier 2 Global Urban & Towns
+const SEED_T3 = 0x4841424954454433n; // "HABITED3" -> Tier 3 Rural Habited
 const COUNT = 1000;
 
 const codec = loadCodec();
-const habited = sampleTier(codec, 1, SEED_T1A, COUNT);
-const rural = sampleTier(codec, 2, SEED_T1B, COUNT);
+const habited = sampleTier(codec, 1, SEED_T1, COUNT);
+const urban = sampleTier(codec, 2, SEED_T2, COUNT);
+const rural = sampleTier(codec, 3, SEED_T3, COUNT);
 
 fs.mkdirSync(EVAL_DIR, { recursive: true });
 fs.writeFileSync(
   path.join(EVAL_DIR, 'habited_control_1000.json'),
   JSON.stringify(
     {
-      version: 'v0.2-habited-control-1000',
+      version: 'v0.3-habited-control-1000',
       createdAt: new Date().toISOString(),
       seeds: {
-        tier1a: `0x${SEED_T1A.toString(16)}`,
-        tier1b: `0x${SEED_T1B.toString(16)}`,
+        tier1Prime: `0x${SEED_T1.toString(16)}`,
+        tier2Urban: `0x${SEED_T2.toString(16)}`,
+        tier3Rural: `0x${SEED_T3.toString(16)}`,
       },
       tierTotalCells: {
         1: codec.mask.tierTotals[1].toString(),
         2: codec.mask.tierTotals[2].toString(),
         3: codec.mask.tierTotals[3].toString(),
+        4: codec.mask.tierTotals[4].toString(),
       },
-      templates: ['SVO-Adj', 'SVO-Adv', 'Royal-Intr', 'Spatial-Prep'],
+      templates: ['SVO-ObjAdj', 'SubjAdj-SVO', 'Royal-Intr', 'Spatial-L', 'Spatial-R'],
       count: habited.length,
       habited,
+      urban,
       rural,
     },
     null,
@@ -103,8 +110,10 @@ fs.writeFileSync(
   'utf8'
 );
 
-console.log(`Saved ${habited.length} Tier 1A (Populated) + ${rural.length} Tier 1B (Rural Habited) control grids to ${EVAL_DIR}`);
-console.log('\nFirst 15 Tier 1A (Populated <=30km+Urban) control phrases:');
+console.log(
+  `Saved ${habited.length} Tier 1 (Prime) + ${urban.length} Tier 2 (Global Urban) + ${rural.length} Tier 3 (Rural) control grids to ${EVAL_DIR}`
+);
+console.log('\nFirst 15 Tier 1 (Prime Populated) control phrases:');
 for (const x of habited.slice(0, 15)) {
-  console.log(`  ${String(x.index + 1).padStart(2)}. [${x.templateName.padEnd(12)}] ${x.phrase.padEnd(36)} (${x.lat}, ${x.lon})`);
+  console.log(`  ${String(x.index + 1).padStart(2)}. [${x.templateName.padEnd(11)}] ${x.phrase.padEnd(36)} (${x.lat}, ${x.lon})`);
 }

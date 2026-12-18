@@ -16,7 +16,7 @@ import {
   nLon,
 } from './src/core/grid.js';
 import { TierMask } from './src/core/mask.js';
-import { NeuralFourTemplatePacker } from './src/core/packer.js';
+import { NeuralStorybookPacker } from './src/core/packer.js';
 import { parsePhrase } from './src/core/parser.js';
 import { failsafeGeocode } from './src/search_failsafe.js';
 import { failsafeRoute, normalizeMode } from './src/route_failsafe.js';
@@ -43,16 +43,15 @@ const MIME_TYPES = {
 export function loadCodec() {
   const readList = (name) => fs.readFileSync(path.join(GEN_DIR, name), 'utf8').trim().split('\n');
   const preps = readList('prep.txt');
-  const advs = readList('adv.txt');
   const adjs = readList('adj.txt');
   const verbs = readList('verb.txt');
   const verbsIntr = readList('verb_intr.txt');
   const nouns = readList('noun.txt');
   const mask = new TierMask(fs.readFileSync(path.join(GEN_DIR, 'tier_mask.bin')));
-  const packer = new NeuralFourTemplatePacker(fs.readFileSync(path.join(GEN_DIR, 'neural_tables.bin')));
+  const packer = new NeuralStorybookPacker(fs.readFileSync(path.join(GEN_DIR, 'neural_tables.bin')));
   const phonemesPath = path.join(GEN_DIR, 'phonemes.tsv');
   const phonemes = fs.existsSync(phonemesPath) ? fs.readFileSync(phonemesPath, 'utf8') : null;
-  return new FourWordsCodec({ preps, advs, adjs, verbs, verbsIntr, nouns, mask, packer, phonemes });
+  return new FourWordsCodec({ preps, adjs, verbs, verbsIntr, nouns, mask, packer, phonemes });
 }
 
 function serializeAddress(addr) {
@@ -107,6 +106,8 @@ export function buildScenePrompt(words, template = 1) {
     scene = `${articleFor(w0)} ${w0} ${w1} ${w2} that ${w3}`;
   } else if (template === 4) {
     scene = `${articleFor(w0)} ${w0} ${w1} ${w2} ${articleFor(w3)} ${w3}`;
+  } else if (template === 5) {
+    scene = `${articleFor(w0)} ${w0} ${w1} ${articleFor(w2)} ${w2} ${w3}`;
   } else {
     scene = `${articleFor(w0)} ${w0} ${w1} ${articleFor(w2)} ${w2} ${w3}`;
   }
@@ -319,10 +320,9 @@ export function createAppServer(
       if (pathname === '/api/health') {
         return sendJson(res, 200, {
           ok: true,
-          version: '0.2.0-alpha',
+          version: '0.3.0-alpha',
           wordlists: {
             preps: codec.preps.length,
-            advs: codec.advs.length,
             adjs: codec.adjs.length,
             verbs: codec.verbs.length,
             verbsIntr: codec.verbsIntr.length,
@@ -332,6 +332,7 @@ export function createAppServer(
             1: codec.mask.tierTotals[1].toString(),
             2: codec.mask.tierTotals[2].toString(),
             3: codec.mask.tierTotals[3].toString(),
+            4: codec.mask.tierTotals[4].toString(),
           },
         });
       }
@@ -365,8 +366,10 @@ export function createAppServer(
 
       if (pathname === '/api/random') {
         const tier = Number(reqUrl.searchParams.get('tier') || '1');
-        if (tier !== 1 && tier !== 2 && tier !== 3) {
-          return sendJson(res, 400, { error: 'tier must be 1 (Populated), 2 (Rural Habited), or 3 (Wilderness/Ocean)' });
+        if (tier !== 1 && tier !== 2 && tier !== 3 && tier !== 4) {
+          return sendJson(res, 400, {
+            error: 'tier must be 1 (Prime Populated), 2 (Global Urban), 3 (Rural Habited), or 4 (Wilderness/Ocean)',
+          });
         }
         return sendJson(res, 200, serializeAddress(codec.randomInTier(tier)));
       }
@@ -611,7 +614,7 @@ if (isMain) {
   const server = createAppServer(codec);
   server.listen(PORT, '127.0.0.1', () => {
     const ms = (performance.now() - t0).toFixed(0);
-    console.log(`4words Testnet v0.2-alpha map server ready in ${ms}ms`);
+    console.log(`4words Testnet v0.3-alpha map server ready in ${ms}ms`);
     console.log(`  Open: http://127.0.0.1:${PORT}`);
   });
 }

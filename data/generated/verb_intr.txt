@@ -92,7 +92,6 @@ snuggled
 whirled
 sprouted
 simmered
-tooted
 skidded
 wafted
 oinked
@@ -100,6 +99,7 @@ barked
 beeped
 blazed
 boomed
+bumped
 buzzed
 crowed
 flowed
@@ -117,18 +117,19 @@ sighed
 smiled
 snowed
 surged
-tolled
 yelped
 scuttled
 plodded
 trudged
 shivered
+streaked
 saluted
 reclined
 charred
 towered
 waded
 dwindled
+bolted
 gusted
 hooted
 rested
@@ -161,10 +162,8 @@ squawked
 yapped
 chirped
 tiptoed
-crackled
 departed
 waddled
-expanded
 ascended
 receded
 misted
@@ -178,3 +177,4 @@ subsided
 bubbled
 chanted
 coasted
+drifted

@@ -1,15 +1,16 @@
 /**
- * v0.2 Mental Imagery, Speech Clarity & Sentence-ness Metrics + Exact 4-Template Top-1000 / Bottom-1000 Calculator
+ * v0.3 Mental Imagery, Speech Clarity & Sentence-ness Metrics + Exact 5-Template Top-1000 / Bottom-1000 Calculator
  *
  * Pure ES module (zero external dependencies) for fast integration into `npm test`,
  * designed to run alongside the neural GPT-2 sentence-ness & visual-caption evaluator
  * (`scripts/eval_habited_sentences.py`).
  *
- * Supports ALL 4 strictly POS-disjoint Option B templates:
- *   T1 (SVO-Adj)     : N1 + V_tr + Adj + N2
- *   T2 (SVO-Adv)     : N1 + Adv + V_tr + N2
- *   T3 (Royal-Intr)  : Adj1(R1) + Adj2(R2) + N + V_intr
- *   T4 (Spatial-Prep): Adj + N1 + Prep + N2
+ * Supports ALL 5 adverb-free storybook POS-disjoint v0.3 templates:
+ *   T1 (SVO-ObjAdj)  : N1 + V_tr + Adj + N2         (fox found warm cabin)
+ *   T2 (SubjAdj-SVO) : Adj + N1 + V_tr + N2         (golden owl watched harbor)
+ *   T3 (Royal-Intr)  : Adj1(R1) + Adj2(R2) + N + Vi (warm amber candle glowed)
+ *   T4 (Spatial-L)   : Adj + N1 + Prep + N2         (copper lantern under bridge)
+ *   T5 (Spatial-R)   : N1 + Prep + Adj + N2         (otter beside mossy pond)
  */
 
 import fs from 'node:fs';
@@ -82,6 +83,8 @@ export const NON_VISUAL_ADJS = new Set([
   'sincere', 'candid', 'shrewd', 'astute', 'fluent', 'adept', 'capable', 'worthy',
 ]);
 
+export const PLURAL_ONLY_PREPS = new Set(['amid', 'among', 'between']);
+
 export const SPELLING_TRICKY_RE =
   /(gn|kn|wr|ps|mn|ough|eigh|eau|que$|ette$|aire$|eur$|oir$|ois$|sche|tsch|rrh|ae|oe|ii|uu|ph)/;
 export const SPELLING_EASY_PH_ALLOW = new Set([
@@ -103,11 +106,10 @@ export function loadLexiconResources(rootDir) {
 
   const readOpt = (fname) => {
     const p = path.join(genDir, fname);
-    return fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim().split('\n') : [];
+    return fs.existsSync(p) ? fs.readFileSync(p, 'utf8').trim().split('\n').filter(Boolean) : [];
   };
 
   const preps = readOpt('prep.txt');
-  const advs = readOpt('adv.txt');
   const adjs = readOpt('adj.txt');
   const verbs = readOpt('verb.txt');
   const verbsIntr = readOpt('verb_intr.txt');
@@ -150,10 +152,9 @@ export function loadLexiconResources(rootDir) {
     rpMap.get(w).push(rpStr);
   }
 
-  // Detect any US or UK-RP homophones across ALL 6 active wordlists
+  // Detect any US or UK-RP homophones across ALL 5 active wordlists
   const allWordSlots = [
     ['prep', preps],
-    ['adv', advs],
     ['adj', adjs],
     ['verb', verbs],
     ['verb_intr', verbsIntr],
@@ -184,7 +185,7 @@ export function loadLexiconResources(rootDir) {
     }
   }
 
-  return { preps, advs, adjs, verbs, verbsIntr, nouns, brys, sylMap, pronMap, crossHomophoneWords };
+  return { preps, adjs, verbs, verbsIntr, nouns, brys, sylMap, pronMap, crossHomophoneWords };
 }
 
 export function syllableCount(word, sylMap) {
@@ -226,22 +227,26 @@ export function verbStems(verb) {
 
 /**
  * Compute Mental Imagery (0..100) and Speech Clarity (0..100) scores for ANY 4-word phrase
- * across all 4 POS-disjoint templates.
+ * across all 5 adverb-free storybook templates.
  */
-export function evaluateImageryAndSpeech({
-  words,
-  template = 1,
-  nounIndices = [],
-  adjWords = [],
-  verbWord = null,
-  inanimateAgentClash = false,
-  predicativeAdjClash = false,
-  nonNpVerbClash = false,
-  abstractOrLeakClash = false,
-  sameRootClash = false,
-  isAnimSubj = false,
-  isForceOrVehSubj = false,
-}, res) {
+export function evaluateImageryAndSpeech(
+  {
+    words,
+    template = 1,
+    nounIndices = [],
+    adjWords = [],
+    verbWord = null,
+    inanimateAgentClash = false,
+    predicativeAdjClash = false,
+    nonNpVerbClash = false,
+    pluralPrepClash = false,
+    abstractOrLeakClash = false,
+    sameRootClash = false,
+    isAnimSubj = false,
+    isForceOrVehSubj = false,
+  },
+  res
+) {
   const nounWords = nounIndices.map((idx) => res.nouns[idx]);
   const nounEntries = nounWords.map((w) => res.brys.get(w));
 
@@ -259,8 +264,10 @@ export function evaluateImageryAndSpeech({
 
   // 3. Visual Depictability / Scene Drawability (0..25)
   let relationPts = 12;
-  if (template === 3 || template === 4) {
-    relationPts = 12; // Intransitive visual state or spatial preposition is directly drawable!
+  if (template === 4 || template === 5) {
+    relationPts = pluralPrepClash ? 4 : 12; // Singular-grammatical spatial preposition is directly drawable!
+  } else if (template === 3) {
+    relationPts = 12; // Intransitive visual state/action is directly drawable!
   } else {
     if (inanimateAgentClash) relationPts -= 9;
     if (nonNpVerbClash) relationPts -= 8;
@@ -269,22 +276,18 @@ export function evaluateImageryAndSpeech({
   relationPts = Math.max(0, relationPts);
 
   let modPts = 13;
-  if (template === 2) {
-    modPts = 11; // Crisp physical/motion manner adverb
-  } else {
-    const nonVisualCnt = adjWords.filter((w) => NON_VISUAL_ADJS.has(w)).length;
-    if (predicativeAdjClash) modPts -= 9;
-    modPts -= nonVisualCnt * 5;
-  }
+  const nonVisualCnt = adjWords.filter((w) => NON_VISUAL_ADJS.has(w)).length;
+  if (predicativeAdjClash) modPts -= 9;
+  modPts -= nonVisualCnt * 5;
   modPts = Math.max(0, modPts);
 
   // 4. Vivid Scene Unity & Working-Memory Memorability (0..25)
   let unityPts = 0;
-  if (template === 4) unityPts += 10; // Spatial Method-of-Loci scene!
+  if (template === 4 || template === 5) unityPts += 10; // Spatial Method-of-Loci scene!
   else if (template === 3) unityPts += 10; // Single-subject visual state/action!
   else if (isAnimSubj) unityPts += 10;
   else if (isForceOrVehSubj) unityPts += 8;
-  else if (!inanimateAgentClash) unityPts += 6; // Strictly physical spatial/optical verb!
+  else if (!inanimateAgentClash) unityPts += 6;
 
   const pks = words.map((w) => {
     const d = res.brys.get(w) || verbLookup(w, res.brys);
@@ -349,20 +352,23 @@ export function evaluateImageryAndSpeech({
 }
 
 /**
- * Evaluate full structural, Mental Imagery & Speech Clarity diagnostics on ANY v0.2 4-template tuple.
+ * Evaluate full structural, Mental Imagery & Speech Clarity diagnostics on ANY v0.3 5-template tuple.
  */
 export function diagnosePhrase(indices, res, packer = null) {
   const t = indices.template ?? 1;
   const vPhysEnd = packer?.vPhys ?? 100;
-  const nAnimEnd = 300;
-  const nAgentEnd = 480;
+  const nAnimEnd = 275;
+  const nAgentEnd = 390;
 
-  let words, nounIndices, adjWords, verbWord = null;
+  let words, nounIndices, adjWords;
+  let verbWord = null;
   let isAnimSubj = false;
   let isForceOrVehSubj = false;
+  let inanimateVerbSubj = false;
   let inanimateAgentClash = false;
   let predicativeAdjClash = false;
   let nonNpVerbClash = false;
+  let pluralPrepClash = false;
   let sameRootClash = false;
   let dpScoreSum = null;
 
@@ -375,21 +381,24 @@ export function diagnosePhrase(indices, res, packer = null) {
     verbWord = wV;
     isAnimSubj = n1 < nAnimEnd;
     isForceOrVehSubj = n1 >= nAnimEnd && n1 < nAgentEnd;
+    inanimateVerbSubj = n1 >= nAgentEnd;
     inanimateAgentClash = n1 >= nAgentEnd && v >= vPhysEnd;
     predicativeAdjClash = PREDICATIVE_OR_AWKWARD_ADJS.has(wA);
     nonNpVerbClash = NON_CONCRETE_NP_VERBS.has(wV);
     const st = verbStems(wV);
     sameRootClash = st.has(wN1) || st.has(wN2);
   } else if (t === 2) {
-    const { n1, adv, v, n2 } = indices;
-    const wN1 = res.nouns[n1], wAdv = res.advs[adv], wV = res.verbs[v], wN2 = res.nouns[n2];
-    words = [wN1, wAdv, wV, wN2];
+    const { a, n1, v, n2 } = indices;
+    const wA = res.adjs[a], wN1 = res.nouns[n1], wV = res.verbs[v], wN2 = res.nouns[n2];
+    words = [wA, wN1, wV, wN2];
     nounIndices = [n1, n2];
-    adjWords = [];
+    adjWords = [wA];
     verbWord = wV;
     isAnimSubj = n1 < nAnimEnd;
     isForceOrVehSubj = n1 >= nAnimEnd && n1 < nAgentEnd;
+    inanimateVerbSubj = n1 >= nAgentEnd;
     inanimateAgentClash = n1 >= nAgentEnd && v >= vPhysEnd;
+    predicativeAdjClash = PREDICATIVE_OR_AWKWARD_ADJS.has(wA);
     nonNpVerbClash = NON_CONCRETE_NP_VERBS.has(wV);
     const st = verbStems(wV);
     sameRootClash = st.has(wN1) || st.has(wN2);
@@ -405,7 +414,7 @@ export function diagnosePhrase(indices, res, packer = null) {
     predicativeAdjClash = PREDICATIVE_OR_AWKWARD_ADJS.has(wA1) || PREDICATIVE_OR_AWKWARD_ADJS.has(wA2);
     const st = verbStems(wVi);
     sameRootClash = st.has(wN);
-  } else {
+  } else if (t === 4) {
     const { a, n1, p, n2 } = indices;
     const wA = res.adjs[a], wN1 = res.nouns[n1], wP = res.preps[p], wN2 = res.nouns[n2];
     words = [wA, wN1, wP, wN2];
@@ -414,11 +423,22 @@ export function diagnosePhrase(indices, res, packer = null) {
     isAnimSubj = n1 < nAnimEnd;
     isForceOrVehSubj = n1 >= nAnimEnd && n1 < nAgentEnd;
     predicativeAdjClash = PREDICATIVE_OR_AWKWARD_ADJS.has(wA);
+    pluralPrepClash = PLURAL_ONLY_PREPS.has(wP);
+  } else {
+    const { n1, p, a, n2 } = indices;
+    const wN1 = res.nouns[n1], wP = res.preps[p], wA = res.adjs[a], wN2 = res.nouns[n2];
+    words = [wN1, wP, wA, wN2];
+    nounIndices = [n1, n2];
+    adjWords = [wA];
+    isAnimSubj = n1 < nAnimEnd;
+    isForceOrVehSubj = n1 >= nAnimEnd && n1 < nAgentEnd;
+    predicativeAdjClash = PREDICATIVE_OR_AWKWARD_ADJS.has(wA);
+    pluralPrepClash = PLURAL_ONLY_PREPS.has(wP);
   }
 
   if (packer) {
     const cls = packer.classifyTuple({ ...indices, template: t });
-    dpScoreSum = cls.scoreSum;
+    dpScoreSum = cls.score ?? cls.scoreSum ?? null;
   }
 
   const nounWords = nounIndices.map((idx) => res.nouns[idx]);
@@ -432,6 +452,7 @@ export function diagnosePhrase(indices, res, packer = null) {
     predicativeAdjClash ||
     inanimateAgentClash ||
     nonNpVerbClash ||
+    pluralPrepClash ||
     abstractOrLeakClash ||
     sameRootClash;
 
@@ -453,6 +474,7 @@ export function diagnosePhrase(indices, res, packer = null) {
       inanimateAgentClash,
       predicativeAdjClash,
       nonNpVerbClash,
+      pluralPrepClash,
       abstractOrLeakClash,
       sameRootClash,
       isAnimSubj,
@@ -461,11 +483,9 @@ export function diagnosePhrase(indices, res, packer = null) {
     res
   );
 
-  // Composite Sentence-ness + Imagery + Speech quality score (0..100+ scale)
-  let score =
-    imgSpeech.mentalImagery * 0.55 +
-    imgSpeech.speechClarity * 0.25 +
-    (dpScoreSum !== null ? dpScoreSum * 1.4 : 15);
+  // Composite Sentence-ness + Imagery + Speech quality score (normalized for 4-bit 0..45 DP sums)
+  const dpPts = dpScoreSum !== null ? (dpScoreSum / 45) * 30 : 15;
+  let score = imgSpeech.mentalImagery * 0.55 + imgSpeech.speechClarity * 0.25 + dpPts;
   if (anyClash) score -= 20;
 
   return {
@@ -486,9 +506,11 @@ export function diagnosePhrase(indices, res, packer = null) {
     nounConcAvg,
     isAnimSubj,
     isForceOrVehSubj,
+    inanimateVerbSubj,
     predicativeAdjClash,
     inanimateAgentClash,
     nonNpVerbClash,
+    pluralPrepClash,
     abstractOrLeakClash,
     sameRootClash,
     anyClash,
@@ -505,7 +527,7 @@ export function summarizeCohort(diags) {
   const sps = diags.map((d) => d.speechClarity).sort((a, b) => a - b);
   const q = (arr, p) => arr[Math.min(n - 1, Math.max(0, Math.floor(p * (n - 1))))];
 
-  const templateCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  const templateCounts = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0 };
   for (const d of diags) templateCounts[d.template] = (templateCounts[d.template] || 0) + 1;
 
   return {
@@ -539,9 +561,11 @@ export function summarizeCohort(diags) {
     avgConcSd: Number(mean((d) => d.avgConcSd).toFixed(2)),
     animSubjPct: Number(pct((d) => d.isAnimSubj).toFixed(1)),
     animOrForceSubjPct: Number(pct((d) => d.isAnimSubj || d.isForceOrVehSubj).toFixed(1)),
+    inanimateVerbSubjPct: Number(pct((d) => d.inanimateVerbSubj).toFixed(1)),
     inanimateAgentClashPct: Number(pct((d) => d.inanimateAgentClash).toFixed(1)),
     predicativeAdjClashPct: Number(pct((d) => d.predicativeAdjClash).toFixed(1)),
     nonNpVerbClashPct: Number(pct((d) => d.nonNpVerbClash).toFixed(1)),
+    pluralPrepClashPct: Number(pct((d) => d.pluralPrepClash).toFixed(1)),
     abstractOrLeakPct: Number(pct((d) => d.abstractOrLeakClash).toFixed(1)),
     sameRootClashPct: Number(pct((d) => d.sameRootClash).toFixed(1)),
     clashFreePct: Number(pct((d) => !d.anyClash).toFixed(1)),
@@ -549,13 +573,16 @@ export function summarizeCohort(diags) {
 }
 
 /**
- * Compute Exact Tier 1A Top-K and Bottom-K valid sentences across ALL 4 POS-disjoint templates
- * inside the live NeuralFourTemplatePacker (`tier === 1`, exact 3-bit DP thresholds, N1 != N2).
+ * Compute Exact Tier 1 Prime Top-K and Bottom-K valid sentences across ALL 5 storybook templates
+ * inside the live NeuralStorybookPacker (`tier === 1`, exact 4-bit DP thresholds, N1 != N2).
  */
 export function computeStructuralTopBottom(res, packer, { k = 1000, maxPerWord = 10 } = {}) {
-  const nLim = packer.nT1A;
+  const nPrime = Math.min(2200, packer.nCore);
+  const nAgentEnd = 390;
+  const vPrime = Math.min(270, packer.vHab);
+  const viPrime = Math.min(150, packer.viCnt);
+  const prepPrime = Math.min(23, packer.prepCnt);
 
-  // Per-word imagery + speech desirability score for selecting extreme candidates quickly
   const wordVal = (w, isNoun = false) => {
     const d = res.brys.get(w) || verbLookup(w, res.brys);
     const conc = d?.conc ?? (isNoun ? 3.5 : 3.2);
@@ -566,23 +593,31 @@ export function computeStructuralTopBottom(res, packer, { k = 1000, maxPerWord =
     return conc * 8 - sd * 8 - syl * 4 - Math.max(0, w.length - 5) * 1.5 + tricky + pk;
   };
 
-  const nScores = new Float64Array(nLim);
-  for (let i = 0; i < nLim; i++) nScores[i] = wordVal(res.nouns[i], true) + (i < 300 ? 6 : i < 480 ? 3 : 0);
+  const nScores = new Float64Array(nPrime);
+  for (let i = 0; i < nPrime; i++) nScores[i] = wordVal(res.nouns[i], true) + (i < 275 ? 6 : i < 390 ? 3 : 0);
   const aScores = new Float64Array(packer.aHab);
   for (let i = 0; i < packer.aHab; i++) aScores[i] = wordVal(res.adjs[i], false);
-  const vScores = new Float64Array(packer.vHab);
-  for (let i = 0; i < packer.vHab; i++) vScores[i] = wordVal(res.verbs[i], false);
-  const viScores = new Float64Array(packer.viCnt);
-  for (let i = 0; i < packer.viCnt; i++) viScores[i] = wordVal(res.verbsIntr[i], false);
-  const advScores = new Float64Array(packer.advCnt);
-  for (let i = 0; i < packer.advCnt; i++) advScores[i] = wordVal(res.advs[i], false);
+  const vScores = new Float64Array(vPrime);
+  for (let i = 0; i < vPrime; i++) vScores[i] = wordVal(res.verbs[i], false);
+  const viScores = new Float64Array(viPrime);
+  for (let i = 0; i < viPrime; i++) viScores[i] = wordVal(res.verbsIntr[i], false);
 
-  const sortIdx = (len, arr, desc, lo = 0) => {
+  const sortIdx = (lo, hi, arr, desc) => {
     const out = [];
-    for (let i = lo; i < len; i++) out.push(i);
+    for (let i = lo; i < hi; i++) out.push(i);
     out.sort((x, y) => (desc ? arr[y] - arr[x] : arr[x] - arr[y]));
     return out;
   };
+
+  // Exact Prime adjective slices matching semantic_classes.py
+  const primeR1 = [
+    ...sortIdx(0, 115, aScores, true),
+    ...sortIdx(170, 205, aScores, true),
+  ];
+  const primeR2 = [
+    ...sortIdx(220, 340, aScores, true),
+    ...sortIdx(410, 430, aScores, true),
+  ];
 
   function collectExtreme(desc) {
     const cands = [];
@@ -595,145 +630,180 @@ export function computeStructuralTopBottom(res, packer, { k = 1000, maxPerWord =
         tup.template === 1
           ? `1:${tup.n1}:${tup.v}:${tup.a}:${tup.n2}`
           : tup.template === 2
-            ? `2:${tup.n1}:${tup.adv}:${tup.v}:${tup.n2}`
+            ? `2:${tup.a}:${tup.n1}:${tup.v}:${tup.n2}`
             : tup.template === 3
               ? `3:${tup.a1}:${tup.a2}:${tup.n}:${tup.vi}`
-              : `4:${tup.a}:${tup.n1}:${tup.p}:${tup.n2}`;
+              : tup.template === 4
+                ? `4:${tup.a}:${tup.n1}:${tup.p}:${tup.n2}`
+                : `5:${tup.n1}:${tup.p}:${tup.a}:${tup.n2}`;
       if (seen.has(key)) return;
       seen.add(key);
       cands.push(diagnosePhrase(tup, res, packer));
     };
 
-    // Extreme noun pools (include both Animate/Force & Object slices so ALL valid DP corners are explored!)
-    const nPoolA = sortIdx(480, nScores, desc, 0).slice(0, 32);
-    const nPoolO = sortIdx(nLim, nScores, desc, 480).slice(0, 48);
-    const nPool = [...nPoolA, ...nPoolO];
-    const n2Pool = sortIdx(nLim, nScores, desc, 0).slice(0, 64);
+    const nPoolAgent = sortIdx(0, nAgentEnd, nScores, desc).slice(0, 42);
+    const nPoolObj = sortIdx(nAgentEnd, nPrime, nScores, desc).slice(0, 56);
+    const nPoolAll = [...nPoolAgent.slice(0, 28), ...nPoolObj];
+    const n2Pool = sortIdx(0, nPrime, nScores, desc).slice(0, 72);
 
-    const aR1Pool = sortIdx(packer.aR1, aScores, desc, 0).slice(0, 32);
-    const aR2Pool = sortIdx(packer.aHab, aScores, desc, packer.aR1).slice(0, 32);
+    const aR1Pool = [...primeR1].sort((x, y) => (desc ? aScores[y] - aScores[x] : aScores[x] - aScores[y])).slice(0, 30);
+    const aR2Pool = [...primeR2].sort((x, y) => (desc ? aScores[y] - aScores[x] : aScores[x] - aScores[y])).slice(0, 30);
     const aPool = [...aR1Pool.slice(0, 22), ...aR2Pool.slice(0, 22)];
-    const vPool = [...sortIdx(packer.vPhys, vScores, desc, 0).slice(0, 22), ...sortIdx(packer.vHab, vScores, desc, packer.vPhys).slice(0, 22)];
-    const advPool = sortIdx(packer.advCnt, advScores, desc, 0).slice(0, 22);
-    const viPool = sortIdx(packer.viCnt, viScores, desc, 0).slice(0, 28);
+    const vPool = sortIdx(0, vPrime, vScores, desc).slice(0, 42);
+    const viPool = sortIdx(0, viPrime, viScores, desc).slice(0, 32);
 
-    // Template 1 (SVO-Adj)
+    const hiS = 13;
+    const loMaxS = 12;
+
+    // Template 1 (SVO-ObjAdj): N1 + V_tr + Adj + N2
     for (const v of vPool) {
       let addedV = 0;
-      for (const n1 of nPool) {
+      for (const n1 of nPoolAgent) {
         const s1 = packer.qNv[n1 * packer.vHab + v];
-        if (s1 === 0) continue;
-        if (desc && s1 < 6) continue;
-        if (!desc && s1 > 4) continue;
+        if (s1 < 9) continue;
+        if (desc && s1 < hiS) continue;
+        if (!desc && s1 > loMaxS) continue;
         for (const n2 of n2Pool) {
           if (n1 === n2) continue;
-          const s2 = packer.qVn[v * packer.nT1B + n2];
-          if (s2 === 0) continue;
-          if (desc && s2 < 6) continue;
-          if (!desc && s1 + s2 > packer.t1aThresh[0] + 1) continue;
+          const s2 = packer.qVn[v * packer.nCore + n2];
+          if (s2 < 9) continue;
+          if (desc && s2 < hiS) continue;
+          if (!desc && s2 > loMaxS + 1) continue;
           for (const a of aPool) {
-            const s3 = packer.qAn[a * packer.nT1B + n2];
-            if (s3 === 0) continue;
+            const s3 = packer.qAn[a * packer.nCore + n2];
+            if (s3 < 9) continue;
             const sum = s1 + s2 + s3;
-            if (sum < packer.t1aThresh[0]) continue;
-            if (!desc && sum > packer.t1aThresh[0] + 1) continue;
+            if (sum < packer.t1Thresh[0]) continue;
+            if (!desc && sum > packer.t1Thresh[0] + 2) continue;
             pushIfTier1({ template: 1, n1, v, a, n2 });
             addedV++;
-            if (addedV >= 85) break;
+            if (addedV >= 55) break;
           }
-          if (addedV >= 85) break;
+          if (addedV >= 55) break;
         }
-        if (addedV >= 85) break;
+        if (addedV >= 55) break;
       }
     }
 
-    // Template 2 (SVO-Adv)
-    for (const v of vPool.slice(0, 28)) {
+    // Template 2 (SubjAdj-SVO): Adj + N1 + V_tr + N2
+    for (const v of vPool) {
       let addedV = 0;
-      for (const n1 of nPool) {
-        const s1 = packer.qNv[n1 * packer.vHab + v];
-        if (s1 === 0) continue;
-        if (desc && s1 < 6) continue;
-        if (!desc && s1 > 4) continue;
-        for (const n2 of n2Pool.slice(0, 48)) {
-          if (n1 === n2) continue;
-          const s2 = packer.qVn[v * packer.nT1B + n2];
-          if (s2 === 0) continue;
-          if (desc && s2 < 6) continue;
-          for (const adv of advPool) {
-            const s3 = packer.qAdvV[adv * packer.vHab + v];
-            if (s3 === 0) continue;
+      for (const n1 of nPoolAgent) {
+        const s2 = packer.qNv[n1 * packer.vHab + v];
+        if (s2 < 9) continue;
+        if (desc && s2 < hiS) continue;
+        if (!desc && s2 > loMaxS) continue;
+        for (const a of aPool) {
+          const s1 = packer.qAn[a * packer.nCore + n1];
+          if (s1 < 9) continue;
+          if (desc && s1 < hiS) continue;
+          if (!desc && s1 > loMaxS + 1) continue;
+          for (const n2 of n2Pool) {
+            if (n1 === n2) continue;
+            const s3 = packer.qVn[v * packer.nCore + n2];
+            if (s3 < 9) continue;
             const sum = s1 + s2 + s3;
-            if (sum < packer.t1aThresh[1]) continue;
-            if (!desc && sum > packer.t1aThresh[1] + 1) continue;
-            pushIfTier1({ template: 2, n1, adv, v, n2 });
+            if (sum < packer.t1Thresh[1]) continue;
+            if (!desc && sum > packer.t1Thresh[1] + 2) continue;
+            pushIfTier1({ template: 2, a, n1, v, n2 });
             addedV++;
-            if (addedV >= 45) break;
+            if (addedV >= 55) break;
           }
-          if (addedV >= 45) break;
+          if (addedV >= 55) break;
         }
-        if (addedV >= 45) break;
+        if (addedV >= 55) break;
       }
     }
 
-    // Template 3 (Royal-Intr)
-    for (const n of nPool) {
+    // Template 3 (Royal-Intr): Adj1 + Adj2 + N + V_intr
+    for (const n of nPoolAll) {
       let addedN = 0;
       for (const vi of viPool) {
         const s3 = packer.qNvi[n * packer.viCnt + vi];
-        if (s3 === 0) continue;
-        if (desc && s3 < 6) continue;
+        if (s3 < 9) continue;
+        if (desc && s3 < hiS) continue;
+        if (!desc && s3 > loMaxS) continue;
         for (const a1 of aR1Pool.slice(0, 20)) {
-          const s1 = packer.qAn[a1 * packer.nT1B + n];
-          if (s1 === 0) continue;
-          if (desc && s1 < 6) continue;
+          const s1 = packer.qAn[a1 * packer.nCore + n];
+          if (s1 < 9) continue;
+          if (desc && s1 < hiS) continue;
           for (const a2 of aR2Pool.slice(0, 20)) {
-            const s2 = packer.qAn[a2 * packer.nT1B + n];
-            if (s2 === 0) continue;
+            const s2 = packer.qAn[a2 * packer.nCore + n];
+            if (s2 < 9) continue;
             const sum = s1 + s2 + s3;
-            if (sum < packer.t1aThresh[2]) continue;
-            if (!desc && sum > packer.t1aThresh[2] + 1) continue;
+            if (sum < packer.t1Thresh[2]) continue;
+            if (!desc && sum > packer.t1Thresh[2] + 2) continue;
             pushIfTier1({ template: 3, a1, a2, n, vi });
             addedN++;
-            if (addedN >= 35) break;
+            if (addedN >= 32) break;
           }
-          if (addedN >= 35) break;
+          if (addedN >= 32) break;
         }
-        if (addedN >= 35) break;
+        if (addedN >= 32) break;
       }
     }
 
-    // Template 4 (Spatial-Prep)
-    for (let p = 0; p < packer.prepCnt; p++) {
+    // Template 4 (Spatial-L): Adj + N1 + Prep + N2
+    for (let p = 0; p < prepPrime; p++) {
       let addedP = 0;
-      for (const n1 of nPool) {
+      for (const n1 of nPoolAll) {
         const s2 = packer.qN1p[n1 * packer.prepCnt + p];
-        if (s2 === 0) continue;
-        if (desc && s2 < 6) continue;
+        if (s2 < 9) continue;
+        if (desc && s2 < hiS) continue;
+        if (!desc && s2 > loMaxS) continue;
         for (const a of aPool.slice(0, 28)) {
-          const s1 = packer.qAn[a * packer.nT1B + n1];
-          if (s1 === 0) continue;
-          if (desc && s1 < 6) continue;
-          for (const n2 of n2Pool.slice(0, 48)) {
+          const s1 = packer.qAn[a * packer.nCore + n1];
+          if (s1 < 9) continue;
+          if (desc && s1 < hiS) continue;
+          for (const n2 of n2Pool.slice(0, 50)) {
             if (n1 === n2) continue;
-            const s3 = packer.qPn2[p * packer.nT1B + n2];
-            if (s3 === 0) continue;
+            const s3 = packer.qPn2[p * packer.nCore + n2];
+            if (s3 < 9) continue;
             const sum = s1 + s2 + s3;
-            if (sum < packer.t1aThresh[3]) continue;
-            if (!desc && sum > packer.t1aThresh[3] + 1) continue;
+            if (sum < packer.t1Thresh[3]) continue;
+            if (!desc && sum > packer.t1Thresh[3] + 2) continue;
             pushIfTier1({ template: 4, a, n1, p, n2 });
             addedP++;
-            if (addedP >= 75) break;
+            if (addedP >= 55) break;
           }
-          if (addedP >= 75) break;
+          if (addedP >= 55) break;
         }
-        if (addedP >= 75) break;
+        if (addedP >= 55) break;
+      }
+    }
+
+    // Template 5 (Spatial-R): N1 + Prep + Adj + N2
+    for (let p = 0; p < prepPrime; p++) {
+      let addedP = 0;
+      for (const n1 of nPoolAll) {
+        const s1 = packer.qN1p[n1 * packer.prepCnt + p];
+        if (s1 < 9) continue;
+        if (desc && s1 < hiS) continue;
+        if (!desc && s1 > loMaxS) continue;
+        for (const n2 of n2Pool.slice(0, 50)) {
+          if (n1 === n2) continue;
+          const s2 = packer.qPn2[p * packer.nCore + n2];
+          if (s2 < 9) continue;
+          if (desc && s2 < hiS) continue;
+          for (const a of aPool.slice(0, 28)) {
+            const s3 = packer.qAn[a * packer.nCore + n2];
+            if (s3 < 9) continue;
+            const sum = s1 + s2 + s3;
+            if (sum < packer.t1Thresh[4]) continue;
+            if (!desc && sum > packer.t1Thresh[4] + 2) continue;
+            pushIfTier1({ template: 5, n1, p, a, n2 });
+            addedP++;
+            if (addedP >= 55) break;
+          }
+          if (addedP >= 55) break;
+        }
+        if (addedP >= 55) break;
       }
     }
 
     cands.sort((x, y) => (desc ? y.score - x.score : x.score - y.score));
 
-    // Diverse top-K selection (cap repeated words so Top/Bottom 1,000 span real diversity!)
+    // Diverse top-K selection
     const out = [];
     const wordUsed = new Map();
     const pairUsed = new Map();
@@ -746,7 +816,6 @@ export function computeStructuralTopBottom(res, packer, { k = 1000, maxPerWord =
       for (const w of row.words) wordUsed.set(w, (wordUsed.get(w) || 0) + 1);
       if (out.length >= k) break;
     }
-    // Relax caps if strictly needed to reach exact k
     if (out.length < k) {
       const picked = new Set(out.map((r) => r.phrase));
       for (const row of cands) {

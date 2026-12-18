@@ -48,7 +48,6 @@ const dataDst = path.join(DIST_CODES, 'data');
 fs.mkdirSync(dataDst, { recursive: true });
 const dataFiles = [
   'prep.txt',
-  'adv.txt',
   'adj.txt',
   'verb.txt',
   'verb_intr.txt',

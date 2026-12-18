@@ -120,7 +120,7 @@ async function openAndWaitHydrated(page) {
   // Wait for offline codec hydration to resolve Big Ben into a real 4-word phrase
   const phraseEl = page.locator('#phrase-text');
   await expect(phraseEl).toHaveText(/^[a-z]+ [a-z]+ [a-z]+ [a-z]+$/);
-  await expect(page.locator('#tier-badge')).toHaveText('Populated');
+  await expect(page.locator('#tier-badge')).toHaveText('Prime Populated');
 
   return { pageErrors, initialPhrase: (await phraseEl.textContent()).trim() };
 }
@@ -379,18 +379,21 @@ test.describe('4words map & layout regression suite', () => {
     expect(pageErrors).toEqual([]);
   });
 
-  test('explore pills jump across all 3 tiers (Populated, Rural, Wilderness)', async ({ page }) => {
+  test('explore pills jump across all 4 tiers (Prime, Global Urban, Rural, Wilderness)', async ({ page }) => {
     const { pageErrors } = await openAndWaitHydrated(page);
 
-    await page.locator('.pill-btn[data-tier="3"]').click();
+    await page.locator('.pill-btn[data-tier="4"]').click();
     await expect(page.locator('#tier-badge')).toHaveText('Wilderness & Ocean');
     await expect(page.locator('#phrase-text')).toHaveText(/^[a-z]+ [a-z]+ [a-z]+ [a-z]+$/);
 
-    await page.locator('.pill-btn[data-tier="2"]').click();
+    await page.locator('.pill-btn[data-tier="3"]').click();
     await expect(page.locator('#tier-badge')).toHaveText('Rural Habited');
 
+    await page.locator('.pill-btn[data-tier="2"]').click();
+    await expect(page.locator('#tier-badge')).toHaveText('Global Urban');
+
     await page.locator('.pill-btn[data-tier="1"]').click();
-    await expect(page.locator('#tier-badge')).toHaveText('Populated');
+    await expect(page.locator('#tier-badge')).toHaveText('Prime Populated');
 
     expect(pageErrors).toEqual([]);
   });

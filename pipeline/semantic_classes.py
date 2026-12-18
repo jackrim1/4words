@@ -28,50 +28,63 @@ Mirrored exactly in src/core/packer.js and pipeline/build_neural_tables.py:
 """
 from __future__ import annotations
 
-# Exact block counts & boundaries (mirrored in src/core/packer.js)
+# Exact v0.3 4-Tier 5-Template block counts & boundaries (mirrored in src/core/packer.js)
 PREP_COUNT = 26
-ADV_COUNT = 84
+ADV_COUNT = 0  # v0.3 eliminates clunky -ly adverbs globally (replaced by T2 Adj·N1·V·N2 & T5 N1·Prep·Adj·N2!)
 
-A_R1_UNIV_COUNT = 200
-A_R1_MOOD_COUNT = 55
-A_R1_END = A_R1_UNIV_COUNT + A_R1_MOOD_COUNT  # 255
-A_R2_UNIV_COUNT = 235
+A_R1_UNIV_COUNT = 170
+A_R1_MOOD_COUNT = 50
+A_R1_END = A_R1_UNIV_COUNT + A_R1_MOOD_COUNT  # 220
+A_R2_UNIV_COUNT = 190
 A_R2_TASTE_COUNT = 30
-A_HAB_COUNT = A_R1_END + A_R2_UNIV_COUNT + A_R2_TASTE_COUNT  # 520
+A_HAB_COUNT = A_R1_END + A_R2_UNIV_COUNT + A_R2_TASTE_COUNT  # 440 (scored core)
 A_TOTAL_COUNT = 600
+# Prime Tier 1 slices inside each Adj block (ultra-vivid everyday sensory adjectives)
+A_R1_UNIV_PRIME = 115
+A_R1_MOOD_PRIME = 35
+A_R2_UNIV_PRIME = 120
+A_R2_TASTE_PRIME = 20
 
 V_PHYS_COUNT = 100
-V_AGENT_COUNT = 380
-V_HAB_COUNT = V_PHYS_COUNT + V_AGENT_COUNT  # 480
+V_AGENT_COUNT = 340
+V_HAB_COUNT = V_PHYS_COUNT + V_AGENT_COUNT  # 440 (scored core)
+V_PRIME_COUNT = 270  # [0..100) V_PHYS_PRIME + [100..270) V_AGENT_PRIME
 V_TOTAL_COUNT = 600
 
 VI_COUNT = 180
+VI_PRIME_COUNT = 150
 
-N_ANIM_COUNT = 300
-N_FORCE_COUNT = 180
-N_AGENT_END = N_ANIM_COUNT + N_FORCE_COUNT  # 480
-N_FOOD_COUNT = 360
-N_FOOD_END = N_AGENT_END + N_FOOD_COUNT     # 840
-N_T1A_COUNT = 4300
-N_T1B_COUNT = 7500
-N_TOTAL_COUNT = 8800
+N_ANIM_COUNT = 275
+N_FORCE_COUNT = 115
+N_AGENT_END = N_ANIM_COUNT + N_FORCE_COUNT  # 390
+N_FOOD_COUNT = 320
+N_FOOD_END = N_AGENT_END + N_FOOD_COUNT     # 710
+N_T1_PRIME = 2200   # Ultra-storybook Tier 1 Prime Populated (67.7B cells — 16.8x smaller than v0.2!)
+N_T2_URBAN = 3600   # Clean concrete Tier 2 Global Urban (572.4B cells)
+N_T3_RURAL = 5200   # Concrete Tier 3 Rural Habited (1,291.6B cells; scored core)
+N_TOTAL_COUNT = 8600
 
-# Backwards-compatible aliases for legacy imports
+# Backwards-compatible aliases
+N_T1A_COUNT = N_T1_PRIME
+N_T1B_COUNT = N_T3_RURAL
 A_UNIV_COUNT = A_R1_UNIV_COUNT + A_R2_UNIV_COUNT
 A_MOOD_COUNT = A_R1_MOOD_COUNT
 A_TASTE_COUNT = A_R2_TASTE_COUNT
 V_GEN_COUNT = V_PHYS_COUNT
 V_SENT_COUNT = V_AGENT_COUNT
 V_MENTAL_SENTIENT_ONLY = frozenset()
-N_OTHER_COUNT = N_T1A_COUNT - N_FOOD_END
-N_HAB_COUNT = N_T1A_COUNT
+N_OTHER_COUNT = N_T1_PRIME - N_FOOD_END
+N_HAB_COUNT = N_T1_PRIME
 
-# 26 crisp, unambiguous spatial prepositions (Template 4: Adj + N1 + Prep + N2)
+# 26 crisp spatial prepositions (first 23 = 100% singular-grammatical for Tier 1 Prime; last 3 = plural-ish T2/T3!)
+PREP_PRIME_COUNT = 23
 SPATIAL_PREPS: list[str] = [
-    "above", "across", "against", "along", "alongside", "amid", "among",
-    "around", "atop", "behind", "below", "beneath", "beside", "between",
-    "beyond", "inside", "into", "near", "onto", "outside", "over",
-    "through", "toward", "under", "underneath", "within",
+    "above", "across", "against", "along", "alongside", "around", "atop",
+    "behind", "below", "beneath", "beside", "beyond", "inside", "into",
+    "near", "onto", "outside", "over", "through", "toward", "under",
+    "underneath", "within",
+    # Plural-preferring prepositions demoted strictly out of Tier 1 Prime:
+    "amid", "among", "between",
 ]
 
 # Crisp, vivid, strictly physical / visual / motion manner adverbs (Template 2: N1 + Adv + V_tr + N2)
@@ -746,7 +759,8 @@ EXTRA_ANIMATE_NOUNS = frozenset({
     "krill", "whale", "seal", "deer", "bear", "horse",
 })
 
-# Natural Forces, Celestial Bodies, Vehicles & Concrete Machines -> Valid Agents in T1 & T2!
+# Pure Natural Forces, Celestial Bodies & Moving Vehicles -> Valid Dynamic Agents in T1 & T2!
+# (Stationary appliances like stove/fridge/fan/lamp/printer/clock belong strictly in N_OBJ!)
 FORCE_AND_VEHICLE_NOUNS = frozenset({
     "wind", "storm", "breeze", "gust", "gale", "wave", "tide", "river", "creek",
     "stream", "brook", "flood", "frost", "snow", "rain", "hail", "sun", "moon",
@@ -763,23 +777,14 @@ FORCE_AND_VEHICLE_NOUNS = frozenset({
     "rocket", "shuttle", "satellite", "tractor", "bulldozer", "locomotive",
     "caboose", "wagon", "carriage", "chariot", "sled", "sleigh", "scooter",
     "bicycle", "tricycle", "moped", "tanker", "cruiser", "freighter", "tugboat",
-    "speedboat", "hovercraft", "drone", "robot", "crane", "engine", "motor",
-    "turbine", "windmill", "waterwheel", "clock", "alarm", "bell", "siren",
-    "radio", "lamp", "lantern", "beacon", "lighthouse", "torch", "candle",
-    "heater", "oven", "stove", "furnace", "kiln", "fridge", "freezer", "fan",
-    "magnet", "mirror", "lens", "prism", "camera", "projector", "printer",
-    "steamer", "liner", "clipper", "dinghy", "skiff", "harvester", "forklift",
-    "snowplow", "ambulance", "jeep", "sedan", "coupe", "minivan", "airship",
-    "spaceship", "rover", "probe", "lander", "radar", "sonar", "compass",
-    "pendulum", "hourglass", "fountain", "spring", "geyser", "catamaran",
-    "iceboat", "riverboat", "steamship", "warship", "gunship", "flagship",
-    "airliner", "seaplane", "monoplane", "chopper", "gyro", "rig", "cart",
-    "buggy", "stagecoach", "rickshaw", "sulky", "toboggan", "snowmobile",
-    "unicycle", "tandem", "monorail", "streetcar", "cablecar", "boxcar",
-    "flatcar", "railcar", "handcar", "sidecar", "pushcart", "wheelbarrow",
-    "mower", "blower", "vacuum", "blender", "toaster", "mixer", "kettle",
-    "boiler", "burner", "bellows", "winch", "pulley", "hoist", "pump",
-    "valve", "piston", "flywheel", "dynamo", "generator", "reactor",
+    "speedboat", "hovercraft", "drone", "robot", "steamer", "liner", "clipper",
+    "dinghy", "skiff", "harvester", "forklift", "snowplow", "ambulance", "jeep",
+    "sedan", "coupe", "minivan", "airship", "spaceship", "rover", "probe",
+    "lander", "iceboat", "riverboat", "steamship", "warship", "flagship",
+    "airliner", "seaplane", "monoplane", "chopper", "cart", "buggy",
+    "stagecoach", "rickshaw", "toboggan", "snowmobile", "unicycle", "tandem",
+    "monorail", "streetcar", "cablecar", "boxcar", "flatcar", "railcar",
+    "handcar", "sidecar", "pushcart", "wheelbarrow", "motorbike", "motorcycle",
 })
 
 # Foods, fruits, vegetables, baked goods, dishes, drinks, trees, flowers & plants

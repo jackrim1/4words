@@ -139,3 +139,54 @@ Evaluated on locked 1,000-grid Control Groups (`habited_control_1000.json`) plus
 | **Bottom 1,000 (Tier 1A Floor)** | `-74.56` | `615.2` | `-94.67` | `301.0` | **`66.9 / 100`** |
 
 **Verified Bijection:** All 72 exact Tier 1 / Tier 2 / Tier 3-Core / 12 Outer-Box boundaries and `30,000` random samples pass exact round-trip and guardrail assertions in [`tests/feistel_packer_overrides.test.js`](../tests/feistel_packer_overrides.test.js), and all Mental Imagery, Speech Clarity, and Top/Control/Bottom-1,000 assertions pass in [`tests/sentence_quality.test.js`](../tests/sentence_quality.test.js).
+
+
+---
+
+## Experiment 6: Sharp 2 km OSM-Kontur + English-First Spatial Audit & 5-Template Adverb-Free Storybook Upgrade (`v0.2-alpha → v0.3-alpha`)
+
+**Motivation:** Clicking `Random populated` in `v0.2` landed on empty Mongolian steppe (`47.49853, 101.31074`, `<1 person/km²`, `supermarket.taped.royal.horn`). Auditing `v0.2`'s `tier_mask.bin` with 1,000 random samples per tier ([`pipeline/spatial_eval.py`](../pipeline/spatial_eval.py)) revealed that 30 km city disks made Tier 1A `1,134.1B` cells (`18.1M km²`) with **`33.4%` empty uninhabited waste**, forcing `N_T1A = 4,300` nouns, clunky `-ly` adverbs, and inanimate verb subjects (`paperclip flatly splashed campfire`).
+
+### 6a. Spatial Mask Optimization (1,000 Random Points per Tier + 2.02M-Hex Global Integration)
+
+Fused **Kontur Population H3 r6** (OSM buildings/residential + GHSL + Meta HRSL + MS Buildings), **Natural Earth 10m Urban**, **GeoNames `cities500`**, and **country-level English prevalence** at `2.05 km` tile resolution (`TILE_SIZE = 512`, `FWMK` v4, [`data/eval/spatial_mask_experiments.json`](../data/eval/spatial_mask_experiments.json)):
+
+| Spatial Metric (1,000 random samples) | `v0.2` Tier 1A (30 km disks) | **`v0.3` Tier 1 Prime (2 km)** | `v0.3` Tier 2 Urban | `v0.3` Tier 3 Rural |
+|---|---:|---:|---:|---:|
+| **Cells (Billions)** | `1,134.1B` | **`67.7B` (`16.8×` sharper)** | `587.8B` | `1,291.7B` |
+| **Area (`km²`)** | `18,145,499` | **`1,083,187`** | `9,403,948` | `20,667,320` |
+| **Empty Waste (`<1/km²`)** | `33.4%` | **`1.2%` (`27.8×` lower)** | `1.9%` | `8.4%` |
+| **Populated (`≥25/km²`) / Urban (`≥300/km²`)** | `41.5% / 17.4%` | **`90.9% / 66.2%`** | `83.9% / 55.6%` | `47.1% / 0.5%` |
+| **Median Population Density (`/km²`)** | `19.1` | **`474.7` (`24.9×` denser)** | `310.2` | `42.4` |
+| **English Speakers / 100B Cells** | `101.2M` | **`1,035.7M` (`10.2×`)** | `115.3M` | `19.8M` |
+| **World Pop / Anglosphere Pop Covered** | `60.7% / 83.0%` | **`24.5% / 79.7%`** | `55.5% / 14.1%` | `18.0% / 1.1%` |
+
+- **Landmark & Negative-Control Recall**: Anglosphere cities `17/17` T1, High-English hubs `13/13` T1, Global megacities `12/12` T1, Negative wilderness controls `10/10` T4 (including Mongolia steppe `47.49853, 101.31074`!). Total humanity in Tiers 1–3: **`97.9%`**.
+
+### 6b. Adverb-Free 5-Template Storybook DP + Chain-Rule GPT-2 Unigram Fluency (`v0.2 → v0.3`)
+
+Leveraging the **16.8× smaller Tier 1**, eliminated `-ly` adverbs globally (`adv.txt` deleted), upgraded to 5 storybook templates (`SVO-ObjAdj`, `SubjAdj-SVO`, `Royal-Intr`, `Spatial-L`, `Spatial-R`), applied 4-bit tier-gating (`Prime ∈ 9..15`, `T2 ∈ 2..3`, `T3 = 1`, `t1Thresh >= 34`), purged stationary appliances from Forces, blocked `ANIMATE_ONLY_TRANS_VERBS` from vehicles/forces, demoted plural-only prepositions (`amid/among/between`) out of Tier 1, and restored exact GPT-2 chain-rule left-word unigram fluency (`log P(a | "A")`, `log P(n1 | "The")`):
+
+| Metric (1,000-Grid Control & Exact Extremes) | `v0.1-alpha` | `v0.2-alpha` (T1A) | **`v0.3-alpha` (T1 Prime)** | `v0.2 → v0.3` Gain |
+|---|---:|---:|---:|---:|
+| **Control 1k — Mental Imagery (`0–100`)** | `66.3` | `86.6` | **`94.6` (`99.6%` vivid)** | **`+8.0 pts`** |
+| **Control 1k — Speech Clarity (`0–100`)** | `75.1` | `84.6` | **`89.0` (`1.68` syl)** | **`+4.4 pts`** |
+| **Control 1k — Brysbaert `Conc.M` / `SD`** | `4.22 / 0.92` | `4.53 / 0.81` | **`4.72 / 0.63`** | **`+0.19 / -22% SD`** |
+| **Control 1k — Clash-Free / Inanim Verb Subj** | `27.8% / 83%` | `99.9% / ~40%` | **`100.0% / 0.0%`** | **Zero clashes & 0% inanim subj** |
+| **Control 1k — Exact GPT-2 Sentence `logP`** | `-61.71` | `-56.39` | **`-50.68`** | **`+5.71 nats` (`302×` prob)** |
+| **Control 1k — Visual-Caption `logP`** | *(n/a)* | `-76.09` | **`-69.76`** | **`+6.33 nats` (`561×` prob)** |
+| **Bottom 1k Floor — Exact GPT-2 `logP`** | `-84.89` | `-74.56` | **`-61.23`** | **`+13.33 nats` (`615,000×` prob)** |
+| **Bottom 1k Floor — Visual-Caption `logP`** | *(n/a)* | `-94.67` | **`-82.67`** | **`+12.00 nats` (`163,000×` prob)** |
+| **Offline `neural_tables.bin` Size (gzip)** | `0 KB` | `3.03 MB` | **`1.09 MB`** | **`-64%` smaller** |
+
+### Full `v0.3` Five-Cohort GPT-2 Fluency & Visual-Caption Snapshot
+
+| Cohort (Live-Verified via JS `FourWordsCodec`) | GPT-2 `logP` Mean | Fluency Med PPL | Visual-Caption `logP` | Visual Med PPL | Mental Imagery |
+|---|---:|---:|---:|---:|---:|
+| **Top 1,000 (Tier 1 Prime)** | `-36.15` | **`520.1`** | `-55.03` | **`221.6`** | **`100.0 / 100`** |
+| **Control 1,000 (Tier 1 Prime)** | **`-50.68`** | **`917.8`** | **`-69.76`** | **`321.8`** | **`94.6 / 100`** |
+| **Urban Control 1,000 (Tier 2 Global Urban)** | `-54.53` | `1,171.5` | `-73.55` | `353.4` | **`86.3 / 100`** |
+| **Rural Control 1,000 (Tier 3 Rural)** | `-57.42` | `1,123.3` | `-76.64` | `358.9` | `74.8 / 100` |
+| **Bottom 1,000 (Tier 1 Prime Floor)** | **`-61.23`** | `1,660.7` | **`-82.67`** | `535.7` | **`70.5 / 100`** |
+
+**Verified Bijection & Regression Coverage:** All 48 JS tests (`tests/*.test.js` including `40,000` random samples + exact segment boundaries + `5,000` live-verified GPT-2 tuples), 5 Python tests, and 12 Playwright Desktop/Mobile E2E tests (`e2e/map.spec.js`) pass 100%.

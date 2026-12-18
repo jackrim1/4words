@@ -1,19 +1,21 @@
 /**
- * Stage 4: Exact 3-Tier, 4-Template (Strictly POS-Disjoint) 3-Bit Neural + Mental Imagery DP Packer
+ * Stage 4: Exact 4-Tier, 5-Template (Adverb-Free Storybook) 4-Bit Neural + Imagery DP Packer (`FWPK` v2)
  *
- * Loads precomputed `FWPK` v1 nibble-packed 3-bit pair-score tables (`data/generated/neural_tables.bin`)
+ * Loads precomputed `FWPK` v2 nibble-packed 4-bit (0..15) pair-score tables (`data/generated/neural_tables.bin`)
  * and implements an exact, gap-free, zero-repetition (N1 != N2), O(log N) deterministic bijection
- * across ALL 38.88 trillion phrases spanning 4 strictly POS-disjoint English templates:
+ * across ALL ~55.6 trillion phrases spanning 5 adverb-free storybook English templates:
  *
- *   Template 1 (SVO-Adj)     : N1 + V_tr + Adj + N2          (e.g. fox.found.warm.cabin)
- *   Template 2 (SVO-Adv)     : N1 + Adv(-ly) + V_tr + N2     (e.g. otter.neatly.built.raft)
- *   Template 3 (Royal-Intr)  : Adj1 + Adj2 + N + V_intr      (e.g. warm.amber.candle.glowed)
- *   Template 4 (Spatial-Prep): Adj + N1 + Prep + N2          (e.g. copper.teapot.under.bridge)
+ *   Template 1 (SVO-ObjAdj)  : N1 + V_tr + Adj + N2         (e.g. fox · found · warm · cabin)
+ *   Template 2 (SubjAdj-SVO) : Adj + N1 + V_tr + N2         (e.g. golden · owl · watched · harbor)
+ *   Template 3 (Royal-Intr)  : Adj1 + Adj2 + N + V_intr     (e.g. warm · amber · candle · glowed)
+ *   Template 4 (Spatial-L)   : Adj + N1 + Prep + N2         (e.g. copper · lantern · under · bridge)
+ *   Template 5 (Spatial-R)   : N1 + Prep + Adj + N2         (e.g. otter · beside · mossy · pond)
  *
- * Tiers (3-Tier C1 Geography):
- *   Tier 1: Populated & Visited Earth (<= 30 km + Urban) -> Top 3-Bit Neural + Imagery DP (N < 3,800)
- *   Tier 2: Rural & Outer Habited     (30..75 km)        -> Guardrailed 4-Template Concrete Space (N < 4,800)
- *   Tier 3: Wilderness & Oceans                          -> Exact disjoint complement across all 4 templates
+ * 4 Tiers (Sharp 2 km OSM-Kontur + English-First Geography):
+ *   Tier 1: Prime Populated     (S >= t1Thresh >= 36 -> 100% pure storybook core, 0 inanimate verb subjects!)
+ *   Tier 2: Global Urban/Towns  (t2Thresh <= S < t1Thresh)
+ *   Tier 3: Rural Habited       (t3Thresh <= S < t2Thresh)
+ *   Tier 4: Wilderness & Oceans (exact disjoint complement: core rejected + outer boxes)
  *
  * Pure ES module (ZERO external dependencies; runs identically in Node.js 22+ and modern browsers).
  */
@@ -32,8 +34,7 @@ function unpackNibbles(bytes, byteOffset, count) {
   if (i < count) {
     out[i] = bytes[bi] & 0x0f;
   }
-  const consumedBytes = (count + 1) >>> 1;
-  return { arr: out, nextOffset: byteOffset + consumedBytes };
+  return { arr: out, nextOffset: byteOffset + ((count + 1) >>> 1) };
 }
 
 function bsearchUint16(arr, target) {
@@ -50,8 +51,17 @@ function bsearchUint16(arr, target) {
 }
 
 function bsearchBigIntPrefix(cumArr, off) {
-  // cumArr has length M + 1, non-decreasing, cumArr[0] = 0n, off < cumArr[M]
-  // Return largest i in [0..M-1] with cumArr[i] <= off
+  let lo = 0;
+  let hi = cumArr.length - 2;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >>> 1;
+    if (cumArr[mid] <= off) lo = mid;
+    else hi = mid - 1;
+  }
+  return lo;
+}
+
+function bsearchFloatPrefix(cumArr, off) {
   let lo = 0;
   let hi = cumArr.length - 2;
   while (lo < hi) {
@@ -73,8 +83,625 @@ function rankWithSkip(arr, val, skipPos) {
 }
 
 /**
- * Build exact 4D rectangular box with optional N1 != N2 exclusion (for Tier 3 Outer complement).
- * Tuple order inside box: (d0 in [a0,a1), d1 in [b0,b1), n1 in [n10,n11), n2 in [n20,n21)).
+ * Build 16 sorted Uint16Array score buckets (s in 0..15) per column of a row-major [rows x cols] matrix.
+ */
+function buildBucketsByCol(mat, rows, cols, rStart = 0, rEnd = rows) {
+  const result = new Array(cols);
+  const counts = new Int32Array(16);
+  for (let c = 0; c < cols; c++) {
+    counts.fill(0);
+    for (let r = rStart; r < rEnd; r++) {
+      counts[mat[r * cols + c]]++;
+    }
+    const buckets = new Array(16);
+    for (let s = 0; s < 16; s++) buckets[s] = new Uint16Array(counts[s]);
+    counts.fill(0);
+    for (let r = rStart; r < rEnd; r++) {
+      const s = mat[r * cols + c];
+      buckets[s][counts[s]++] = r;
+    }
+    result[c] = buckets;
+  }
+  return result;
+}
+
+/**
+ * Build 16 sorted Uint16Array score buckets (s in 0..15) per row of a row-major [rows x cols] matrix.
+ */
+function buildBucketsByRow(mat, rows, cols, cStart = 0, cEnd = cols) {
+  const result = new Array(rows);
+  const counts = new Int32Array(16);
+  for (let r = 0; r < rows; r++) {
+    counts.fill(0);
+    const base = r * cols;
+    for (let c = cStart; c < cEnd; c++) {
+      counts[mat[base + c]]++;
+    }
+    const buckets = new Array(16);
+    for (let s = 0; s < 16; s++) buckets[s] = new Uint16Array(counts[s]);
+    counts.fill(0);
+    for (let c = cStart; c < cEnd; c++) {
+      const s = mat[base + c];
+      buckets[s][counts[s]++] = c;
+    }
+    result[r] = buckets;
+  }
+  return result;
+}
+
+/**
+ * Generic exact O(log N) score-band pack/unpack engine for 4-word relational templates:
+ *   - `objAdj` (T1: n1,v,a,n2 and T5: n1,p,a,n2):
+ *       freeNode = n1 (via freeBuckets[m][sFree]), anchorNode = n2 (via anchorMat[m, n2]),
+ *       adj = a (via adjBuckets[n2][sAdj]), distinct freeNode != anchorNode.
+ *   - `subjAdj` (T2: a,n1,v,n2 and T4: a,n1,p,n2):
+ *       freeNode = n2 (via freeBuckets[m][sFree]), anchorNode = n1 (via anchorMat[n1, m]),
+ *       adj = a (via adjBuckets[n1][sAdj]), distinct freeNode != anchorNode.
+ */
+class PairBandEngine {
+  constructor({
+    template,
+    mode, // 'objAdj' | 'subjAdj'
+    N,
+    M,
+    A,
+    freeBuckets,   // [M][16] Uint16Array of freeNode indices
+    adjBuckets,    // [N][16] Uint16Array of adj indices for anchorNode
+    getAnchorScore, // (m, anchor) -> 0..15
+    getSelfFreeScore, // (m, anchor) -> 0..15 (score of freeNode === anchor in freeBuckets[m])
+    loScore,
+    hiScore,       // inclusive [loScore .. hiScore], 3 <= loScore <= hiScore <= 45
+  }) {
+    this.template = template;
+    this.mode = mode;
+    this.N = N;
+    this.M = M;
+    this.A = A;
+    this.freeBuckets = freeBuckets;
+    this.adjBuckets = adjBuckets;
+    this.getAnchorScore = getAnchorScore;
+    this.getSelfFreeScore = getSelfFreeScore;
+    this.loScore = loScore;
+    this.hiScore = hiScore;
+
+    // Precompute adjPrefix[anchor][s] = count of adj for anchor with score in [1..s]
+    // and adjBandCount(anchor, aLo, aHi) = adjPrefix[anchor][aHi] - adjPrefix[anchor][aLo - 1]
+    this.adjPrefix = new Int32Array(N * 17);
+    for (let n = 0; n < N; n++) {
+      const b = adjBuckets[n];
+      const base = n * 17;
+      let acc = 0;
+      for (let s = 1; s <= 15; s++) {
+        acc += b[s].length;
+        this.adjPrefix[base + s] = acc;
+      }
+      this.adjPrefix[base + 16] = acc;
+    }
+
+    // Build exact per-m BigInt prefix sum over M
+    this.mCum = new Array(M + 1);
+    this.mCum[0] = 0n;
+    let total = 0n;
+    for (let m = 0; m < M; m++) {
+      const fb = freeBuckets[m];
+      let mSum = 0n;
+      for (let anc = 0; anc < N; anc++) {
+        const sAnc = getAnchorScore(m, anc);
+        if (sAnc === 0) continue;
+        const sSelf = getSelfFreeScore(m, anc);
+        const prefBase = anc * 17;
+        let ancSum = 0;
+        for (let sFree = 1; sFree <= 15; sFree++) {
+          let cntFree = fb[sFree].length;
+          if (sSelf === sFree) cntFree--;
+          if (cntFree <= 0) continue;
+          const aLo = Math.max(1, loScore - sAnc - sFree);
+          const aHi = Math.min(15, hiScore - sAnc - sFree);
+          if (aLo > aHi) continue;
+          const cntA = this.adjPrefix[prefBase + aHi] - this.adjPrefix[prefBase + (aLo - 1)];
+          if (cntA > 0) ancSum += cntFree * cntA;
+        }
+        if (ancSum > 0) mSum += BigInt(ancSum);
+      }
+      total += mSum;
+      this.mCum[m + 1] = total;
+    }
+    this.size = total;
+  }
+
+  _countForAnchor(m, anc) {
+    const sAnc = this.getAnchorScore(m, anc);
+    if (sAnc === 0) return 0;
+    const sSelf = this.getSelfFreeScore(m, anc);
+    const fb = this.freeBuckets[m];
+    const prefBase = anc * 17;
+    let sum = 0;
+    for (let sFree = 1; sFree <= 15; sFree++) {
+      let cntFree = fb[sFree].length;
+      if (sSelf === sFree) cntFree--;
+      if (cntFree <= 0) continue;
+      const aLo = Math.max(1, this.loScore - sAnc - sFree);
+      const aHi = Math.min(15, this.hiScore - sAnc - sFree);
+      if (aLo > aHi) continue;
+      const cntA = this.adjPrefix[prefBase + aHi] - this.adjPrefix[prefBase + (aLo - 1)];
+      if (cntA > 0) sum += cntFree * cntA;
+    }
+    return sum;
+  }
+
+  pack(m, anc, freeNode, adj, sAnc, sFree, sAdj) {
+    let off = this.mCum[m];
+    for (let a = 0; a < anc; a++) {
+      off += BigInt(this._countForAnchor(m, a));
+    }
+    const sSelf = this.getSelfFreeScore(m, anc);
+    const fb = this.freeBuckets[m];
+    const prefBase = anc * 17;
+
+    let inner = 0;
+    for (let sf = 1; sf < sFree; sf++) {
+      let cntFree = fb[sf].length;
+      if (sSelf === sf) cntFree--;
+      if (cntFree <= 0) continue;
+      const aLo = Math.max(1, this.loScore - sAnc - sf);
+      const aHi = Math.min(15, this.hiScore - sAnc - sf);
+      if (aLo > aHi) continue;
+      const cntA = this.adjPrefix[prefBase + aHi] - this.adjPrefix[prefBase + (aLo - 1)];
+      if (cntA > 0) inner += cntFree * cntA;
+    }
+
+    const aLo = Math.max(1, this.loScore - sAnc - sFree);
+    const aHi = Math.min(15, this.hiScore - sAnc - sFree);
+    const cntA = this.adjPrefix[prefBase + aHi] - this.adjPrefix[prefBase + (aLo - 1)];
+    const skipPos = sSelf === sFree ? bsearchUint16(fb[sFree], anc) : -1;
+    const freeRank = rankWithSkip(fb[sFree], freeNode, skipPos);
+
+    let adjRank = 0;
+    const ab = this.adjBuckets[anc];
+    for (let sa = aLo; sa < sAdj; sa++) {
+      adjRank += ab[sa].length;
+    }
+    const aPos = bsearchUint16(ab[sAdj], adj);
+    if (aPos < 0) throw new Error(`Adj ${adj} not found in bucket s=${sAdj}`);
+    adjRank += aPos;
+
+    return off + BigInt(inner + freeRank * cntA + adjRank);
+  }
+
+  unpack(offset) {
+    const m = bsearchBigIntPrefix(this.mCum, offset);
+    let rem = Number(offset - this.mCum[m]);
+
+    let anc = 0;
+    for (; anc < this.N; anc++) {
+      const c = this._countForAnchor(m, anc);
+      if (rem < c) break;
+      rem -= c;
+    }
+
+    const sAnc = this.getAnchorScore(m, anc);
+    const sSelf = this.getSelfFreeScore(m, anc);
+    const fb = this.freeBuckets[m];
+    const prefBase = anc * 17;
+
+    let sFree = 1;
+    let cntA = 0;
+    let aLo = 1;
+    let aHi = 15;
+    for (; sFree <= 15; sFree++) {
+      let cntFree = fb[sFree].length;
+      if (sSelf === sFree) cntFree--;
+      if (cntFree <= 0) continue;
+      aLo = Math.max(1, this.loScore - sAnc - sFree);
+      aHi = Math.min(15, this.hiScore - sAnc - sFree);
+      if (aLo > aHi) continue;
+      cntA = this.adjPrefix[prefBase + aHi] - this.adjPrefix[prefBase + (aLo - 1)];
+      if (cntA <= 0) continue;
+      const block = cntFree * cntA;
+      if (rem < block) break;
+      rem -= block;
+    }
+
+    const freeRank = Math.floor(rem / cntA);
+    let adjRank = rem - freeRank * cntA;
+
+    const skipPos = sSelf === sFree ? bsearchUint16(fb[sFree], anc) : -1;
+    const freeNode = selectWithSkip(fb[sFree], freeRank, skipPos);
+
+    const ab = this.adjBuckets[anc];
+    let adj = 0;
+    for (let sa = aLo; sa <= aHi; sa++) {
+      const len = ab[sa].length;
+      if (adjRank < len) {
+        adj = ab[sa][adjRank];
+        break;
+      }
+      adjRank -= len;
+    }
+
+    return { m, anc, freeNode, adj };
+  }
+}
+
+/**
+ * Exact O(log N) core-rejected complement engine (`min(q1, q2, q3) === 0`) for PairBand templates!
+ */
+class PairRejectEngine {
+  constructor({ N, M, A, freeBuckets, adjBuckets, getAnchorScore, getSelfFreeScore }) {
+    this.N = N;
+    this.M = M;
+    this.A = A;
+    this.freeBuckets = freeBuckets;
+    this.adjBuckets = adjBuckets;
+    this.getAnchorScore = getAnchorScore;
+    this.getSelfFreeScore = getSelfFreeScore;
+
+    this.adjZeroCnt = new Int32Array(N);
+    this.adjNonZeroList = new Array(N);
+    for (let n = 0; n < N; n++) {
+      const b = adjBuckets[n];
+      this.adjZeroCnt[n] = b[0].length;
+    }
+
+    this.mCum = new Array(M + 1);
+    this.mCum[0] = 0n;
+    const totalPerAnchor = A * (N - 1);
+    let total = 0n;
+    for (let m = 0; m < M; m++) {
+      const f0Len = freeBuckets[m][0].length;
+      let mSum = 0n;
+      for (let anc = 0; anc < N; anc++) {
+        const sAnc = getAnchorScore(m, anc);
+        if (sAnc === 0) {
+          mSum += BigInt(totalPerAnchor);
+        } else {
+          const a0 = this.adjZeroCnt[anc];
+          const aNz = A - a0;
+          const f0Eff = f0Len - (getSelfFreeScore(m, anc) === 0 ? 1 : 0);
+          mSum += BigInt(a0 * (N - 1) + aNz * f0Eff);
+        }
+      }
+      total += mSum;
+      this.mCum[m + 1] = total;
+    }
+    this.size = total;
+  }
+
+  _countForAnchor(m, anc) {
+    if (this.getAnchorScore(m, anc) === 0) return this.A * (this.N - 1);
+    const a0 = this.adjZeroCnt[anc];
+    const aNz = this.A - a0;
+    const f0Eff = this.freeBuckets[m][0].length - (this.getSelfFreeScore(m, anc) === 0 ? 1 : 0);
+    return a0 * (this.N - 1) + aNz * f0Eff;
+  }
+
+  _rankNonZeroAdj(anc, adj, sAdj) {
+    const ab = this.adjBuckets[anc];
+    let r = 0;
+    for (let s = 1; s < sAdj; s++) r += ab[s].length;
+    const pos = bsearchUint16(ab[sAdj], adj);
+    if (pos < 0) throw new Error(`Adj ${adj} not in nonzero bucket ${sAdj}`);
+    return r + pos;
+  }
+
+  _selectNonZeroAdj(anc, rank) {
+    const ab = this.adjBuckets[anc];
+    let r = rank;
+    for (let s = 1; s <= 15; s++) {
+      const len = ab[s].length;
+      if (r < len) return ab[s][r];
+      r -= len;
+    }
+    throw new Error(`NonZero adj rank out of bounds: ${rank}`);
+  }
+
+  pack(m, anc, freeNode, adj, sAnc, sFree, sAdj) {
+    let off = this.mCum[m];
+    for (let a = 0; a < anc; a++) {
+      off += BigInt(this._countForAnchor(m, a));
+    }
+    const freeRankAll = freeNode > anc ? freeNode - 1 : freeNode;
+    if (sAnc === 0) {
+      return off + BigInt(adj * (this.N - 1) + freeRankAll);
+    }
+    const a0 = this.adjZeroCnt[anc];
+    if (sAdj === 0) {
+      const a0Rank = bsearchUint16(this.adjBuckets[anc][0], adj);
+      return off + BigInt(a0Rank * (this.N - 1) + freeRankAll);
+    }
+    // Case 2: sAnc > 0, sAdj > 0, sFree === 0
+    const base = a0 * (this.N - 1);
+    const f0 = this.freeBuckets[m][0];
+    const skipPos = this.getSelfFreeScore(m, anc) === 0 ? bsearchUint16(f0, anc) : -1;
+    const f0Eff = f0.length - (skipPos >= 0 ? 1 : 0);
+    const f0Rank = rankWithSkip(f0, freeNode, skipPos);
+    const aNzRank = this._rankNonZeroAdj(anc, adj, sAdj);
+    return off + BigInt(base + aNzRank * f0Eff + f0Rank);
+  }
+
+  unpack(offset) {
+    const m = bsearchBigIntPrefix(this.mCum, offset);
+    let rem = Number(offset - this.mCum[m]);
+    let anc = 0;
+    for (; anc < this.N; anc++) {
+      const c = this._countForAnchor(m, anc);
+      if (rem < c) break;
+      rem -= c;
+    }
+
+    const sAnc = this.getAnchorScore(m, anc);
+    if (sAnc === 0) {
+      const adj = Math.floor(rem / (this.N - 1));
+      const fIdx = rem - adj * (this.N - 1);
+      const freeNode = fIdx >= anc ? fIdx + 1 : fIdx;
+      return { m, anc, freeNode, adj };
+    }
+
+    const a0 = this.adjZeroCnt[anc];
+    const c1 = a0 * (this.N - 1);
+    if (rem < c1) {
+      const a0Rank = Math.floor(rem / (this.N - 1));
+      const fIdx = rem - a0Rank * (this.N - 1);
+      const adj = this.adjBuckets[anc][0][a0Rank];
+      const freeNode = fIdx >= anc ? fIdx + 1 : fIdx;
+      return { m, anc, freeNode, adj };
+    }
+
+    rem -= c1;
+    const f0 = this.freeBuckets[m][0];
+    const skipPos = this.getSelfFreeScore(m, anc) === 0 ? bsearchUint16(f0, anc) : -1;
+    const f0Eff = f0.length - (skipPos >= 0 ? 1 : 0);
+    const aNzRank = Math.floor(rem / f0Eff);
+    const f0Rank = rem - aNzRank * f0Eff;
+    const adj = this._selectNonZeroAdj(anc, aNzRank);
+    const freeNode = selectWithSkip(f0, f0Rank, skipPos);
+    return { m, anc, freeNode, adj };
+  }
+}
+
+/**
+ * Exact O(log N) score-band engine for Template 3 (Royal-Intr: a1 < aR1, aR1 <= a2 < aCore, n < N, vi < VI).
+ */
+class RoyalIntrBandEngine {
+  constructor({ N, a1Buckets, a2Buckets, viBuckets, loScore, hiScore }) {
+    this.N = N;
+    this.a1Buckets = a1Buckets;
+    this.a2Buckets = a2Buckets;
+    this.viBuckets = viBuckets;
+    this.loScore = loScore;
+    this.hiScore = hiScore;
+
+    this.viPrefix = new Int32Array(N * 17);
+    for (let n = 0; n < N; n++) {
+      const vb = viBuckets[n];
+      const base = n * 17;
+      let acc = 0;
+      for (let s = 1; s <= 15; s++) {
+        acc += vb[s].length;
+        this.viPrefix[base + s] = acc;
+      }
+      this.viPrefix[base + 16] = acc;
+    }
+
+    this.nCum = new Array(N + 1);
+    this.nCum[0] = 0n;
+    let total = 0n;
+    for (let n = 0; n < N; n++) {
+      const b1 = a1Buckets[n];
+      const b2 = a2Buckets[n];
+      const prefBase = n * 17;
+      let nSum = 0;
+      for (let s1 = 1; s1 <= 15; s1++) {
+        const c1 = b1[s1].length;
+        if (c1 === 0) continue;
+        for (let s2 = 1; s2 <= 15; s2++) {
+          const c2 = b2[s2].length;
+          if (c2 === 0) continue;
+          const vLo = Math.max(1, loScore - s1 - s2);
+          const vHi = Math.min(15, hiScore - s1 - s2);
+          if (vLo > vHi) continue;
+          const c3 = this.viPrefix[prefBase + vHi] - this.viPrefix[prefBase + (vLo - 1)];
+          if (c3 > 0) nSum += c1 * c2 * c3;
+        }
+      }
+      total += BigInt(nSum);
+      this.nCum[n + 1] = total;
+    }
+    this.size = total;
+  }
+
+  pack(a1, a2, n, vi, s1, s2, s3) {
+    let off = this.nCum[n];
+    const b1 = this.a1Buckets[n];
+    const b2 = this.a2Buckets[n];
+    const vb = this.viBuckets[n];
+    const prefBase = n * 17;
+
+    let inner = 0;
+    for (let t1 = 1; t1 <= s1; t1++) {
+      const c1 = b1[t1].length;
+      if (c1 === 0) continue;
+      const t2Lim = t1 < s1 ? 15 : s2 - 1;
+      for (let t2 = 1; t2 <= t2Lim; t2++) {
+        const c2 = b2[t2].length;
+        if (c2 === 0) continue;
+        const vLo = Math.max(1, this.loScore - t1 - t2);
+        const vHi = Math.min(15, this.hiScore - t1 - t2);
+        if (vLo > vHi) continue;
+        const c3 = this.viPrefix[prefBase + vHi] - this.viPrefix[prefBase + (vLo - 1)];
+        if (c3 > 0) inner += c1 * c2 * c3;
+      }
+    }
+
+    const vLo = Math.max(1, this.loScore - s1 - s2);
+    const vHi = Math.min(15, this.hiScore - s1 - s2);
+    const c2 = b2[s2].length;
+    const c3 = this.viPrefix[prefBase + vHi] - this.viPrefix[prefBase + (vLo - 1)];
+    const r1 = bsearchUint16(b1[s1], a1);
+    const r2 = bsearchUint16(b2[s2], a2);
+    let r3 = 0;
+    for (let sv = vLo; sv < s3; sv++) r3 += vb[sv].length;
+    r3 += bsearchUint16(vb[s3], vi);
+
+    return off + BigInt(inner + (r1 * c2 + r2) * c3 + r3);
+  }
+
+  unpack(offset) {
+    const n = bsearchBigIntPrefix(this.nCum, offset);
+    let rem = Number(offset - this.nCum[n]);
+    const b1 = this.a1Buckets[n];
+    const b2 = this.a2Buckets[n];
+    const vb = this.viBuckets[n];
+    const prefBase = n * 17;
+
+    for (let s1 = 1; s1 <= 15; s1++) {
+      const c1 = b1[s1].length;
+      if (c1 === 0) continue;
+      for (let s2 = 1; s2 <= 15; s2++) {
+        const c2 = b2[s2].length;
+        if (c2 === 0) continue;
+        const vLo = Math.max(1, this.loScore - s1 - s2);
+        const vHi = Math.min(15, this.hiScore - s1 - s2);
+        if (vLo > vHi) continue;
+        const c3 = this.viPrefix[prefBase + vHi] - this.viPrefix[prefBase + (vLo - 1)];
+        if (c3 <= 0) continue;
+        const blk = c1 * c2 * c3;
+        if (rem < blk) {
+          const pairIdx = Math.floor(rem / c3);
+          let r3 = rem - pairIdx * c3;
+          const r1 = Math.floor(pairIdx / c2);
+          const r2 = pairIdx - r1 * c2;
+          let vi = 0;
+          for (let sv = vLo; sv <= vHi; sv++) {
+            const len = vb[sv].length;
+            if (r3 < len) {
+              vi = vb[sv][r3];
+              break;
+            }
+            r3 -= len;
+          }
+          return { a1: b1[s1][r1], a2: b2[s2][r2], n, vi };
+        }
+        rem -= blk;
+      }
+    }
+    throw new Error(`RoyalIntrBandEngine unpack out of bounds: ${offset}`);
+  }
+}
+
+/**
+ * Exact O(log N) core-rejected engine (`min(q1, q2, q3) === 0`) for Template 3 (Royal-Intr).
+ */
+class RoyalIntrRejectEngine {
+  constructor({ N, aR1, aR2Cnt, viCnt, a1Buckets, a2Buckets, viBuckets }) {
+    this.N = N;
+    this.aR1 = aR1;
+    this.aR2Cnt = aR2Cnt;
+    this.viCnt = viCnt;
+    this.a1Buckets = a1Buckets;
+    this.a2Buckets = a2Buckets;
+    this.viBuckets = viBuckets;
+
+    this.nCum = new Array(N + 1);
+    this.nCum[0] = 0n;
+    let total = 0n;
+    for (let n = 0; n < N; n++) {
+      const c10 = a1Buckets[n][0].length;
+      const c1Nz = aR1 - c10;
+      const c20 = a2Buckets[n][0].length;
+      const c2Nz = aR2Cnt - c20;
+      const c30 = viBuckets[n][0].length;
+      const nSum = c10 * aR2Cnt * viCnt + c1Nz * c20 * viCnt + c1Nz * c2Nz * c30;
+      total += BigInt(nSum);
+      this.nCum[n + 1] = total;
+    }
+    this.size = total;
+  }
+
+  _rankNz(buckets, val, s) {
+    let r = 0;
+    for (let t = 1; t < s; t++) r += buckets[t].length;
+    return r + bsearchUint16(buckets[s], val);
+  }
+
+  _selectNz(buckets, rank) {
+    let r = rank;
+    for (let t = 1; t <= 15; t++) {
+      const len = buckets[t].length;
+      if (r < len) return buckets[t][r];
+      r -= len;
+    }
+    throw new Error(`_selectNz out of bounds: ${rank}`);
+  }
+
+  pack(a1, a2, n, vi, s1, s2, s3) {
+    let off = this.nCum[n];
+    const b1 = this.a1Buckets[n];
+    const b2 = this.a2Buckets[n];
+    const vb = this.viBuckets[n];
+    const c10 = b1[0].length;
+    const c1Nz = this.aR1 - c10;
+    const c20 = b2[0].length;
+    const c2Nz = this.aR2Cnt - c20;
+    const c30 = vb[0].length;
+
+    if (s1 === 0) {
+      const r1 = bsearchUint16(b1[0], a1);
+      const r2 = a2 - this.aR1;
+      return off + BigInt((r1 * this.aR2Cnt + r2) * this.viCnt + vi);
+    }
+    const p1 = c10 * this.aR2Cnt * this.viCnt;
+    const r1Nz = this._rankNz(b1, a1, s1);
+    if (s2 === 0) {
+      const r2 = bsearchUint16(b2[0], a2);
+      return off + BigInt(p1 + (r1Nz * c20 + r2) * this.viCnt + vi);
+    }
+    const p2 = p1 + c1Nz * c20 * this.viCnt;
+    const r2Nz = this._rankNz(b2, a2, s2);
+    const r3 = bsearchUint16(vb[0], vi);
+    return off + BigInt(p2 + (r1Nz * c2Nz + r2Nz) * c30 + r3);
+  }
+
+  unpack(offset) {
+    const n = bsearchBigIntPrefix(this.nCum, offset);
+    let rem = Number(offset - this.nCum[n]);
+    const b1 = this.a1Buckets[n];
+    const b2 = this.a2Buckets[n];
+    const vb = this.viBuckets[n];
+    const c10 = b1[0].length;
+    const c1Nz = this.aR1 - c10;
+    const c20 = b2[0].length;
+    const c2Nz = this.aR2Cnt - c20;
+    const c30 = vb[0].length;
+
+    const p1 = c10 * this.aR2Cnt * this.viCnt;
+    if (rem < p1) {
+      const vi = rem % this.viCnt;
+      const q = Math.floor(rem / this.viCnt);
+      const r2 = q % this.aR2Cnt;
+      const r1 = Math.floor(q / this.aR2Cnt);
+      return { a1: b1[0][r1], a2: this.aR1 + r2, n, vi };
+    }
+    rem -= p1;
+    const p2 = c1Nz * c20 * this.viCnt;
+    if (rem < p2) {
+      const vi = rem % this.viCnt;
+      const q = Math.floor(rem / this.viCnt);
+      const r2 = q % c20;
+      const r1 = Math.floor(q / c20);
+      return { a1: this._selectNz(b1, r1), a2: b2[0][r2], n, vi };
+    }
+    rem -= p2;
+    const r3 = rem % c30;
+    const q = Math.floor(rem / c30);
+    const r2 = q % c2Nz;
+    const r1 = Math.floor(q / c2Nz);
+    return { a1: this._selectNz(b1, r1), a2: this._selectNz(b2, r2), n, vi: vb[0][r3] };
+  }
+}
+
+/**
+ * Exact 4D rectangular outer box with optional N1 != N2 exclusion (for Tier 4 Outer complement).
  */
 function makeOuterBox(name, template, d00, d01, d10, d11, n10, n11, n20, n21, enforceDistinctN) {
   const d0Cnt = BigInt(d01 - d00);
@@ -111,8 +738,6 @@ function makeOuterBox(name, template, d00, d01, d10, d11, n10, n11, n20, n21, en
     enforceDistinctN, hasOv, ov0, ov1,
     prePairs, ovPairs, nnPairs,
     size,
-    start: 0n,
-    end: 0n,
   };
 }
 
@@ -154,7 +779,7 @@ function unpackOuterBox(box, localOff) {
   return { d0, d1, n1, n2 };
 }
 
-export class NeuralFourTemplatePacker {
+export class NeuralStorybookPacker {
   constructor(buffer) {
     const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
     const aligned = new ArrayBuffer(bytes.byteLength);
@@ -166,1840 +791,375 @@ export class NeuralFourTemplatePacker {
       throw new Error(`Invalid neural_tables.bin magic: 0x${magic.toString(16)}`);
     }
     this.version = dv.getUint32(4, true);
-    if (this.version !== 1) {
-      throw new Error(`Unsupported FWPK version: ${this.version}`);
+    if (this.version !== 2) {
+      throw new Error(`Expected FWPK v2 (4-tier 5-template packer), got v${this.version}`);
     }
 
-    this.nT1A = dv.getUint32(8, true);
-    this.nT1B = dv.getUint32(12, true);
-    this.nTotal = dv.getUint32(16, true);
-    this.aR1 = dv.getUint32(20, true);
-    this.aHab = dv.getUint32(24, true);
-    this.aTotal = dv.getUint32(28, true);
-    this.vPhys = dv.getUint32(32, true);
-    this.vHab = dv.getUint32(36, true);
-    this.vTotal = dv.getUint32(40, true);
-    this.advCnt = dv.getUint32(44, true);
-    this.viCnt = dv.getUint32(48, true);
-    this.prepCnt = dv.getUint32(52, true);
+    this.nCore = dv.getUint32(8, true);
+    this.nTotal = dv.getUint32(12, true);
+    this.aR1 = dv.getUint32(16, true);
+    this.aCore = dv.getUint32(20, true);
+    this.aTotal = dv.getUint32(24, true);
+    this.vPhys = dv.getUint32(28, true);
+    this.vCore = dv.getUint32(32, true);
+    this.vTotal = dv.getUint32(36, true);
+    this.viCnt = dv.getUint32(40, true);
+    this.prepCnt = dv.getUint32(44, true);
+    // Backwards-compatible aliases
+    this.aHab = this.aCore;
+    this.vHab = this.vCore;
+    this.nT1B = this.nCore;
 
-    this.t1aThresh = [
-      dv.getUint8(56),
-      dv.getUint8(57),
-      dv.getUint8(58),
-      dv.getUint8(59),
-    ];
-    this.t1bThresh = [
-      dv.getUint8(60),
-      dv.getUint8(61),
-      dv.getUint8(62),
-      dv.getUint8(63),
-    ];
+    this.t1Thresh = [dv.getUint8(48), dv.getUint8(49), dv.getUint8(50), dv.getUint8(51), dv.getUint8(52)];
+    this.t2Thresh = [dv.getUint8(53), dv.getUint8(54), dv.getUint8(55), dv.getUint8(56), dv.getUint8(57)];
+    this.t3Thresh = [dv.getUint8(58), dv.getUint8(59), dv.getUint8(60), dv.getUint8(61), dv.getUint8(62)];
 
     const headerTierCaps = {
       1: dv.getBigUint64(64, true),
       2: dv.getBigUint64(72, true),
       3: dv.getBigUint64(80, true),
+      4: dv.getBigUint64(88, true),
     };
-    const headerTmplT1 = [
-      dv.getBigUint64(88, true),
-      dv.getBigUint64(96, true),
-      dv.getBigUint64(104, true),
-      dv.getBigUint64(112, true),
-    ];
-    const headerTmplT2 = [
-      dv.getBigUint64(120, true),
-      dv.getBigUint64(128, true),
-      dv.getBigUint64(136, true),
-      dv.getBigUint64(144, true),
-    ];
+    const headerTmplT1 = [0, 1, 2, 3, 4].map((i) => dv.getBigUint64(96 + i * 8, true));
+    const headerTmplT2 = [0, 1, 2, 3, 4].map((i) => dv.getBigUint64(136 + i * 8, true));
+    const headerTmplT3 = [0, 1, 2, 3, 4].map((i) => dv.getBigUint64(176 + i * 8, true));
 
-    // Unpack all 7 nibble-packed 3-bit pair matrices
-    let off = 156;
-    const u1 = unpackNibbles(bytes, off, this.nT1B * this.vHab);
+    // Unpack all 6 nibble-packed 4-bit (0..15) matrices
+    let off = 216;
+    const u1 = unpackNibbles(bytes, off, this.nCore * this.vCore);
     this.qNv = u1.arr; off = u1.nextOffset;
-    const u2 = unpackNibbles(bytes, off, this.vHab * this.nT1B);
+    const u2 = unpackNibbles(bytes, off, this.vCore * this.nCore);
     this.qVn = u2.arr; off = u2.nextOffset;
-    const u3 = unpackNibbles(bytes, off, this.aHab * this.nT1B);
+    const u3 = unpackNibbles(bytes, off, this.aCore * this.nCore);
     this.qAn = u3.arr; off = u3.nextOffset;
-    const u4 = unpackNibbles(bytes, off, this.advCnt * this.vHab);
-    this.qAdvV = u4.arr; off = u4.nextOffset;
-    const u5 = unpackNibbles(bytes, off, this.nT1B * this.viCnt);
-    this.qNvi = u5.arr; off = u5.nextOffset;
-    const u6 = unpackNibbles(bytes, off, this.nT1B * this.prepCnt);
-    this.qN1p = u6.arr; off = u6.nextOffset;
-    const u7 = unpackNibbles(bytes, off, this.prepCnt * this.nT1B);
-    this.qPn2 = u7.arr; off = u7.nextOffset;
+    const u4 = unpackNibbles(bytes, off, this.nCore * this.viCnt);
+    this.qNvi = u4.arr; off = u4.nextOffset;
+    const u5 = unpackNibbles(bytes, off, this.nCore * this.prepCnt);
+    this.qN1p = u5.arr; off = u5.nextOffset;
+    const u6 = unpackNibbles(bytes, off, this.prepCnt * this.nCore);
+    this.qPn2 = u6.arr; off = u6.nextOffset;
 
-    this._buildBuckets();
-    this._buildDpIndexes();
-    this._buildTier3OuterBoxes();
-    this._finalizeSegments(headerTierCaps, headerTmplT1, headerTmplT2);
+    this._buildEngines();
+    this._finalizeSegments(headerTierCaps, headerTmplT1, headerTmplT2, headerTmplT3);
   }
 
-  _buildBuckets() {
-    const { nT1A, nT1B, vHab, aR1, aHab, advCnt, viCnt, prepCnt } = this;
+  _buildEngines() {
+    const { nCore: N, vCore: V, aR1, aCore: A, viCnt: VI, prepCnt: P } = this;
 
-    // Helper: build 8 sorted Uint16Array score buckets for a column/row slice
-    const buildByCol = (mat, rows, cols, rStart, rEnd) => {
-      const result = new Array(cols);
-      const counts = new Int32Array(8);
-      for (let c = 0; c < cols; c++) {
-        counts.fill(0);
-        for (let r = rStart; r < rEnd; r++) {
-          counts[mat[r * cols + c]]++;
-        }
-        const buckets = new Array(8);
-        for (let s = 0; s < 8; s++) buckets[s] = new Uint16Array(counts[s]);
-        counts.fill(0);
-        for (let r = rStart; r < rEnd; r++) {
-          const s = mat[r * cols + c];
-          buckets[s][counts[s]++] = r;
-        }
-        result[c] = buckets;
-      }
-      return result;
+    // Shared sorted bucket lists across all 5 templates
+    const nvByV = buildBucketsByCol(this.qNv, N, V);       // [V][16] of n1
+    const vnByV = buildBucketsByRow(this.qVn, V, N);       // [V][16] of n2
+    const anByN = buildBucketsByCol(this.qAn, A, N);       // [N][16] of adj
+    const a1ByN = buildBucketsByCol(this.qAn, A, N, 0, aR1);
+    const a2ByN = buildBucketsByCol(this.qAn, A, N, aR1, A);
+    const nviByN = buildBucketsByRow(this.qNvi, N, VI);    // [N][16] of vi
+    const n1pByP = buildBucketsByCol(this.qN1p, N, P);     // [P][16] of n1
+    const pn2ByP = buildBucketsByRow(this.qPn2, P, N);     // [P][16] of n2
+
+    const t1Cfg = {
+      template: 1, mode: 'objAdj', N, M: V, A,
+      freeBuckets: nvByV, adjBuckets: anByN,
+      getAnchorScore: (v, n2) => this.qVn[v * N + n2],
+      getSelfFreeScore: (v, n2) => this.qNv[n2 * V + v],
+    };
+    const t2Cfg = {
+      template: 2, mode: 'subjAdj', N, M: V, A,
+      freeBuckets: vnByV, adjBuckets: anByN,
+      getAnchorScore: (v, n1) => this.qNv[n1 * V + v],
+      getSelfFreeScore: (v, n1) => this.qVn[v * N + n1],
+    };
+    const t4Cfg = {
+      template: 4, mode: 'subjAdj', N, M: P, A,
+      freeBuckets: pn2ByP, adjBuckets: anByN,
+      getAnchorScore: (p, n1) => this.qN1p[n1 * P + p],
+      getSelfFreeScore: (p, n1) => this.qPn2[p * N + n1],
+    };
+    const t5Cfg = {
+      template: 5, mode: 'objAdj', N, M: P, A,
+      freeBuckets: n1pByP, adjBuckets: anByN,
+      getAnchorScore: (p, n2) => this.qPn2[p * N + n2],
+      getSelfFreeScore: (p, n2) => this.qN1p[n2 * P + p],
     };
 
-    const buildByRow = (mat, rows, cols, cStart, cEnd) => {
-      const result = new Array(rows);
-      const counts = new Int32Array(8);
-      for (let r = 0; r < rows; r++) {
-        counts.fill(0);
-        const base = r * cols;
-        for (let c = cStart; c < cEnd; c++) {
-          counts[mat[base + c]]++;
+    this.bandEngines = { 1: {}, 2: {}, 3: {} };
+    const configs = [t1Cfg, t2Cfg, null, t4Cfg, t5Cfg];
+
+    for (let ti = 0; ti < 5; ti++) {
+      const tmpl = ti + 1;
+      const bands = [
+        [1, this.t1Thresh[ti], 45],
+        [2, this.t2Thresh[ti], this.t1Thresh[ti] - 1],
+        [3, this.t3Thresh[ti], this.t2Thresh[ti] - 1],
+      ];
+      for (const [tier, lo, hi] of bands) {
+        if (tmpl === 3) {
+          this.bandEngines[tier][3] = new RoyalIntrBandEngine({
+            N, a1Buckets: a1ByN, a2Buckets: a2ByN, viBuckets: nviByN, loScore: lo, hiScore: hi,
+          });
+        } else {
+          this.bandEngines[tier][tmpl] = new PairBandEngine({ ...configs[ti], loScore: lo, hiScore: hi });
         }
-        const buckets = new Array(8);
-        for (let s = 0; s < 8; s++) buckets[s] = new Uint16Array(counts[s]);
-        counts.fill(0);
-        for (let c = cStart; c < cEnd; c++) {
-          const s = mat[base + c];
-          buckets[s][counts[s]++] = c;
-        }
-        result[r] = buckets;
       }
-      return result;
+    }
+
+    // Core-rejected engines for Tier 4
+    this.rejectEngines = {
+      1: new PairRejectEngine(t1Cfg),
+      2: new PairRejectEngine(t2Cfg),
+      3: new RoyalIntrRejectEngine({ N, aR1, aR2Cnt: A - aR1, viCnt: VI, a1Buckets: a1ByN, a2Buckets: a2ByN, viBuckets: nviByN }),
+      4: new PairRejectEngine(t4Cfg),
+      5: new PairRejectEngine(t5Cfg),
     };
 
-    // n1 buckets by verb v (split into A=[0..nT1A), B=[nT1A..nT1B), Full=[0..nT1B))
-    this.n1ByVA = buildByCol(this.qNv, nT1B, vHab, 0, nT1A);
-    this.n1ByVB = buildByCol(this.qNv, nT1B, vHab, nT1A, nT1B);
-    this.n1ByVFull = buildByCol(this.qNv, nT1B, vHab, 0, nT1B);
-
-    // adj buckets by noun n: Full [0..aHab), R1 [0..aR1), R2 [aR1..aHab)
-    this.aByN = buildByCol(this.qAn, aHab, nT1B, 0, aHab);
-    this.a1ByN = buildByCol(this.qAn, aHab, nT1B, 0, aR1);
-    this.a2ByN = buildByCol(this.qAn, aHab, nT1B, aR1, aHab);
-
-    // adv buckets by verb v
-    this.advByV = buildByCol(this.qAdvV, advCnt, vHab, 0, advCnt);
-
-    // vi buckets by noun n
-    this.viByN = buildByRow(this.qNvi, nT1B, viCnt, 0, viCnt);
-
-    // n2 buckets by prep p (split into A=[0..nT1A), B=[nT1A..nT1B), Full=[0..nT1B))
-    this.n2ByPA = buildByRow(this.qPn2, prepCnt, nT1B, 0, nT1A);
-    this.n2ByPB = buildByRow(this.qPn2, prepCnt, nT1B, nT1A, nT1B);
-    this.n2ByPFull = buildByRow(this.qPn2, prepCnt, nT1B, 0, nT1B);
-
-    // Precompute flat typed suffix/prefix count tables for O(1) cell counts (~8x faster init & pack/unpack!)
-    this.aSuf = new Int32Array(nT1B * 9);
-    this.aPre = new Int32Array(nT1B * 9);
-    this.aCnt0 = new Int32Array(nT1B);
-    for (let n = 0; n < nT1B; n++) {
-      const b = this.aByN[n];
-      this.aCnt0[n] = b[0].length;
-      const base = n * 9;
-      let suf = 0;
-      for (let s = 7; s >= 1; s--) {
-        suf += b[s].length;
-        this.aSuf[base + s] = suf;
+    // Tier 4 Outer boxes (exact disjoint 4D complement outside scored core!)
+    const { nTotal: NT, vTotal: VT, aTotal: AT } = this;
+    const boxes = [];
+    const addOuterPair = (prefix, tmpl, mCore, mTot) => {
+      if (AT > A) boxes.push(makeOuterBox(`${prefix}_A`, tmpl, A, AT, 0, mTot, 0, NT, 0, NT, true));
+      if (mTot > mCore) boxes.push(makeOuterBox(`${prefix}_M`, tmpl, 0, A, mCore, mTot, 0, NT, 0, NT, true));
+      if (NT > N) {
+        boxes.push(makeOuterBox(`${prefix}_N1`, tmpl, 0, A, 0, mCore, N, NT, 0, NT, true));
+        boxes.push(makeOuterBox(`${prefix}_N2`, tmpl, 0, A, 0, mCore, 0, N, N, NT, true));
       }
-      this.aSuf[base + 0] = suf;
-      let pre = 0;
-      for (let s = 1; s <= 7; s++) {
-        pre += b[s].length;
-        this.aPre[base + s] = pre;
-      }
-      this.aPre[base + 8] = pre;
+    };
+    addOuterPair('T1_OUT', 1, V, VT);
+    addOuterPair('T2_OUT', 2, V, VT);
+    if (NT > N) {
+      boxes.push(makeOuterBox('T3_OUT_N', 3, 0, aR1, aR1, A, N, NT, 0, VI, false));
     }
+    addOuterPair('T4_OUT', 4, P, P);
+    addOuterPair('T5_OUT', 5, P, P);
 
-    this.n1ALen = new Int32Array(vHab * 8);
-    this.n1BPos = new Int32Array(vHab);
-    this.n1FPos = new Int32Array(vHab);
-    this.n1FLen0 = new Int32Array(vHab);
-    for (let v = 0; v < vHab; v++) {
-      const ba = this.n1ByVA[v];
-      const bb = this.n1ByVB[v];
-      const bf = this.n1ByVFull[v];
-      const base = v * 8;
-      let bPos = 0, fPos = 0;
-      for (let s = 1; s <= 7; s++) {
-        this.n1ALen[base + s] = ba[s].length;
-        bPos += bb[s].length;
-        fPos += bf[s].length;
-      }
-      this.n1BPos[v] = bPos;
-      this.n1FPos[v] = fPos;
-      this.n1FLen0[v] = bf[0].length;
-    }
-
-    this.advSuf = new Int32Array(vHab * 9);
-    this.advPre = new Int32Array(vHab * 9);
-    this.advCnt0 = new Int32Array(vHab);
-    for (let v = 0; v < vHab; v++) {
-      const b = this.advByV[v];
-      this.advCnt0[v] = b[0].length;
-      const base = v * 9;
-      let suf = 0;
-      for (let s = 7; s >= 1; s--) {
-        suf += b[s].length;
-        this.advSuf[base + s] = suf;
-      }
-      this.advSuf[base + 0] = suf;
-      let pre = 0;
-      for (let s = 1; s <= 7; s++) {
-        pre += b[s].length;
-        this.advPre[base + s] = pre;
-      }
-      this.advPre[base + 8] = pre;
-    }
-
-    this.n2ASuf = new Int32Array(prepCnt * 9);
-    this.n2APre = new Int32Array(prepCnt * 9);
-    this.n2BPos = new Int32Array(prepCnt);
-    this.n2FPos = new Int32Array(prepCnt);
-    this.n2FCnt0 = new Int32Array(prepCnt);
-    for (let p = 0; p < prepCnt; p++) {
-      const ba = this.n2ByPA[p];
-      const bb = this.n2ByPB[p];
-      const bf = this.n2ByPFull[p];
-      const base = p * 9;
-      let suf = 0, pre = 0, bPos = 0, fPos = 0;
-      for (let s = 7; s >= 1; s--) {
-        suf += ba[s].length;
-        this.n2ASuf[base + s] = suf;
-      }
-      this.n2ASuf[base + 0] = suf;
-      for (let s = 1; s <= 7; s++) {
-        pre += ba[s].length;
-        this.n2APre[base + s] = pre;
-        bPos += bb[s].length;
-        fPos += bf[s].length;
-      }
-      this.n2APre[base + 8] = pre;
-      this.n2BPos[p] = bPos;
-      this.n2FPos[p] = fPos;
-      this.n2FCnt0[p] = bf[0].length;
-    }
+    this.outerBoxes = boxes;
+    this.outerBoxesByTmpl = { 1: [], 2: [], 3: [], 4: [], 5: [] };
+    for (const b of boxes) this.outerBoxesByTmpl[b.template].push(b);
   }
 
-  // ---- Per-(v, n2) exact cell count helpers for Template 1 ----
-  _t1CellCountT1(v, n2) {
-    const s2 = this.qVn[v * this.nT1B + n2];
-    if (s2 === 0) return 0;
-    const thS2 = this.t1aThresh[0] - s2;
-    const n1Base = v * 8;
-    const aBase = n2 * 9;
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-    const n1ALen = this.n1ALen;
-    const aSuf = this.aSuf;
-    let tot = 0;
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const n1Cnt = n1ALen[n1Base + s1] - (selfS1 === s1 ? 1 : 0);
-      if (n1Cnt === 0) continue;
-      const minS3 = thS2 - s1;
-      if (minS3 <= 7) tot += n1Cnt * aSuf[aBase + (minS3 <= 1 ? 1 : minS3)];
-    }
-    return tot;
-  }
+  _finalizeSegments(headerTierCaps, headerTmplT1, headerTmplT2, headerTmplT3) {
+    this.tierSegments = { 1: [], 2: [], 3: [], 4: [] };
+    this.tierCapacities = { 1: 0n, 2: 0n, 3: 0n, 4: 0n };
+    this.segByKey = new Map();
 
-  _t1CellCountT2(v, n2) {
-    const s2 = this.qVn[v * this.nT1B + n2];
-    if (s2 === 0) return 0;
-    const aBase = n2 * 9;
-    const aPosTotal = this.aPre[aBase + 7];
-    if (aPosTotal === 0) return 0;
+    const addSeg = (tier, key, template, kind, engine, box = null) => {
+      const size = box ? box.size : engine.size;
+      if (size === 0n) return;
+      const start = this.tierCapacities[tier];
+      const end = start + size;
+      const seg = { tier, key, template, kind, engine, box, start, end, size };
+      this.tierSegments[tier].push(seg);
+      this.segByKey.set(key, seg);
+      this.tierCapacities[tier] = end;
+    };
 
-    if (n2 < this.nT1A) {
-      const thM1S2 = this.t1aThresh[0] - 1 - s2;
-      const n1Base = v * 8;
-      const selfS1 = this.qNv[n2 * this.vHab + v];
-      const n1ALen = this.n1ALen;
-      const aPre = this.aPre;
-      let tot = this.n1BPos[v] * aPosTotal;
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const maxS3 = thM1S2 - s1;
-        if (maxS3 < 1) break;
-        const n1Cnt = n1ALen[n1Base + s1] - (selfS1 === s1 ? 1 : 0);
-        if (n1Cnt !== 0) tot += n1Cnt * aPre[aBase + (maxS3 >= 7 ? 7 : maxS3)];
-      }
-      return tot;
-    } else {
-      const selfS1 = this.qNv[n2 * this.vHab + v];
-      const n1Pos = this.n1FPos[v] - (selfS1 > 0 ? 1 : 0);
-      return n1Pos * aPosTotal;
-    }
-  }
-
-  _t1CellCountT3Core(v, n2) {
-    const s2 = this.qVn[v * this.nT1B + n2];
-    if (s2 === 0) return (this.nT1B - 1) * this.aHab;
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-    const zeroN1 = this.n1FLen0[v] - (selfS1 === 0 ? 1 : 0);
-    const posN1 = this.n1FPos[v] - (selfS1 > 0 ? 1 : 0);
-    return zeroN1 * this.aHab + posN1 * this.aCnt0[n2];
-  }
-
-  // ---- Per-(v, n2) exact cell count helpers for Template 2 ----
-  _t2CellCountT1(v, n2) {
-    const s2 = this.qVn[v * this.nT1B + n2];
-    if (s2 === 0) return 0;
-    const thS2 = this.t1aThresh[1] - s2;
-    const n1Base = v * 8;
-    const advBase = v * 9;
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-    const n1ALen = this.n1ALen;
-    const advSuf = this.advSuf;
-    let tot = 0;
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const n1Cnt = n1ALen[n1Base + s1] - (selfS1 === s1 ? 1 : 0);
-      if (n1Cnt === 0) continue;
-      const minS3 = thS2 - s1;
-      if (minS3 <= 7) tot += n1Cnt * advSuf[advBase + (minS3 <= 1 ? 1 : minS3)];
-    }
-    return tot;
-  }
-
-  _t2CellCountT2(v, n2) {
-    const s2 = this.qVn[v * this.nT1B + n2];
-    if (s2 === 0) return 0;
-    const advBase = v * 9;
-    const advPosTotal = this.advPre[advBase + 7];
-    if (advPosTotal === 0) return 0;
-
-    if (n2 < this.nT1A) {
-      const thM1S2 = this.t1aThresh[1] - 1 - s2;
-      const n1Base = v * 8;
-      const selfS1 = this.qNv[n2 * this.vHab + v];
-      const n1ALen = this.n1ALen;
-      const advPre = this.advPre;
-      let tot = this.n1BPos[v] * advPosTotal;
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const maxS3 = thM1S2 - s1;
-        if (maxS3 < 1) break;
-        const n1Cnt = n1ALen[n1Base + s1] - (selfS1 === s1 ? 1 : 0);
-        if (n1Cnt !== 0) tot += n1Cnt * advPre[advBase + (maxS3 >= 7 ? 7 : maxS3)];
-      }
-      return tot;
-    } else {
-      const selfS1 = this.qNv[n2 * this.vHab + v];
-      const n1Pos = this.n1FPos[v] - (selfS1 > 0 ? 1 : 0);
-      return n1Pos * advPosTotal;
-    }
-  }
-
-  _t2CellCountT3Core(v, n2) {
-    const s2 = this.qVn[v * this.nT1B + n2];
-    if (s2 === 0) return (this.nT1B - 1) * this.advCnt;
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-    const zeroN1 = this.n1FLen0[v] - (selfS1 === 0 ? 1 : 0);
-    const posN1 = this.n1FPos[v] - (selfS1 > 0 ? 1 : 0);
-    return zeroN1 * this.advCnt + posN1 * this.advCnt0[v];
-  }
-
-  // ---- Per-n exact count helpers for Template 3 (Royal Order Adj1 + Adj2 + N + V_intr) ----
-  _t3CellCountT1(n) {
-    const th = this.t1aThresh[2];
-    const b1 = this.a1ByN[n];
-    const b2 = this.a2ByN[n];
-    const b3 = this.viByN[n];
-    let tot = 0;
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const c1 = b1[s1].length;
-      if (c1 === 0) continue;
-      for (let s2 = 1; s2 <= 7; s2++) {
-        const c2 = b2[s2].length;
-        if (c2 === 0) continue;
-        const minS3 = Math.max(1, th - s1 - s2);
-        let c3 = 0;
-        for (let s3 = minS3; s3 <= 7; s3++) c3 += b3[s3].length;
-        tot += c1 * c2 * c3;
+    for (let tier = 1; tier <= 3; tier++) {
+      for (let tmpl = 1; tmpl <= 5; tmpl++) {
+        addSeg(tier, `T${tier}_M${tmpl}`, tmpl, 'band', this.bandEngines[tier][tmpl]);
       }
     }
-    return tot;
-  }
-
-  _t3CellCountT2(n) {
-    const b1 = this.a1ByN[n];
-    const b2 = this.a2ByN[n];
-    const b3 = this.viByN[n];
-    if (n < this.nT1A) {
-      const th = this.t1aThresh[2];
-      let tot = 0;
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const c1 = b1[s1].length;
-        if (c1 === 0) continue;
-        for (let s2 = 1; s2 <= 7; s2++) {
-          const c2 = b2[s2].length;
-          if (c2 === 0) continue;
-          const maxS3 = Math.min(7, th - 1 - s1 - s2);
-          let c3 = 0;
-          for (let s3 = 1; s3 <= maxS3; s3++) c3 += b3[s3].length;
-          tot += c1 * c2 * c3;
-        }
-      }
-      return tot;
-    } else {
-      let c1 = 0, c2 = 0, c3 = 0;
-      for (let s = 1; s <= 7; s++) {
-        c1 += b1[s].length;
-        c2 += b2[s].length;
-        c3 += b3[s].length;
-      }
-      return c1 * c2 * c3;
-    }
-  }
-
-  _t3CellCountT3Core(n) {
-    const b1 = this.a1ByN[n];
-    const b2 = this.a2ByN[n];
-    const b3 = this.viByN[n];
-    const total = this.aR1 * (this.aHab - this.aR1) * this.viCnt;
-    let c1 = 0, c2 = 0, c3 = 0;
-    for (let s = 1; s <= 7; s++) {
-      c1 += b1[s].length;
-      c2 += b2[s].length;
-      c3 += b3[s].length;
-    }
-    return total - c1 * c2 * c3;
-  }
-
-  // ---- Per-(p, n1) exact count helpers for Template 4 (Adj + N1 + Prep + N2) ----
-  _t4CellCountT1(p, n1) {
-    const s2 = this.qN1p[n1 * this.prepCnt + p];
-    if (s2 === 0) return 0;
-    const thS2 = this.t1aThresh[3] - s2;
-    const aB = this.aByN[n1];
-    const pBase = p * 9;
-    const n2ASuf = this.n2ASuf;
-    const selfS3 = this.qPn2[p * this.nT1B + n1];
-    let tot = 0;
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const aCnt = aB[s1].length;
-      if (aCnt === 0) continue;
-      const minS3 = thS2 - s1;
-      if (minS3 <= 7) {
-        const effMin = minS3 <= 1 ? 1 : minS3;
-        const n2Cnt = n2ASuf[pBase + effMin] - (selfS3 >= effMin ? 1 : 0);
-        tot += aCnt * n2Cnt;
-      }
-    }
-    return tot;
-  }
-
-  _t4CellCountT2(p, n1) {
-    const s2 = this.qN1p[n1 * this.prepCnt + p];
-    if (s2 === 0) return 0;
-    const aPosTotal = this.aPre[n1 * 9 + 7];
-    if (aPosTotal === 0) return 0;
-    const selfS3 = this.qPn2[p * this.nT1B + n1];
-
-    if (n1 < this.nT1A) {
-      const thM1S2 = this.t1aThresh[3] - 1 - s2;
-      const aB = this.aByN[n1];
-      const pBase = p * 9;
-      const n2APre = this.n2APre;
-      let tot = aPosTotal * this.n2BPos[p];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const maxS3 = thM1S2 - s1;
-        if (maxS3 < 1) break;
-        const aCnt = aB[s1].length;
-        if (aCnt === 0) continue;
-        const effMax = maxS3 >= 7 ? 7 : maxS3;
-        const n2Cnt = n2APre[pBase + effMax] - (selfS3 >= 1 && selfS3 <= effMax ? 1 : 0);
-        tot += aCnt * n2Cnt;
-      }
-      return tot;
-    } else {
-      const n2Pos = this.n2FPos[p] - (selfS3 > 0 ? 1 : 0);
-      return aPosTotal * n2Pos;
-    }
-  }
-
-  _t4CellCountT3Core(p, n1) {
-    const s2 = this.qN1p[n1 * this.prepCnt + p];
-    if (s2 === 0) return this.aHab * (this.nT1B - 1);
-    const aZero = this.aCnt0[n1];
-    const aPos = this.aPre[n1 * 9 + 7];
-    const selfS3 = this.qPn2[p * this.nT1B + n1];
-    const n2Zero = this.n2FCnt0[p] - (selfS3 === 0 ? 1 : 0);
-    return aZero * (this.nT1B - 1) + aPos * n2Zero;
-  }
-
-  _buildDpIndexes() {
-    const { vHab, nT1A, nT1B, prepCnt } = this;
-
-    // Template 1 cumulative per-verb sums
-    this.t1CumV_T1 = new BigUint64Array(vHab + 1);
-    this.t1CumV_T2 = new BigUint64Array(vHab + 1);
-    this.t1CumV_T3C = new BigUint64Array(vHab + 1);
-    for (let v = 0; v < vHab; v++) {
-      let c1 = 0n, c2 = 0n, c3 = 0n;
-      for (let n2 = 0; n2 < nT1A; n2++) c1 += BigInt(this._t1CellCountT1(v, n2));
-      for (let n2 = 0; n2 < nT1B; n2++) {
-        c2 += BigInt(this._t1CellCountT2(v, n2));
-        c3 += BigInt(this._t1CellCountT3Core(v, n2));
-      }
-      this.t1CumV_T1[v + 1] = this.t1CumV_T1[v] + c1;
-      this.t1CumV_T2[v + 1] = this.t1CumV_T2[v] + c2;
-      this.t1CumV_T3C[v + 1] = this.t1CumV_T3C[v] + c3;
-    }
-
-    // Template 2 cumulative per-verb sums
-    this.t2CumV_T1 = new BigUint64Array(vHab + 1);
-    this.t2CumV_T2 = new BigUint64Array(vHab + 1);
-    this.t2CumV_T3C = new BigUint64Array(vHab + 1);
-    for (let v = 0; v < vHab; v++) {
-      let c1 = 0n, c2 = 0n, c3 = 0n;
-      for (let n2 = 0; n2 < nT1A; n2++) c1 += BigInt(this._t2CellCountT1(v, n2));
-      for (let n2 = 0; n2 < nT1B; n2++) {
-        c2 += BigInt(this._t2CellCountT2(v, n2));
-        c3 += BigInt(this._t2CellCountT3Core(v, n2));
-      }
-      this.t2CumV_T1[v + 1] = this.t2CumV_T1[v] + c1;
-      this.t2CumV_T2[v + 1] = this.t2CumV_T2[v] + c2;
-      this.t2CumV_T3C[v + 1] = this.t2CumV_T3C[v] + c3;
-    }
-
-    // Template 3 cumulative per-noun sums
-    this.t3CumN_T1 = new BigUint64Array(nT1A + 1);
-    this.t3CumN_T2 = new BigUint64Array(nT1B + 1);
-    this.t3CumN_T3C = new BigUint64Array(nT1B + 1);
-    for (let n = 0; n < nT1A; n++) {
-      this.t3CumN_T1[n + 1] = this.t3CumN_T1[n] + BigInt(this._t3CellCountT1(n));
-    }
-    for (let n = 0; n < nT1B; n++) {
-      this.t3CumN_T2[n + 1] = this.t3CumN_T2[n] + BigInt(this._t3CellCountT2(n));
-      this.t3CumN_T3C[n + 1] = this.t3CumN_T3C[n] + BigInt(this._t3CellCountT3Core(n));
-    }
-
-    // Template 4 cumulative per-prep sums
-    this.t4CumP_T1 = new BigUint64Array(prepCnt + 1);
-    this.t4CumP_T2 = new BigUint64Array(prepCnt + 1);
-    this.t4CumP_T3C = new BigUint64Array(prepCnt + 1);
-    for (let p = 0; p < prepCnt; p++) {
-      let c1 = 0n, c2 = 0n, c3 = 0n;
-      for (let n1 = 0; n1 < nT1A; n1++) c1 += BigInt(this._t4CellCountT1(p, n1));
-      for (let n1 = 0; n1 < nT1B; n1++) {
-        c2 += BigInt(this._t4CellCountT2(p, n1));
-        c3 += BigInt(this._t4CellCountT3Core(p, n1));
-      }
-      this.t4CumP_T1[p + 1] = this.t4CumP_T1[p] + c1;
-      this.t4CumP_T2[p + 1] = this.t4CumP_T2[p] + c2;
-      this.t4CumP_T3C[p + 1] = this.t4CumP_T3C[p] + c3;
-    }
-  }
-
-  _buildTier3OuterBoxes() {
-    const { nT1B, nTotal, aR1, aHab, aTotal, vHab, vTotal, advCnt, viCnt, prepCnt } = this;
-    this.outerBoxes = [
-      // Template 1 outer complement (d0=a, d1=v, n1, n2, distinct N)
-      makeOuterBox('T1_O1_tailA', 1, aHab, aTotal, 0, vTotal, 0, nTotal, 0, nTotal, true),
-      makeOuterBox('T1_O2_tailV', 1, 0, aHab, vHab, vTotal, 0, nTotal, 0, nTotal, true),
-      makeOuterBox('T1_O3_deepN1', 1, 0, aHab, 0, vHab, nT1B, nTotal, 0, nTotal, true),
-      makeOuterBox('T1_O4_deepN2', 1, 0, aHab, 0, vHab, 0, nT1B, nT1B, nTotal, true),
-      // Template 2 outer complement (d0=adv, d1=v, n1, n2, distinct N)
-      makeOuterBox('T2_O1_tailV', 2, 0, advCnt, vHab, vTotal, 0, nTotal, 0, nTotal, true),
-      makeOuterBox('T2_O2_deepN1', 2, 0, advCnt, 0, vHab, nT1B, nTotal, 0, nTotal, true),
-      makeOuterBox('T2_O3_deepN2', 2, 0, advCnt, 0, vHab, 0, nT1B, nT1B, nTotal, true),
-      // Template 3 outer complement (d0=a1, d1=a2, n1=n, n2=vi, distinctN=false)
-      makeOuterBox('T3_O1_tailA2', 3, 0, aR1, aHab, aTotal, 0, nTotal, 0, viCnt, false),
-      makeOuterBox('T3_O2_deepN', 3, 0, aR1, aR1, aHab, nT1B, nTotal, 0, viCnt, false),
-      // Template 4 outer complement (d0=a, d1=p, n1, n2, distinct N)
-      makeOuterBox('T4_O1_tailA', 4, aHab, aTotal, 0, prepCnt, 0, nTotal, 0, nTotal, true),
-      makeOuterBox('T4_O2_deepN1', 4, 0, aHab, 0, prepCnt, nT1B, nTotal, 0, nTotal, true),
-      makeOuterBox('T4_O3_deepN2', 4, 0, aHab, 0, prepCnt, 0, nT1B, nT1B, nTotal, true),
-    ];
-  }
-
-  _finalizeSegments(headerTierCaps, headerTmplT1, headerTmplT2) {
-    const t1Sizes = [
-      this.t1CumV_T1[this.vHab],
-      this.t2CumV_T1[this.vHab],
-      this.t3CumN_T1[this.nT1A],
-      this.t4CumP_T1[this.prepCnt],
-    ];
-    const t2Sizes = [
-      this.t1CumV_T2[this.vHab],
-      this.t2CumV_T2[this.vHab],
-      this.t3CumN_T2[this.nT1B],
-      this.t4CumP_T2[this.prepCnt],
-    ];
-
-    // Strict bit-for-bit verification against Python FWPK header!
-    for (let i = 0; i < 4; i++) {
-      if (t1Sizes[i] !== headerTmplT1[i]) {
-        throw new Error(`Tier 1 T${i + 1} cap mismatch: JS=${t1Sizes[i]} vs FWPK=${headerTmplT1[i]}`);
-      }
-      if (t2Sizes[i] !== headerTmplT2[i]) {
-        throw new Error(`Tier 2 T${i + 1} cap mismatch: JS=${t2Sizes[i]} vs FWPK=${headerTmplT2[i]}`);
-      }
-    }
-
-    // Tier 1 segments: [T1, T2, T3, T4]
-    this.t1Segs = [];
-    let c = 0n;
-    for (let i = 0; i < 4; i++) {
-      this.t1Segs.push({ template: i + 1, start: c, end: c + t1Sizes[i], size: t1Sizes[i] });
-      c += t1Sizes[i];
-    }
-    this.tier1Size = c;
-
-    // Tier 2 segments: [T1, T2, T3, T4]
-    this.t2Segs = [];
-    c = 0n;
-    for (let i = 0; i < 4; i++) {
-      this.t2Segs.push({ template: i + 1, start: c, end: c + t2Sizes[i], size: t2Sizes[i] });
-      c += t2Sizes[i];
-    }
-    this.tier2Size = c;
-
-    // Tier 3 segments: [T1_Core, T2_Core, T3_Core, T4_Core, ...12 OuterBoxes]
-    this.t3CoreSegs = [];
-    const t3CoreSizes = [
-      this.t1CumV_T3C[this.vHab],
-      this.t2CumV_T3C[this.vHab],
-      this.t3CumN_T3C[this.nT1B],
-      this.t4CumP_T3C[this.prepCnt],
-    ];
-    c = 0n;
-    for (let i = 0; i < 4; i++) {
-      this.t3CoreSegs.push({ template: i + 1, start: c, end: c + t3CoreSizes[i], size: t3CoreSizes[i] });
-      c += t3CoreSizes[i];
+    for (let tmpl = 1; tmpl <= 5; tmpl++) {
+      addSeg(4, `T4_REJ_M${tmpl}`, tmpl, 'reject', this.rejectEngines[tmpl]);
     }
     for (const box of this.outerBoxes) {
-      box.start = c;
-      c += box.size;
-      box.end = c;
-    }
-    this.tier3Size = c;
-
-    if (this.tier1Size !== headerTierCaps[1] || this.tier2Size !== headerTierCaps[2] || this.tier3Size !== headerTierCaps[3]) {
-      throw new Error(
-        `Tier capacity mismatch JS=[${this.tier1Size},${this.tier2Size},${this.tier3Size}] vs FWPK=[${headerTierCaps[1]},${headerTierCaps[2]},${headerTierCaps[3]}]`
-      );
+      addSeg(4, `T4_${box.name}`, box.template, 'outer', null, box);
     }
 
-    this.tierCapacities = { 1: this.tier1Size, 2: this.tier2Size, 3: this.tier3Size };
-    this.tierBases = { 1: 0n, 2: this.tier1Size, 3: this.tier1Size + this.tier2Size };
-    this.totalPhrases = this.tier1Size + this.tier2Size + this.tier3Size;
+    // Strict bit-for-bit verification against FWPK v2 header!
+    for (let t = 1; t <= 4; t++) {
+      if (this.tierCapacities[t] !== headerTierCaps[t]) {
+        throw new Error(`FWPK v2 Tier ${t} capacity mismatch: JS=${this.tierCapacities[t]} vs Header=${headerTierCaps[t]}`);
+      }
+    }
+    const hdrByTier = { 1: headerTmplT1, 2: headerTmplT2, 3: headerTmplT3 };
+    for (let tier = 1; tier <= 3; tier++) {
+      for (let i = 0; i < 5; i++) {
+        const jsSize = this.bandEngines[tier][i + 1].size;
+        if (jsSize !== hdrByTier[tier][i]) {
+          throw new Error(`FWPK v2 T${tier} template ${i + 1} mismatch: JS=${jsSize} vs Header=${hdrByTier[tier][i]}`);
+        }
+      }
+    }
+
+    this.tierBasePhraseId = {
+      1: 0n,
+      2: this.tierCapacities[1],
+      3: this.tierCapacities[1] + this.tierCapacities[2],
+      4: this.tierCapacities[1] + this.tierCapacities[2] + this.tierCapacities[3],
+    };
+    this.totalPhrases =
+      this.tierCapacities[1] + this.tierCapacities[2] + this.tierCapacities[3] + this.tierCapacities[4];
   }
 
   tierOffsetToPhraseId(tier, offset) {
-    const off = typeof offset === 'bigint' ? offset : BigInt(offset);
-    const cap = this.tierCapacities[tier];
-    if (cap === undefined) throw new RangeError(`Invalid tier: ${tier}`);
-    if (off < 0n || off >= cap) throw new RangeError(`Tier ${tier} offset out of bounds: ${off}`);
-    return this.tierBases[tier] + off;
+    return this.tierBasePhraseId[tier] + BigInt(offset);
   }
 
   phraseIdToTierOffset(phraseId) {
     const pid = typeof phraseId === 'bigint' ? phraseId : BigInt(phraseId);
-    if (pid < 0n || pid >= this.totalPhrases) throw new RangeError(`phraseId out of bounds: ${pid}`);
-    if (pid < this.tierBases[2]) return { tier: 1, offset: pid };
-    if (pid < this.tierBases[3]) return { tier: 2, offset: pid - this.tierBases[2] };
-    return { tier: 3, offset: pid - this.tierBases[3] };
+    if (pid < 0n || pid >= this.totalPhrases) {
+      throw new RangeError(`phraseId ${pid} out of bounds (< ${this.totalPhrases})`);
+    }
+    for (let t = 4; t >= 1; t--) {
+      if (pid >= this.tierBasePhraseId[t]) {
+        return { tier: t, offset: pid - this.tierBasePhraseId[t] };
+      }
+    }
+    throw new Error('Unreachable phraseIdToTierOffset');
   }
 
   /**
-   * Classify any valid 4-template tuple -> { tier: 1|2|3, scoreSum: number }.
+   * Classify any valid 5-template tuple into { tier: 1|2|3|4, score, s1, s2, s3, inCore, validCore }.
    */
   classifyTuple(tup) {
-    const { template } = tup;
-    if (template === 1) {
-      const { n1, v, a, n2 } = tup;
-      if (n1 === n2) throw new RangeError('n1 === n2');
-      if (n1 < this.nT1B && n2 < this.nT1B && v < this.vHab && a < this.aHab) {
-        const s1 = this.qNv[n1 * this.vHab + v];
-        const s2 = this.qVn[v * this.nT1B + n2];
-        const s3 = this.qAn[a * this.nT1B + n2];
-        if (s1 > 0 && s2 > 0 && s3 > 0) {
-          const sum = s1 + s2 + s3;
-          if (n1 < this.nT1A && n2 < this.nT1A && sum >= this.t1aThresh[0]) {
-            return { tier: 1, scoreSum: sum, s1, s2, s3 };
-          }
-          return { tier: 2, scoreSum: sum, s1, s2, s3 };
-        }
-        return { tier: 3, scoreSum: 0, s1, s2, s3, inCore: true };
-      }
-      return { tier: 3, scoreSum: 0, inCore: false };
+    const t = tup.template;
+    const { nCore: N, vCore: V, aCore: A, aR1, prepCnt: P } = this;
+
+    if (t === 1) {
+      const inCore = tup.n1 < N && tup.n2 < N && tup.v < V && tup.a < A;
+      if (!inCore) return { tier: 4, inCore: false, validCore: false, score: 0, s1: 0, s2: 0, s3: 0 };
+      const s1 = this.qNv[tup.n1 * V + tup.v];
+      const s2 = this.qVn[tup.v * N + tup.n2];
+      const s3 = this.qAn[tup.a * N + tup.n2];
+      return this._classifyScores(1, s1, s2, s3);
     }
-    if (template === 2) {
-      const { n1, adv, v, n2 } = tup;
-      if (n1 === n2) throw new RangeError('n1 === n2');
-      if (n1 < this.nT1B && n2 < this.nT1B && v < this.vHab) {
-        const s1 = this.qNv[n1 * this.vHab + v];
-        const s2 = this.qVn[v * this.nT1B + n2];
-        const s3 = this.qAdvV[adv * this.vHab + v];
-        if (s1 > 0 && s2 > 0 && s3 > 0) {
-          const sum = s1 + s2 + s3;
-          if (n1 < this.nT1A && n2 < this.nT1A && sum >= this.t1aThresh[1]) {
-            return { tier: 1, scoreSum: sum, s1, s2, s3 };
-          }
-          return { tier: 2, scoreSum: sum, s1, s2, s3 };
-        }
-        return { tier: 3, scoreSum: 0, s1, s2, s3, inCore: true };
-      }
-      return { tier: 3, scoreSum: 0, inCore: false };
+    if (t === 2) {
+      const inCore = tup.n1 < N && tup.n2 < N && tup.v < V && tup.a < A;
+      if (!inCore) return { tier: 4, inCore: false, validCore: false, score: 0, s1: 0, s2: 0, s3: 0 };
+      const s1 = this.qAn[tup.a * N + tup.n1];
+      const s2 = this.qNv[tup.n1 * V + tup.v];
+      const s3 = this.qVn[tup.v * N + tup.n2];
+      return this._classifyScores(2, s1, s2, s3);
     }
-    if (template === 3) {
-      const { a1, a2, n, vi } = tup;
-      if (a1 < this.aR1 && a2 >= this.aR1 && a2 < this.aHab && n < this.nT1B) {
-        const s1 = this.qAn[a1 * this.nT1B + n];
-        const s2 = this.qAn[a2 * this.nT1B + n];
-        const s3 = this.qNvi[n * this.viCnt + vi];
-        if (s1 > 0 && s2 > 0 && s3 > 0) {
-          const sum = s1 + s2 + s3;
-          if (n < this.nT1A && sum >= this.t1aThresh[2]) {
-            return { tier: 1, scoreSum: sum, s1, s2, s3 };
-          }
-          return { tier: 2, scoreSum: sum, s1, s2, s3 };
-        }
-        return { tier: 3, scoreSum: 0, s1, s2, s3, inCore: true };
-      }
-      return { tier: 3, scoreSum: 0, inCore: false };
+    if (t === 3) {
+      const inCore = tup.n < N && tup.a1 < aR1 && tup.a2 >= aR1 && tup.a2 < A;
+      if (!inCore) return { tier: 4, inCore: false, validCore: false, score: 0, s1: 0, s2: 0, s3: 0 };
+      const s1 = this.qAn[tup.a1 * N + tup.n];
+      const s2 = this.qAn[tup.a2 * N + tup.n];
+      const s3 = this.qNvi[tup.n * this.viCnt + tup.vi];
+      return this._classifyScores(3, s1, s2, s3);
     }
-    if (template === 4) {
-      const { a, n1, p, n2 } = tup;
-      if (n1 === n2) throw new RangeError('n1 === n2');
-      if (a < this.aHab && n1 < this.nT1B && n2 < this.nT1B) {
-        const s1 = this.qAn[a * this.nT1B + n1];
-        const s2 = this.qN1p[n1 * this.prepCnt + p];
-        const s3 = this.qPn2[p * this.nT1B + n2];
-        if (s1 > 0 && s2 > 0 && s3 > 0) {
-          const sum = s1 + s2 + s3;
-          if (n1 < this.nT1A && n2 < this.nT1A && sum >= this.t1aThresh[3]) {
-            return { tier: 1, scoreSum: sum, s1, s2, s3 };
-          }
-          return { tier: 2, scoreSum: sum, s1, s2, s3 };
-        }
-        return { tier: 3, scoreSum: 0, s1, s2, s3, inCore: true };
-      }
-      return { tier: 3, scoreSum: 0, inCore: false };
+    if (t === 4) {
+      const inCore = tup.n1 < N && tup.n2 < N && tup.p < P && tup.a < A;
+      if (!inCore) return { tier: 4, inCore: false, validCore: false, score: 0, s1: 0, s2: 0, s3: 0 };
+      const s1 = this.qAn[tup.a * N + tup.n1];
+      const s2 = this.qN1p[tup.n1 * P + tup.p];
+      const s3 = this.qPn2[tup.p * N + tup.n2];
+      return this._classifyScores(4, s1, s2, s3);
     }
-    throw new RangeError(`Unknown template: ${template}`);
+    if (t === 5) {
+      const inCore = tup.n1 < N && tup.n2 < N && tup.p < P && tup.a < A;
+      if (!inCore) return { tier: 4, inCore: false, validCore: false, score: 0, s1: 0, s2: 0, s3: 0 };
+      const s1 = this.qN1p[tup.n1 * P + tup.p];
+      const s2 = this.qPn2[tup.p * N + tup.n2];
+      const s3 = this.qAn[tup.a * N + tup.n2];
+      return this._classifyScores(5, s1, s2, s3);
+    }
+    throw new RangeError(`Invalid template: ${t}`);
   }
 
-  // =========================================================================
-  // UNPACK: (tier, tierOffset) -> tuple
-  // =========================================================================
-  unpackTierOffset(tier, tierOffset) {
-    const off = typeof tierOffset === 'bigint' ? tierOffset : BigInt(tierOffset);
-    const cap = this.tierCapacities[tier];
-    if (cap === undefined || off < 0n || off >= cap) {
-      throw new RangeError(`Offset ${off} out of range for Tier ${tier}`);
+  _classifyScores(tmpl, s1, s2, s3) {
+    if (s1 === 0 || s2 === 0 || s3 === 0) {
+      return { tier: 4, inCore: true, validCore: false, score: 0, s1, s2, s3 };
     }
-
-    if (tier === 1) {
-      for (const seg of this.t1Segs) {
-        if (off < seg.end) {
-          const local = off - seg.start;
-          if (seg.template === 1) return this._unpackT1_T1(local);
-          if (seg.template === 2) return this._unpackT2_T1(local);
-          if (seg.template === 3) return this._unpackT3_T1(local);
-          return this._unpackT4_T1(local);
-        }
-      }
-    } else if (tier === 2) {
-      for (const seg of this.t2Segs) {
-        if (off < seg.end) {
-          const local = off - seg.start;
-          if (seg.template === 1) return this._unpackT1_T2(local);
-          if (seg.template === 2) return this._unpackT2_T2(local);
-          if (seg.template === 3) return this._unpackT3_T2(local);
-          return this._unpackT4_T2(local);
-        }
-      }
-    } else {
-      for (const seg of this.t3CoreSegs) {
-        if (off < seg.end) {
-          const local = off - seg.start;
-          if (seg.template === 1) return this._unpackT1_T3Core(local);
-          if (seg.template === 2) return this._unpackT2_T3Core(local);
-          if (seg.template === 3) return this._unpackT3_T3Core(local);
-          return this._unpackT4_T3Core(local);
-        }
-      }
-      for (const box of this.outerBoxes) {
-        if (off < box.end) {
-          const { d0, d1, n1, n2 } = unpackOuterBox(box, off - box.start);
-          if (box.template === 1) return { template: 1, n1, v: d1, a: d0, n2, box: box.name };
-          if (box.template === 2) return { template: 2, n1, adv: d0, v: d1, n2, box: box.name };
-          if (box.template === 3) return { template: 3, a1: d0, a2: d1, n: n1, vi: n2, box: box.name };
-          return { template: 4, a: d0, n1, p: d1, n2, box: box.name };
-        }
-      }
-    }
-    throw new Error(`Unreachable unpackTierOffset(${tier}, ${off})`);
+    const score = s1 + s2 + s3;
+    const i = tmpl - 1;
+    const tier = score >= this.t1Thresh[i] ? 1 : score >= this.t2Thresh[i] ? 2 : 3;
+    return { tier, inCore: true, validCore: true, score, s1, s2, s3 };
   }
 
-  unpackPhraseId(phraseId) {
-    const { tier, offset } = this.phraseIdToTierOffset(phraseId);
-    return { ...this.unpackTierOffset(tier, offset), tier, offset, phraseId: BigInt(phraseId) };
-  }
-
-  // ---- Template 1 Unpackers ----
-  _unpackT1_T1(off) {
-    const v = bsearchBigIntPrefix(this.t1CumV_T1, off);
-    let rem = Number(off - this.t1CumV_T1[v]);
-    let n2 = 0;
-    for (; n2 < this.nT1A; n2++) {
-      const cnt = this._t1CellCountT1(v, n2);
-      if (rem < cnt) break;
-      rem -= cnt;
-    }
-    const s2 = this.qVn[v * this.nT1B + n2];
-    const th = this.t1aThresh[0];
-    const n1B = this.n1ByVA[v];
-    const aB = this.aByN[n2];
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const arr1 = n1B[s1];
-      const hasSelf = selfS1 === s1;
-      const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-      if (n1Cnt === 0) continue;
-      const minS3 = Math.max(1, th - s1 - s2);
-      for (let s3 = minS3; s3 <= 7; s3++) {
-        const arr3 = aB[s3];
-        const cell = n1Cnt * arr3.length;
-        if (rem < cell) {
-          const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-          const n1 = selectWithSkip(arr1, Math.floor(rem / arr3.length), skipPos);
-          const a = arr3[rem % arr3.length];
-          return { template: 1, n1, v, a, n2, box: 'T1_H1A' };
-        }
-        rem -= cell;
-      }
-    }
-    throw new Error('Unreachable _unpackT1_T1');
-  }
-
-  _unpackT1_T2(off) {
-    const v = bsearchBigIntPrefix(this.t1CumV_T2, off);
-    let rem = Number(off - this.t1CumV_T2[v]);
-    let n2 = 0;
-    for (; n2 < this.nT1B; n2++) {
-      const cnt = this._t1CellCountT2(v, n2);
-      if (rem < cnt) break;
-      rem -= cnt;
-    }
-    const s2 = this.qVn[v * this.nT1B + n2];
-    const aB = this.aByN[n2];
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-
-    if (n2 < this.nT1A) {
-      const th = this.t1aThresh[0];
-      const n1A = this.n1ByVA[v];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = n1A[s1];
-        const hasSelf = selfS1 === s1;
-        const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-        if (n1Cnt === 0) continue;
-        const maxS3 = Math.min(7, th - 1 - s1 - s2);
-        for (let s3 = 1; s3 <= maxS3; s3++) {
-          const arr3 = aB[s3];
-          const cell = n1Cnt * arr3.length;
-          if (rem < cell) {
-            const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-            const n1 = selectWithSkip(arr1, Math.floor(rem / arr3.length), skipPos);
-            const a = arr3[rem % arr3.length];
-            return { template: 1, n1, v, a, n2, box: 'T1_H1B' };
-          }
-          rem -= cell;
-        }
-      }
-      const n1B = this.n1ByVB[v];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = n1B[s1];
-        if (arr1.length === 0) continue;
-        for (let s3 = 1; s3 <= 7; s3++) {
-          const arr3 = aB[s3];
-          const cell = arr1.length * arr3.length;
-          if (rem < cell) {
-            const n1 = arr1[Math.floor(rem / arr3.length)];
-            const a = arr3[rem % arr3.length];
-            return { template: 1, n1, v, a, n2, box: 'T1_H1B' };
-          }
-          rem -= cell;
-        }
-      }
-    } else {
-      const n1F = this.n1ByVFull[v];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = n1F[s1];
-        const hasSelf = selfS1 === s1;
-        const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-        if (n1Cnt === 0) continue;
-        for (let s3 = 1; s3 <= 7; s3++) {
-          const arr3 = aB[s3];
-          const cell = n1Cnt * arr3.length;
-          if (rem < cell) {
-            const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-            const n1 = selectWithSkip(arr1, Math.floor(rem / arr3.length), skipPos);
-            const a = arr3[rem % arr3.length];
-            return { template: 1, n1, v, a, n2, box: 'T1_H1B' };
-          }
-          rem -= cell;
-        }
-      }
-    }
-    throw new Error('Unreachable _unpackT1_T2');
-  }
-
-  _unpackT1_T3Core(off) {
-    const v = bsearchBigIntPrefix(this.t1CumV_T3C, off);
-    let rem = Number(off - this.t1CumV_T3C[v]);
-    let n2 = 0;
-    for (; n2 < this.nT1B; n2++) {
-      const cnt = this._t1CellCountT3Core(v, n2);
-      if (rem < cnt) break;
-      rem -= cnt;
-    }
-    const s2 = this.qVn[v * this.nT1B + n2];
-    if (s2 === 0) {
-      const a = rem % this.aHab;
-      const rawN1 = Math.floor(rem / this.aHab);
-      const n1 = rawN1 >= n2 ? rawN1 + 1 : rawN1;
-      return { template: 1, n1, v, a, n2, box: 'T1_T3C' };
-    }
-    const n1F = this.n1ByVFull[v];
-    const aB = this.aByN[n2];
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-    for (let s1 = 0; s1 <= 7; s1++) {
-      const arr1 = n1F[s1];
-      const hasSelf = selfS1 === s1;
-      const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-      if (n1Cnt === 0) continue;
-      const s3Lim = s1 === 0 ? 7 : 0;
-      for (let s3 = 0; s3 <= s3Lim; s3++) {
-        const arr3 = aB[s3];
-        const cell = n1Cnt * arr3.length;
-        if (rem < cell) {
-          const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-          const n1 = selectWithSkip(arr1, Math.floor(rem / arr3.length), skipPos);
-          const a = arr3[rem % arr3.length];
-          return { template: 1, n1, v, a, n2, box: 'T1_T3C' };
-        }
-        rem -= cell;
-      }
-    }
-    throw new Error('Unreachable _unpackT1_T3Core');
-  }
-
-  // ---- Template 2 Unpackers (N1 + Adv + V_tr + N2) ----
-  _unpackT2_T1(off) {
-    const v = bsearchBigIntPrefix(this.t2CumV_T1, off);
-    let rem = Number(off - this.t2CumV_T1[v]);
-    let n2 = 0;
-    for (; n2 < this.nT1A; n2++) {
-      const cnt = this._t2CellCountT1(v, n2);
-      if (rem < cnt) break;
-      rem -= cnt;
-    }
-    const s2 = this.qVn[v * this.nT1B + n2];
-    const th = this.t1aThresh[1];
-    const n1B = this.n1ByVA[v];
-    const advB = this.advByV[v];
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const arr1 = n1B[s1];
-      const hasSelf = selfS1 === s1;
-      const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-      if (n1Cnt === 0) continue;
-      const minS3 = Math.max(1, th - s1 - s2);
-      for (let s3 = minS3; s3 <= 7; s3++) {
-        const arr3 = advB[s3];
-        const cell = n1Cnt * arr3.length;
-        if (rem < cell) {
-          const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-          const n1 = selectWithSkip(arr1, Math.floor(rem / arr3.length), skipPos);
-          const adv = arr3[rem % arr3.length];
-          return { template: 2, n1, adv, v, n2, box: 'T2_H1A' };
-        }
-        rem -= cell;
-      }
-    }
-    throw new Error('Unreachable _unpackT2_T1');
-  }
-
-  _unpackT2_T2(off) {
-    const v = bsearchBigIntPrefix(this.t2CumV_T2, off);
-    let rem = Number(off - this.t2CumV_T2[v]);
-    let n2 = 0;
-    for (; n2 < this.nT1B; n2++) {
-      const cnt = this._t2CellCountT2(v, n2);
-      if (rem < cnt) break;
-      rem -= cnt;
-    }
-    const s2 = this.qVn[v * this.nT1B + n2];
-    const advB = this.advByV[v];
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-
-    if (n2 < this.nT1A) {
-      const th = this.t1aThresh[1];
-      const n1A = this.n1ByVA[v];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = n1A[s1];
-        const hasSelf = selfS1 === s1;
-        const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-        if (n1Cnt === 0) continue;
-        const maxS3 = Math.min(7, th - 1 - s1 - s2);
-        for (let s3 = 1; s3 <= maxS3; s3++) {
-          const arr3 = advB[s3];
-          const cell = n1Cnt * arr3.length;
-          if (rem < cell) {
-            const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-            const n1 = selectWithSkip(arr1, Math.floor(rem / arr3.length), skipPos);
-            const adv = arr3[rem % arr3.length];
-            return { template: 2, n1, adv, v, n2, box: 'T2_H1B' };
-          }
-          rem -= cell;
-        }
-      }
-      const n1B = this.n1ByVB[v];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = n1B[s1];
-        if (arr1.length === 0) continue;
-        for (let s3 = 1; s3 <= 7; s3++) {
-          const arr3 = advB[s3];
-          const cell = arr1.length * arr3.length;
-          if (rem < cell) {
-            const n1 = arr1[Math.floor(rem / arr3.length)];
-            const adv = arr3[rem % arr3.length];
-            return { template: 2, n1, adv, v, n2, box: 'T2_H1B' };
-          }
-          rem -= cell;
-        }
-      }
-    } else {
-      const n1F = this.n1ByVFull[v];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = n1F[s1];
-        const hasSelf = selfS1 === s1;
-        const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-        if (n1Cnt === 0) continue;
-        for (let s3 = 1; s3 <= 7; s3++) {
-          const arr3 = advB[s3];
-          const cell = n1Cnt * arr3.length;
-          if (rem < cell) {
-            const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-            const n1 = selectWithSkip(arr1, Math.floor(rem / arr3.length), skipPos);
-            const adv = arr3[rem % arr3.length];
-            return { template: 2, n1, adv, v, n2, box: 'T2_H1B' };
-          }
-          rem -= cell;
-        }
-      }
-    }
-    throw new Error('Unreachable _unpackT2_T2');
-  }
-
-  _unpackT2_T3Core(off) {
-    const v = bsearchBigIntPrefix(this.t2CumV_T3C, off);
-    let rem = Number(off - this.t2CumV_T3C[v]);
-    let n2 = 0;
-    for (; n2 < this.nT1B; n2++) {
-      const cnt = this._t2CellCountT3Core(v, n2);
-      if (rem < cnt) break;
-      rem -= cnt;
-    }
-    const s2 = this.qVn[v * this.nT1B + n2];
-    if (s2 === 0) {
-      const adv = rem % this.advCnt;
-      const rawN1 = Math.floor(rem / this.advCnt);
-      const n1 = rawN1 >= n2 ? rawN1 + 1 : rawN1;
-      return { template: 2, n1, adv, v, n2, box: 'T2_T3C' };
-    }
-    const n1F = this.n1ByVFull[v];
-    const advB = this.advByV[v];
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-    for (let s1 = 0; s1 <= 7; s1++) {
-      const arr1 = n1F[s1];
-      const hasSelf = selfS1 === s1;
-      const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-      if (n1Cnt === 0) continue;
-      const s3Lim = s1 === 0 ? 7 : 0;
-      for (let s3 = 0; s3 <= s3Lim; s3++) {
-        const arr3 = advB[s3];
-        const cell = n1Cnt * arr3.length;
-        if (rem < cell) {
-          const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-          const n1 = selectWithSkip(arr1, Math.floor(rem / arr3.length), skipPos);
-          const adv = arr3[rem % arr3.length];
-          return { template: 2, n1, adv, v, n2, box: 'T2_T3C' };
-        }
-        rem -= cell;
-      }
-    }
-    throw new Error('Unreachable _unpackT2_T3Core');
-  }
-
-  // ---- Template 3 Unpackers (Adj1 + Adj2 + N + V_intr) ----
-  _unpackT3_T1(off) {
-    const n = bsearchBigIntPrefix(this.t3CumN_T1, off);
-    let rem = Number(off - this.t3CumN_T1[n]);
-    const th = this.t1aThresh[2];
-    const b1 = this.a1ByN[n];
-    const b2 = this.a2ByN[n];
-    const b3 = this.viByN[n];
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const arr1 = b1[s1];
-      if (arr1.length === 0) continue;
-      for (let s2 = 1; s2 <= 7; s2++) {
-        const arr2 = b2[s2];
-        if (arr2.length === 0) continue;
-        const minS3 = Math.max(1, th - s1 - s2);
-        for (let s3 = minS3; s3 <= 7; s3++) {
-          const arr3 = b3[s3];
-          const cell = arr1.length * arr2.length * arr3.length;
-          if (rem < cell) {
-            const vi = arr3[rem % arr3.length];
-            const q = Math.floor(rem / arr3.length);
-            const a2 = arr2[q % arr2.length];
-            const a1 = arr1[Math.floor(q / arr2.length)];
-            return { template: 3, a1, a2, n, vi, box: 'T3_H1A' };
-          }
-          rem -= cell;
-        }
-      }
-    }
-    throw new Error('Unreachable _unpackT3_T1');
-  }
-
-  _unpackT3_T2(off) {
-    const n = bsearchBigIntPrefix(this.t3CumN_T2, off);
-    let rem = Number(off - this.t3CumN_T2[n]);
-    const b1 = this.a1ByN[n];
-    const b2 = this.a2ByN[n];
-    const b3 = this.viByN[n];
-    const th = this.t1aThresh[2];
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const arr1 = b1[s1];
-      if (arr1.length === 0) continue;
-      for (let s2 = 1; s2 <= 7; s2++) {
-        const arr2 = b2[s2];
-        if (arr2.length === 0) continue;
-        const maxS3 = n < this.nT1A ? Math.min(7, th - 1 - s1 - s2) : 7;
-        for (let s3 = 1; s3 <= maxS3; s3++) {
-          const arr3 = b3[s3];
-          const cell = arr1.length * arr2.length * arr3.length;
-          if (rem < cell) {
-            const vi = arr3[rem % arr3.length];
-            const q = Math.floor(rem / arr3.length);
-            const a2 = arr2[q % arr2.length];
-            const a1 = arr1[Math.floor(q / arr2.length)];
-            return { template: 3, a1, a2, n, vi, box: 'T3_H1B' };
-          }
-          rem -= cell;
-        }
-      }
-    }
-    throw new Error('Unreachable _unpackT3_T2');
-  }
-
-  _unpackT3_T3Core(off) {
-    const n = bsearchBigIntPrefix(this.t3CumN_T3C, off);
-    let rem = Number(off - this.t3CumN_T3C[n]);
-    const b1 = this.a1ByN[n];
-    const b2 = this.a2ByN[n];
-    const b3 = this.viByN[n];
-    for (let s1 = 0; s1 <= 7; s1++) {
-      const arr1 = b1[s1];
-      if (arr1.length === 0) continue;
-      for (let s2 = 0; s2 <= 7; s2++) {
-        const arr2 = b2[s2];
-        if (arr2.length === 0) continue;
-        const s3Lim = (s1 === 0 || s2 === 0) ? 7 : 0;
-        for (let s3 = 0; s3 <= s3Lim; s3++) {
-          const arr3 = b3[s3];
-          const cell = arr1.length * arr2.length * arr3.length;
-          if (rem < cell) {
-            const vi = arr3[rem % arr3.length];
-            const q = Math.floor(rem / arr3.length);
-            const a2 = arr2[q % arr2.length];
-            const a1 = arr1[Math.floor(q / arr2.length)];
-            return { template: 3, a1, a2, n, vi, box: 'T3_T3C' };
-          }
-          rem -= cell;
-        }
-      }
-    }
-    throw new Error('Unreachable _unpackT3_T3Core');
-  }
-
-  // ---- Template 4 Unpackers (Adj + N1 + Prep + N2) ----
-  _unpackT4_T1(off) {
-    const p = bsearchBigIntPrefix(this.t4CumP_T1, off);
-    let rem = Number(off - this.t4CumP_T1[p]);
-    let n1 = 0;
-    for (; n1 < this.nT1A; n1++) {
-      const cnt = this._t4CellCountT1(p, n1);
-      if (rem < cnt) break;
-      rem -= cnt;
-    }
-    const s2 = this.qN1p[n1 * this.prepCnt + p];
-    const th = this.t1aThresh[3];
-    const aB = this.aByN[n1];
-    const n2B = this.n2ByPA[p];
-    const selfS3 = this.qPn2[p * this.nT1B + n1];
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const arr1 = aB[s1];
-      if (arr1.length === 0) continue;
-      const minS3 = Math.max(1, th - s1 - s2);
-      for (let s3 = minS3; s3 <= 7; s3++) {
-        const arr3 = n2B[s3];
-        const hasSelf = selfS3 === s3;
-        const n2Cnt = arr3.length - (hasSelf ? 1 : 0);
-        const cell = arr1.length * n2Cnt;
-        if (rem < cell) {
-          const a = arr1[Math.floor(rem / n2Cnt)];
-          const skipPos = hasSelf ? bsearchUint16(arr3, n1) : -1;
-          const n2 = selectWithSkip(arr3, rem % n2Cnt, skipPos);
-          return { template: 4, a, n1, p, n2, box: 'T4_H1A' };
-        }
-        rem -= cell;
-      }
-    }
-    throw new Error('Unreachable _unpackT4_T1');
-  }
-
-  _unpackT4_T2(off) {
-    const p = bsearchBigIntPrefix(this.t4CumP_T2, off);
-    let rem = Number(off - this.t4CumP_T2[p]);
-    let n1 = 0;
-    for (; n1 < this.nT1B; n1++) {
-      const cnt = this._t4CellCountT2(p, n1);
-      if (rem < cnt) break;
-      rem -= cnt;
-    }
-    const s2 = this.qN1p[n1 * this.prepCnt + p];
-    const aB = this.aByN[n1];
-    const selfS3 = this.qPn2[p * this.nT1B + n1];
-
-    if (n1 < this.nT1A) {
-      const th = this.t1aThresh[3];
-      const n2A = this.n2ByPA[p];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = aB[s1];
-        if (arr1.length === 0) continue;
-        const maxS3 = Math.min(7, th - 1 - s1 - s2);
-        for (let s3 = 1; s3 <= maxS3; s3++) {
-          const arr3 = n2A[s3];
-          const hasSelf = selfS3 === s3;
-          const n2Cnt = arr3.length - (hasSelf ? 1 : 0);
-          const cell = arr1.length * n2Cnt;
-          if (rem < cell) {
-            const a = arr1[Math.floor(rem / n2Cnt)];
-            const skipPos = hasSelf ? bsearchUint16(arr3, n1) : -1;
-            const n2 = selectWithSkip(arr3, rem % n2Cnt, skipPos);
-            return { template: 4, a, n1, p, n2, box: 'T4_H1B' };
-          }
-          rem -= cell;
-        }
-      }
-      const n2B = this.n2ByPB[p];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = aB[s1];
-        if (arr1.length === 0) continue;
-        for (let s3 = 1; s3 <= 7; s3++) {
-          const arr3 = n2B[s3];
-          const cell = arr1.length * arr3.length;
-          if (rem < cell) {
-            const a = arr1[Math.floor(rem / arr3.length)];
-            const n2 = arr3[rem % arr3.length];
-            return { template: 4, a, n1, p, n2, box: 'T4_H1B' };
-          }
-          rem -= cell;
-        }
-      }
-    } else {
-      const n2F = this.n2ByPFull[p];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = aB[s1];
-        if (arr1.length === 0) continue;
-        for (let s3 = 1; s3 <= 7; s3++) {
-          const arr3 = n2F[s3];
-          const hasSelf = selfS3 === s3;
-          const n2Cnt = arr3.length - (hasSelf ? 1 : 0);
-          const cell = arr1.length * n2Cnt;
-          if (rem < cell) {
-            const a = arr1[Math.floor(rem / n2Cnt)];
-            const skipPos = hasSelf ? bsearchUint16(arr3, n1) : -1;
-            const n2 = selectWithSkip(arr3, rem % n2Cnt, skipPos);
-            return { template: 4, a, n1, p, n2, box: 'T4_H1B' };
-          }
-          rem -= cell;
-        }
-      }
-    }
-    throw new Error('Unreachable _unpackT4_T2');
-  }
-
-  _unpackT4_T3Core(off) {
-    const p = bsearchBigIntPrefix(this.t4CumP_T3C, off);
-    let rem = Number(off - this.t4CumP_T3C[p]);
-    let n1 = 0;
-    for (; n1 < this.nT1B; n1++) {
-      const cnt = this._t4CellCountT3Core(p, n1);
-      if (rem < cnt) break;
-      rem -= cnt;
-    }
-    const s2 = this.qN1p[n1 * this.prepCnt + p];
-    if (s2 === 0) {
-      const n2m1 = this.nT1B - 1;
-      const a = Math.floor(rem / n2m1);
-      const rawN2 = rem % n2m1;
-      const n2 = rawN2 >= n1 ? rawN2 + 1 : rawN2;
-      return { template: 4, a, n1, p, n2, box: 'T4_T3C' };
-    }
-    const aB = this.aByN[n1];
-    const n2F = this.n2ByPFull[p];
-    const selfS3 = this.qPn2[p * this.nT1B + n1];
-    for (let s1 = 0; s1 <= 7; s1++) {
-      const arr1 = aB[s1];
-      if (arr1.length === 0) continue;
-      const s3Lim = s1 === 0 ? 7 : 0;
-      for (let s3 = 0; s3 <= s3Lim; s3++) {
-        const arr3 = n2F[s3];
-        const hasSelf = selfS3 === s3;
-        const n2Cnt = arr3.length - (hasSelf ? 1 : 0);
-        const cell = arr1.length * n2Cnt;
-        if (rem < cell) {
-          const a = arr1[Math.floor(rem / n2Cnt)];
-          const skipPos = hasSelf ? bsearchUint16(arr3, n1) : -1;
-          const n2 = selectWithSkip(arr3, rem % n2Cnt, skipPos);
-          return { template: 4, a, n1, p, n2, box: 'T4_T3C' };
-        }
-        rem -= cell;
-      }
-    }
-    throw new Error('Unreachable _unpackT4_T3Core');
-  }
-
-  // =========================================================================
-  // PACK: tuple -> { tier, offset, phraseId, box, template }
-  // =========================================================================
   packTuple(tup) {
+    const t = tup.template;
     const cls = this.classifyTuple(tup);
-    const { tier } = cls;
-    const { template } = tup;
-    let offset;
-    let box;
 
-    if (tier === 1) {
-      const seg = this.t1Segs[template - 1];
-      if (template === 1) { offset = seg.start + this._packT1_T1(tup, cls); box = 'T1_H1A'; }
-      else if (template === 2) { offset = seg.start + this._packT2_T1(tup, cls); box = 'T2_H1A'; }
-      else if (template === 3) { offset = seg.start + this._packT3_T1(tup, cls); box = 'T3_H1A'; }
-      else { offset = seg.start + this._packT4_T1(tup, cls); box = 'T4_H1A'; }
-    } else if (tier === 2) {
-      const seg = this.t2Segs[template - 1];
-      if (template === 1) { offset = seg.start + this._packT1_T2(tup, cls); box = 'T1_H1B'; }
-      else if (template === 2) { offset = seg.start + this._packT2_T2(tup, cls); box = 'T2_H1B'; }
-      else if (template === 3) { offset = seg.start + this._packT3_T2(tup, cls); box = 'T3_H1B'; }
-      else { offset = seg.start + this._packT4_T2(tup, cls); box = 'T4_H1B'; }
-    } else if (cls.inCore) {
-      const seg = this.t3CoreSegs[template - 1];
-      if (template === 1) { offset = seg.start + this._packT1_T3Core(tup, cls); box = 'T1_T3C'; }
-      else if (template === 2) { offset = seg.start + this._packT2_T3Core(tup, cls); box = 'T2_T3C'; }
-      else if (template === 3) { offset = seg.start + this._packT3_T3Core(tup, cls); box = 'T3_T3C'; }
-      else { offset = seg.start + this._packT4_T3Core(tup, cls); box = 'T4_T3C'; }
-    } else {
-      const res = this._packOuter(tup);
-      offset = res.offset;
-      box = res.box;
+    if (cls.inCore && cls.validCore) {
+      const seg = this.segByKey.get(`T${cls.tier}_M${t}`);
+      let local;
+      if (t === 1) local = seg.engine.pack(tup.v, tup.n2, tup.n1, tup.a, cls.s2, cls.s1, cls.s3);
+      else if (t === 2) local = seg.engine.pack(tup.v, tup.n1, tup.n2, tup.a, cls.s2, cls.s3, cls.s1);
+      else if (t === 3) local = seg.engine.pack(tup.a1, tup.a2, tup.n, tup.vi, cls.s1, cls.s2, cls.s3);
+      else if (t === 4) local = seg.engine.pack(tup.p, tup.n1, tup.n2, tup.a, cls.s2, cls.s3, cls.s1);
+      else local = seg.engine.pack(tup.p, tup.n2, tup.n1, tup.a, cls.s2, cls.s1, cls.s3);
+
+      const offset = seg.start + local;
+      return {
+        tier: cls.tier,
+        offset,
+        phraseId: this.tierOffsetToPhraseId(cls.tier, offset),
+        box: seg.key,
+      };
     }
 
-    const phraseId = this.tierBases[tier] + offset;
-    return { tier, offset, phraseId, box, template };
-  }
+    if (cls.inCore) {
+      const seg = this.segByKey.get(`T4_REJ_M${t}`);
+      let local;
+      if (t === 1) local = seg.engine.pack(tup.v, tup.n2, tup.n1, tup.a, cls.s2, cls.s1, cls.s3);
+      else if (t === 2) local = seg.engine.pack(tup.v, tup.n1, tup.n2, tup.a, cls.s2, cls.s3, cls.s1);
+      else if (t === 3) local = seg.engine.pack(tup.a1, tup.a2, tup.n, tup.vi, cls.s1, cls.s2, cls.s3);
+      else if (t === 4) local = seg.engine.pack(tup.p, tup.n1, tup.n2, tup.a, cls.s2, cls.s3, cls.s1);
+      else local = seg.engine.pack(tup.p, tup.n2, tup.n1, tup.a, cls.s2, cls.s1, cls.s3);
 
-  _packOuter(tup) {
+      const offset = seg.start + local;
+      return { tier: 4, offset, phraseId: this.tierOffsetToPhraseId(4, offset), box: seg.key };
+    }
+
+    // Tier 4 Outer Box
     let d0, d1, n1, n2;
-    if (tup.template === 1) { d0 = tup.a; d1 = tup.v; n1 = tup.n1; n2 = tup.n2; }
-    else if (tup.template === 2) { d0 = tup.adv; d1 = tup.v; n1 = tup.n1; n2 = tup.n2; }
-    else if (tup.template === 3) { d0 = tup.a1; d1 = tup.a2; n1 = tup.n; n2 = tup.vi; }
+    if (t === 1 || t === 2) { d0 = tup.a; d1 = tup.v; n1 = tup.n1; n2 = tup.n2; }
+    else if (t === 3) { d0 = tup.a1; d1 = tup.a2; n1 = tup.n; n2 = tup.vi; }
     else { d0 = tup.a; d1 = tup.p; n1 = tup.n1; n2 = tup.n2; }
 
-    for (const box of this.outerBoxes) {
+    for (const box of this.outerBoxesByTmpl[t]) {
       if (
-        box.template === tup.template &&
         d0 >= box.d00 && d0 < box.d01 &&
         d1 >= box.d10 && d1 < box.d11 &&
         n1 >= box.n10 && n1 < box.n11 &&
         n2 >= box.n20 && n2 < box.n21
       ) {
-        return { offset: box.start + packOuterBox(box, d0, d1, n1, n2), box: box.name };
+        const seg = this.segByKey.get(`T4_${box.name}`);
+        const offset = seg.start + packOuterBox(box, d0, d1, n1, n2);
+        return { tier: 4, offset, phraseId: this.tierOffsetToPhraseId(4, offset), box: seg.key };
       }
     }
-    throw new Error(`Outer box not found for tuple: ${JSON.stringify(tup)}`);
+    throw new Error(`Tuple outside all boxes: ${JSON.stringify(tup)}`);
   }
 
-  // ---- Template 1 Packers ----
-  _packT1_T1({ n1, v, a, n2 }, { s1: ts1, s2, s3: ts3 }) {
-    let off = this.t1CumV_T1[v];
-    let add = 0;
-    for (let j = 0; j < n2; j++) add += this._t1CellCountT1(v, j);
-    const th = this.t1aThresh[0];
-    const n1B = this.n1ByVA[v];
-    const aB = this.aByN[n2];
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const arr1 = n1B[s1];
-      const hasSelf = selfS1 === s1;
-      const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-      if (n1Cnt === 0) continue;
-      const minS3 = Math.max(1, th - s1 - s2);
-      for (let s3 = minS3; s3 <= 7; s3++) {
-        const arr3 = aB[s3];
-        if (s1 === ts1 && s3 === ts3) {
-          const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-          const r1 = rankWithSkip(arr1, n1, skipPos);
-          const r3 = bsearchUint16(arr3, a);
-          return off + BigInt(add + r1 * arr3.length + r3);
-        }
-        add += n1Cnt * arr3.length;
+  unpackTierOffset(tier, offset) {
+    const off = typeof offset === 'bigint' ? offset : BigInt(offset);
+    const segs = this.tierSegments[tier];
+    if (!segs) throw new RangeError(`Invalid tier: ${tier}`);
+    let seg = null;
+    for (let i = 0; i < segs.length; i++) {
+      if (off < segs[i].end) {
+        seg = segs[i];
+        break;
       }
     }
-    throw new Error('Unreachable _packT1_T1');
+    if (!seg) throw new RangeError(`Offset ${off} out of range for Tier ${tier}`);
+
+    const local = off - seg.start;
+    const t = seg.template;
+
+    if (seg.kind === 'band' || seg.kind === 'reject') {
+      const u = seg.engine.unpack(local);
+      if (t === 1) return { template: 1, n1: u.freeNode, v: u.m, a: u.adj, n2: u.anc, tier, box: seg.key };
+      if (t === 2) return { template: 2, a: u.adj, n1: u.anc, v: u.m, n2: u.freeNode, tier, box: seg.key };
+      if (t === 3) return { template: 3, a1: u.a1, a2: u.a2, n: u.n, vi: u.vi, tier, box: seg.key };
+      if (t === 4) return { template: 4, a: u.adj, n1: u.anc, p: u.m, n2: u.freeNode, tier, box: seg.key };
+      return { template: 5, n1: u.freeNode, p: u.m, a: u.adj, n2: u.anc, tier, box: seg.key };
+    }
+
+    const u = unpackOuterBox(seg.box, local);
+    if (t === 1) return { template: 1, n1: u.n1, v: u.d1, a: u.d0, n2: u.n2, tier, box: seg.key };
+    if (t === 2) return { template: 2, a: u.d0, n1: u.n1, v: u.d1, n2: u.n2, tier, box: seg.key };
+    if (t === 3) return { template: 3, a1: u.d0, a2: u.d1, n: u.n1, vi: u.n2, tier, box: seg.key };
+    if (t === 4) return { template: 4, a: u.d0, n1: u.n1, p: u.d1, n2: u.n2, tier, box: seg.key };
+    return { template: 5, n1: u.n1, p: u.d1, a: u.d0, n2: u.n2, tier, box: seg.key };
   }
 
-  _packT1_T2({ n1, v, a, n2 }, { s1: ts1, s2, s3: ts3 }) {
-    let off = this.t1CumV_T2[v];
-    let add = 0;
-    for (let j = 0; j < n2; j++) add += this._t1CellCountT2(v, j);
-    const aB = this.aByN[n2];
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-
-    if (n2 < this.nT1A) {
-      const th = this.t1aThresh[0];
-      const n1A = this.n1ByVA[v];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = n1A[s1];
-        const hasSelf = selfS1 === s1;
-        const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-        if (n1Cnt === 0) continue;
-        const maxS3 = Math.min(7, th - 1 - s1 - s2);
-        for (let s3 = 1; s3 <= maxS3; s3++) {
-          const arr3 = aB[s3];
-          if (n1 < this.nT1A && s1 === ts1 && s3 === ts3) {
-            const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-            const r1 = rankWithSkip(arr1, n1, skipPos);
-            const r3 = bsearchUint16(arr3, a);
-            return off + BigInt(add + r1 * arr3.length + r3);
-          }
-          add += n1Cnt * arr3.length;
-        }
-      }
-      const n1B = this.n1ByVB[v];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = n1B[s1];
-        if (arr1.length === 0) continue;
-        for (let s3 = 1; s3 <= 7; s3++) {
-          const arr3 = aB[s3];
-          if (s1 === ts1 && s3 === ts3) {
-            const r1 = bsearchUint16(arr1, n1);
-            const r3 = bsearchUint16(arr3, a);
-            return off + BigInt(add + r1 * arr3.length + r3);
-          }
-          add += arr1.length * arr3.length;
-        }
-      }
-    } else {
-      const n1F = this.n1ByVFull[v];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = n1F[s1];
-        const hasSelf = selfS1 === s1;
-        const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-        if (n1Cnt === 0) continue;
-        for (let s3 = 1; s3 <= 7; s3++) {
-          const arr3 = aB[s3];
-          if (s1 === ts1 && s3 === ts3) {
-            const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-            const r1 = rankWithSkip(arr1, n1, skipPos);
-            const r3 = bsearchUint16(arr3, a);
-            return off + BigInt(add + r1 * arr3.length + r3);
-          }
-          add += n1Cnt * arr3.length;
-        }
-      }
-    }
-    throw new Error('Unreachable _packT1_T2');
-  }
-
-  _packT1_T3Core({ n1, v, a, n2 }, { s1: ts1, s2, s3: ts3 }) {
-    let off = this.t1CumV_T3C[v];
-    let add = 0;
-    for (let j = 0; j < n2; j++) add += this._t1CellCountT3Core(v, j);
-    if (s2 === 0) {
-      const rawN1 = n1 > n2 ? n1 - 1 : n1;
-      return off + BigInt(add + rawN1 * this.aHab + a);
-    }
-    const n1F = this.n1ByVFull[v];
-    const aB = this.aByN[n2];
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-    for (let s1 = 0; s1 <= 7; s1++) {
-      const arr1 = n1F[s1];
-      const hasSelf = selfS1 === s1;
-      const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-      if (n1Cnt === 0) continue;
-      const s3Lim = s1 === 0 ? 7 : 0;
-      for (let s3 = 0; s3 <= s3Lim; s3++) {
-        const arr3 = aB[s3];
-        if (s1 === ts1 && s3 === ts3) {
-          const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-          const r1 = rankWithSkip(arr1, n1, skipPos);
-          const r3 = bsearchUint16(arr3, a);
-          return off + BigInt(add + r1 * arr3.length + r3);
-        }
-        add += n1Cnt * arr3.length;
-      }
-    }
-    throw new Error('Unreachable _packT1_T3Core');
-  }
-
-  // ---- Template 2 Packers ----
-  _packT2_T1({ n1, adv, v, n2 }, { s1: ts1, s2, s3: ts3 }) {
-    let off = this.t2CumV_T1[v];
-    let add = 0;
-    for (let j = 0; j < n2; j++) add += this._t2CellCountT1(v, j);
-    const th = this.t1aThresh[1];
-    const n1B = this.n1ByVA[v];
-    const advB = this.advByV[v];
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const arr1 = n1B[s1];
-      const hasSelf = selfS1 === s1;
-      const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-      if (n1Cnt === 0) continue;
-      const minS3 = Math.max(1, th - s1 - s2);
-      for (let s3 = minS3; s3 <= 7; s3++) {
-        const arr3 = advB[s3];
-        if (s1 === ts1 && s3 === ts3) {
-          const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-          const r1 = rankWithSkip(arr1, n1, skipPos);
-          const r3 = bsearchUint16(arr3, adv);
-          return off + BigInt(add + r1 * arr3.length + r3);
-        }
-        add += n1Cnt * arr3.length;
-      }
-    }
-    throw new Error('Unreachable _packT2_T1');
-  }
-
-  _packT2_T2({ n1, adv, v, n2 }, { s1: ts1, s2, s3: ts3 }) {
-    let off = this.t2CumV_T2[v];
-    let add = 0;
-    for (let j = 0; j < n2; j++) add += this._t2CellCountT2(v, j);
-    const advB = this.advByV[v];
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-
-    if (n2 < this.nT1A) {
-      const th = this.t1aThresh[1];
-      const n1A = this.n1ByVA[v];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = n1A[s1];
-        const hasSelf = selfS1 === s1;
-        const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-        if (n1Cnt === 0) continue;
-        const maxS3 = Math.min(7, th - 1 - s1 - s2);
-        for (let s3 = 1; s3 <= maxS3; s3++) {
-          const arr3 = advB[s3];
-          if (n1 < this.nT1A && s1 === ts1 && s3 === ts3) {
-            const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-            const r1 = rankWithSkip(arr1, n1, skipPos);
-            const r3 = bsearchUint16(arr3, adv);
-            return off + BigInt(add + r1 * arr3.length + r3);
-          }
-          add += n1Cnt * arr3.length;
-        }
-      }
-      const n1B = this.n1ByVB[v];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = n1B[s1];
-        if (arr1.length === 0) continue;
-        for (let s3 = 1; s3 <= 7; s3++) {
-          const arr3 = advB[s3];
-          if (s1 === ts1 && s3 === ts3) {
-            const r1 = bsearchUint16(arr1, n1);
-            const r3 = bsearchUint16(arr3, adv);
-            return off + BigInt(add + r1 * arr3.length + r3);
-          }
-          add += arr1.length * arr3.length;
-        }
-      }
-    } else {
-      const n1F = this.n1ByVFull[v];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = n1F[s1];
-        const hasSelf = selfS1 === s1;
-        const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-        if (n1Cnt === 0) continue;
-        for (let s3 = 1; s3 <= 7; s3++) {
-          const arr3 = advB[s3];
-          if (s1 === ts1 && s3 === ts3) {
-            const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-            const r1 = rankWithSkip(arr1, n1, skipPos);
-            const r3 = bsearchUint16(arr3, adv);
-            return off + BigInt(add + r1 * arr3.length + r3);
-          }
-          add += n1Cnt * arr3.length;
-        }
-      }
-    }
-    throw new Error('Unreachable _packT2_T2');
-  }
-
-  _packT2_T3Core({ n1, adv, v, n2 }, { s1: ts1, s2, s3: ts3 }) {
-    let off = this.t2CumV_T3C[v];
-    let add = 0;
-    for (let j = 0; j < n2; j++) add += this._t2CellCountT3Core(v, j);
-    if (s2 === 0) {
-      const rawN1 = n1 > n2 ? n1 - 1 : n1;
-      return off + BigInt(add + rawN1 * this.advCnt + adv);
-    }
-    const n1F = this.n1ByVFull[v];
-    const advB = this.advByV[v];
-    const selfS1 = this.qNv[n2 * this.vHab + v];
-    for (let s1 = 0; s1 <= 7; s1++) {
-      const arr1 = n1F[s1];
-      const hasSelf = selfS1 === s1;
-      const n1Cnt = arr1.length - (hasSelf ? 1 : 0);
-      if (n1Cnt === 0) continue;
-      const s3Lim = s1 === 0 ? 7 : 0;
-      for (let s3 = 0; s3 <= s3Lim; s3++) {
-        const arr3 = advB[s3];
-        if (s1 === ts1 && s3 === ts3) {
-          const skipPos = hasSelf ? bsearchUint16(arr1, n2) : -1;
-          const r1 = rankWithSkip(arr1, n1, skipPos);
-          const r3 = bsearchUint16(arr3, adv);
-          return off + BigInt(add + r1 * arr3.length + r3);
-        }
-        add += n1Cnt * arr3.length;
-      }
-    }
-    throw new Error('Unreachable _packT2_T3Core');
-  }
-
-  // ---- Template 3 Packers ----
-  _packT3_T1({ a1, a2, n, vi }, { s1: ts1, s2: ts2, s3: ts3 }) {
-    let off = this.t3CumN_T1[n];
-    let add = 0;
-    const th = this.t1aThresh[2];
-    const b1 = this.a1ByN[n];
-    const b2 = this.a2ByN[n];
-    const b3 = this.viByN[n];
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const arr1 = b1[s1];
-      if (arr1.length === 0) continue;
-      for (let s2 = 1; s2 <= 7; s2++) {
-        const arr2 = b2[s2];
-        if (arr2.length === 0) continue;
-        const minS3 = Math.max(1, th - s1 - s2);
-        for (let s3 = minS3; s3 <= 7; s3++) {
-          const arr3 = b3[s3];
-          if (s1 === ts1 && s2 === ts2 && s3 === ts3) {
-            const r1 = bsearchUint16(arr1, a1);
-            const r2 = bsearchUint16(arr2, a2);
-            const r3 = bsearchUint16(arr3, vi);
-            return off + BigInt(add + (r1 * arr2.length + r2) * arr3.length + r3);
-          }
-          add += arr1.length * arr2.length * arr3.length;
-        }
-      }
-    }
-    throw new Error('Unreachable _packT3_T1');
-  }
-
-  _packT3_T2({ a1, a2, n, vi }, { s1: ts1, s2: ts2, s3: ts3 }) {
-    let off = this.t3CumN_T2[n];
-    let add = 0;
-    const th = this.t1aThresh[2];
-    const b1 = this.a1ByN[n];
-    const b2 = this.a2ByN[n];
-    const b3 = this.viByN[n];
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const arr1 = b1[s1];
-      if (arr1.length === 0) continue;
-      for (let s2 = 1; s2 <= 7; s2++) {
-        const arr2 = b2[s2];
-        if (arr2.length === 0) continue;
-        const maxS3 = n < this.nT1A ? Math.min(7, th - 1 - s1 - s2) : 7;
-        for (let s3 = 1; s3 <= maxS3; s3++) {
-          const arr3 = b3[s3];
-          if (s1 === ts1 && s2 === ts2 && s3 === ts3) {
-            const r1 = bsearchUint16(arr1, a1);
-            const r2 = bsearchUint16(arr2, a2);
-            const r3 = bsearchUint16(arr3, vi);
-            return off + BigInt(add + (r1 * arr2.length + r2) * arr3.length + r3);
-          }
-          add += arr1.length * arr2.length * arr3.length;
-        }
-      }
-    }
-    throw new Error('Unreachable _packT3_T2');
-  }
-
-  _packT3_T3Core({ a1, a2, n, vi }, { s1: ts1, s2: ts2, s3: ts3 }) {
-    let off = this.t3CumN_T3C[n];
-    let add = 0;
-    const b1 = this.a1ByN[n];
-    const b2 = this.a2ByN[n];
-    const b3 = this.viByN[n];
-    for (let s1 = 0; s1 <= 7; s1++) {
-      const arr1 = b1[s1];
-      if (arr1.length === 0) continue;
-      for (let s2 = 0; s2 <= 7; s2++) {
-        const arr2 = b2[s2];
-        if (arr2.length === 0) continue;
-        const s3Lim = (s1 === 0 || s2 === 0) ? 7 : 0;
-        for (let s3 = 0; s3 <= s3Lim; s3++) {
-          const arr3 = b3[s3];
-          if (s1 === ts1 && s2 === ts2 && s3 === ts3) {
-            const r1 = bsearchUint16(arr1, a1);
-            const r2 = bsearchUint16(arr2, a2);
-            const r3 = bsearchUint16(arr3, vi);
-            return off + BigInt(add + (r1 * arr2.length + r2) * arr3.length + r3);
-          }
-          add += arr1.length * arr2.length * arr3.length;
-        }
-      }
-    }
-    throw new Error('Unreachable _packT3_T3Core');
-  }
-
-  // ---- Template 4 Packers ----
-  _packT4_T1({ a, n1, p, n2 }, { s1: ts1, s2, s3: ts3 }) {
-    let off = this.t4CumP_T1[p];
-    let add = 0;
-    for (let j = 0; j < n1; j++) add += this._t4CellCountT1(p, j);
-    const th = this.t1aThresh[3];
-    const aB = this.aByN[n1];
-    const n2B = this.n2ByPA[p];
-    const selfS3 = this.qPn2[p * this.nT1B + n1];
-    for (let s1 = 1; s1 <= 7; s1++) {
-      const arr1 = aB[s1];
-      if (arr1.length === 0) continue;
-      const minS3 = Math.max(1, th - s1 - s2);
-      for (let s3 = minS3; s3 <= 7; s3++) {
-        const arr3 = n2B[s3];
-        const hasSelf = selfS3 === s3;
-        const n2Cnt = arr3.length - (hasSelf ? 1 : 0);
-        if (s1 === ts1 && s3 === ts3) {
-          const r1 = bsearchUint16(arr1, a);
-          const skipPos = hasSelf ? bsearchUint16(arr3, n1) : -1;
-          const r3 = rankWithSkip(arr3, n2, skipPos);
-          return off + BigInt(add + r1 * n2Cnt + r3);
-        }
-        add += arr1.length * n2Cnt;
-      }
-    }
-    throw new Error('Unreachable _packT4_T1');
-  }
-
-  _packT4_T2({ a, n1, p, n2 }, { s1: ts1, s2, s3: ts3 }) {
-    let off = this.t4CumP_T2[p];
-    let add = 0;
-    for (let j = 0; j < n1; j++) add += this._t4CellCountT2(p, j);
-    const aB = this.aByN[n1];
-    const selfS3 = this.qPn2[p * this.nT1B + n1];
-
-    if (n1 < this.nT1A) {
-      const th = this.t1aThresh[3];
-      const n2A = this.n2ByPA[p];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = aB[s1];
-        if (arr1.length === 0) continue;
-        const maxS3 = Math.min(7, th - 1 - s1 - s2);
-        for (let s3 = 1; s3 <= maxS3; s3++) {
-          const arr3 = n2A[s3];
-          const hasSelf = selfS3 === s3;
-          const n2Cnt = arr3.length - (hasSelf ? 1 : 0);
-          if (n2 < this.nT1A && s1 === ts1 && s3 === ts3) {
-            const r1 = bsearchUint16(arr1, a);
-            const skipPos = hasSelf ? bsearchUint16(arr3, n1) : -1;
-            const r3 = rankWithSkip(arr3, n2, skipPos);
-            return off + BigInt(add + r1 * n2Cnt + r3);
-          }
-          add += arr1.length * n2Cnt;
-        }
-      }
-      const n2B = this.n2ByPB[p];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = aB[s1];
-        if (arr1.length === 0) continue;
-        for (let s3 = 1; s3 <= 7; s3++) {
-          const arr3 = n2B[s3];
-          if (s1 === ts1 && s3 === ts3) {
-            const r1 = bsearchUint16(arr1, a);
-            const r3 = bsearchUint16(arr3, n2);
-            return off + BigInt(add + r1 * arr3.length + r3);
-          }
-          add += arr1.length * arr3.length;
-        }
-      }
-    } else {
-      const n2F = this.n2ByPFull[p];
-      for (let s1 = 1; s1 <= 7; s1++) {
-        const arr1 = aB[s1];
-        if (arr1.length === 0) continue;
-        for (let s3 = 1; s3 <= 7; s3++) {
-          const arr3 = n2F[s3];
-          const hasSelf = selfS3 === s3;
-          const n2Cnt = arr3.length - (hasSelf ? 1 : 0);
-          if (s1 === ts1 && s3 === ts3) {
-            const r1 = bsearchUint16(arr1, a);
-            const skipPos = hasSelf ? bsearchUint16(arr3, n1) : -1;
-            const r3 = rankWithSkip(arr3, n2, skipPos);
-            return off + BigInt(add + r1 * n2Cnt + r3);
-          }
-          add += arr1.length * n2Cnt;
-        }
-      }
-    }
-    throw new Error('Unreachable _packT4_T2');
-  }
-
-  _packT4_T3Core({ a, n1, p, n2 }, { s1: ts1, s2, s3: ts3 }) {
-    let off = this.t4CumP_T3C[p];
-    let add = 0;
-    for (let j = 0; j < n1; j++) add += this._t4CellCountT3Core(p, j);
-    if (s2 === 0) {
-      const rawN2 = n2 > n1 ? n2 - 1 : n2;
-      return off + BigInt(add + a * (this.nT1B - 1) + rawN2);
-    }
-    const aB = this.aByN[n1];
-    const n2F = this.n2ByPFull[p];
-    const selfS3 = this.qPn2[p * this.nT1B + n1];
-    for (let s1 = 0; s1 <= 7; s1++) {
-      const arr1 = aB[s1];
-      if (arr1.length === 0) continue;
-      const s3Lim = s1 === 0 ? 7 : 0;
-      for (let s3 = 0; s3 <= s3Lim; s3++) {
-        const arr3 = n2F[s3];
-        const hasSelf = selfS3 === s3;
-        const n2Cnt = arr3.length - (hasSelf ? 1 : 0);
-        if (s1 === ts1 && s3 === ts3) {
-          const r1 = bsearchUint16(arr1, a);
-          const skipPos = hasSelf ? bsearchUint16(arr3, n1) : -1;
-          const r3 = rankWithSkip(arr3, n2, skipPos);
-          return off + BigInt(add + r1 * n2Cnt + r3);
-        }
-        add += arr1.length * n2Cnt;
-      }
-    }
-    throw new Error('Unreachable _packT4_T3Core');
+  unpackPhraseId(phraseId) {
+    const { tier, offset } = this.phraseIdToTierOffset(phraseId);
+    return this.unpackTierOffset(tier, offset);
   }
 }
+
+// Backwards-compatible export alias
+export { NeuralStorybookPacker as NeuralFourTemplatePacker };

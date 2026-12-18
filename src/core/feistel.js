@@ -6,7 +6,7 @@
  */
 
 export const FEISTEL_ROUNDS = 8;
-export const DEFAULT_GENESIS_SEED = 'fourwords-v0.2-neural-4tmpl-2026';
+export const DEFAULT_GENESIS_SEED = 'fourwords-v0.3-storybook-4tier-5tmpl-2026';
 
 const MASK64 = 0xffffffffffffffffn;
 

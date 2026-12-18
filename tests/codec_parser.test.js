@@ -8,7 +8,7 @@ import { FourWordsCodec } from '../src/core/codec.js';
 import { haversineMeters } from '../src/core/grid.js';
 import { TierMask } from '../src/core/mask.js';
 import { GenesisOverrideTable } from '../src/core/overrides.js';
-import { NeuralFourTemplatePacker } from '../src/core/packer.js';
+import { NeuralStorybookPacker } from '../src/core/packer.js';
 import {
   isEditDistanceAtMost1,
   isPhonemeEditDistanceAtMost1,
@@ -20,35 +20,34 @@ const GEN_DIR = path.resolve(__dirname, '../data/generated');
 
 const readList = (name) => fs.readFileSync(path.join(GEN_DIR, name), 'utf8').trim().split('\n');
 const preps = readList('prep.txt');
-const advs = readList('adv.txt');
 const adjs = readList('adj.txt');
 const verbs = readList('verb.txt');
 const verbsIntr = readList('verb_intr.txt');
 const nouns = readList('noun.txt');
 const phonemes = fs.readFileSync(path.join(GEN_DIR, 'phonemes.tsv'), 'utf8');
 const mask = new TierMask(fs.readFileSync(path.join(GEN_DIR, 'tier_mask.bin')));
-const packer = new NeuralFourTemplatePacker(fs.readFileSync(path.join(GEN_DIR, 'neural_tables.bin')));
+const packer = new NeuralStorybookPacker(fs.readFileSync(path.join(GEN_DIR, 'neural_tables.bin')));
 
-const codec = new FourWordsCodec({ preps, advs, adjs, verbs, verbsIntr, nouns, mask, packer, phonemes });
+const codec = new FourWordsCodec({ preps, adjs, verbs, verbsIntr, nouns, mask, packer, phonemes });
 
-test('real-world landmarks encode & decode with exact round-trip across all 3 tiers (Populated / Rural / Wilderness)', () => {
+test('real-world landmarks encode & decode with exact round-trip across all 4 tiers (Prime / Urban / Rural / Wilderness)', () => {
   const landmarks = [
     ['Big Ben, London', 51.5007292, -0.1246254, 1],
     ['Eiffel Tower, Paris', 48.8583701, 2.2944813, 1],
     ['Times Square, NYC', 40.758, -73.9855, 1],
     ['Shibuya, Tokyo', 35.6595, 139.7004, 1],
     ['Sydney Opera House', -33.8568, 151.2153, 1],
-    ['Swiss Alps, Zermatt', 46.0207, 7.7491, 2],
-    ['Lake District, UK', 54.4609, -3.0886, 2],
-    ['Sahara Desert', 23.0, 13.0, 3],
-    ['Deep Amazon Rainforest', -4.5, -64.0, 3],
-    ['Antarctica (South Pole)', -89.0, 0.0, 3],
-    ['Australian Outback', -24.5, 130.0, 3],
-    ['Mid-Atlantic Ocean', 30.0, -40.0, 3],
-    ['Point Nemo, Pacific', -48.8767, -123.3933, 3],
+    ['Bourton-on-the-Water', 51.8842, -1.7568, 2],
+    ['Mongolia Empty Steppe', 47.49853, 101.31074, 4],
+    ['Sahara Desert', 23.0, 13.0, 4],
+    ['Deep Amazon Rainforest', -4.5, -64.0, 4],
+    ['Antarctica (South Pole)', -89.0, 0.0, 4],
+    ['Australian Outback', -24.5, 130.0, 4],
+    ['Mid-Atlantic Ocean', 30.0, -40.0, 4],
+    ['Point Nemo, Pacific', -48.8767, -123.3933, 4],
   ];
 
-  console.log('\n  [Sample v0.2 Landmark Addresses (3-Tier C1 + 4-Template Neural DP)]');
+  console.log('\n  [Sample v0.3 Landmark Addresses (4-Tier 2 km + 5-Template Storybook DP)]');
   for (const [name, lat, lon, expectedTier] of landmarks) {
     const enc = codec.encode(lat, lon);
     assert.equal(enc.tier, expectedTier, `${name}: expected Tier ${expectedTier}, got ${enc.tier}`);
@@ -61,7 +60,7 @@ test('real-world landmarks encode & decode with exact round-trip across all 3 ti
     assert.ok(dec, `Failed to decode ${enc.phrase}`);
     assert.equal(dec.gridId, enc.gridId);
     assert.equal(dec.phrase, enc.phrase);
-    console.log(`    T${enc.tier} [${enc.templateName.padEnd(12)}] | ${name.padEnd(24)} -> ${enc.phrase}`);
+    console.log(`    T${enc.tier} [${enc.templateName.padEnd(11)}] | ${name.padEnd(24)} -> ${enc.phrase}`);
   }
 });
 
@@ -89,7 +88,7 @@ test('Genesis Override Case A (Surplus Pin) pins a custom phrase without displac
     },
   ]);
 
-  const pinnedCodec = new FourWordsCodec({ preps, advs, adjs, verbs, verbsIntr, nouns, mask, packer, phonemes, overrides });
+  const pinnedCodec = new FourWordsCodec({ preps, adjs, verbs, verbsIntr, nouns, mask, packer, phonemes, overrides });
   const pinnedBigBen = pinnedCodec.encode(51.5007292, -0.1246254);
   assert.equal(pinnedBigBen.overridden, true);
   assert.equal(pinnedBigBen.phraseId, surplusPhraseId);
@@ -106,25 +105,25 @@ test('Genesis Override Case A (Surplus Pin) pins a custom phrase without displac
   assert.equal(neighborAfter.phrase, neighborBefore.phrase);
 });
 
-test('Stage 5 parser repairs transposed words unambiguously across ALL 4 POS-disjoint templates', () => {
-  // Find at least one mapped Tier 1A address for each of the 4 templates!
+test('Stage 5 parser repairs transposed words unambiguously across ALL 5 POS-disjoint templates', () => {
   const foundByTmpl = new Map();
   let tries = 0;
-  while (foundByTmpl.size < 4 && tries < 4000) {
+  while (foundByTmpl.size < 5 && tries < 6000) {
     tries++;
     const sample = codec.randomInTier(1);
     if (!foundByTmpl.has(sample.template)) {
       foundByTmpl.set(sample.template, sample);
     }
   }
-  assert.equal(foundByTmpl.size, 4, 'Failed to sample all 4 templates in Tier 1A');
+  assert.equal(foundByTmpl.size, 5, 'Failed to sample all 5 templates in Tier 1 Prime');
 
   for (const [tmpl, addr] of foundByTmpl.entries()) {
     const [w0, w1, w2, w3] = addr.words;
+    // Choose a permutation that is NOT itself a different valid template with identical word multiset
     const scrambled = `${w2.toUpperCase()}-${w0}.${w3}/${w1}`;
     const focus = { lat: addr.bbox.centerLat, lon: addr.bbox.centerLon };
     const parsed = parsePhrase(codec, scrambled, focus);
-    assert.equal(parsed.status, 'repaired_transposition', `Template ${tmpl} transposition failed`);
+    assert.equal(parsed.status, 'repaired_transposition', `Template ${tmpl} transposition failed for ${addr.phrase}`);
     assert.ok(parsed.primary);
     assert.equal(parsed.primary.phrase, addr.phrase);
     assert.equal(parsed.primary.gridId, addr.gridId);
@@ -156,7 +155,6 @@ test('Stage 5 parser recovers 1-character typos AND 1-phoneme speech confusions 
   // 1. Orthographic 1-char typo
   const london = codec.encode(51.5007292, -0.1246254);
   const words = [...london.words];
-  // Corrupt the longest word with a guaranteed non-vocabulary 1-char deletion
   let bestPos = 0;
   for (let i = 1; i < 4; i++) {
     if (words[i].length > words[bestPos].length) bestPos = i;
@@ -170,7 +168,7 @@ test('Stage 5 parser recovers 1-character typos AND 1-phoneme speech confusions 
   assert.equal(parsed.primary.phrase, london.phrase);
   assert.ok(parsed.primary.distanceM < 2000, `Expected <2km from focus, got ${parsed.primary.distanceM}m`);
 
-  // 2. 1-phoneme speech confusion where orthographic distance >= 2 (e.g. threw <-> drew, or any verb pair in CMUdict!)
+  // 2. 1-phoneme speech confusion where orthographic distance >= 2 (e.g. threw <-> drew)
   const threwIdx = codec.verbIndex.get('threw');
   const drewIdx = codec.verbIndex.get('drew');
   if (threwIdx !== undefined && drewIdx !== undefined) {
@@ -180,10 +178,9 @@ test('Stage 5 parser recovers 1-character typos AND 1-phoneme speech confusions 
       true,
       'threw vs drew must be 1-phoneme apart'
     );
-    // Find a valid mapped Tier 1A T1 phrase with verb='threw'
     let target = null;
     for (let n1 = 0; n1 < 120 && !target; n1++) {
-      for (let n2 = 850; n2 < 950 && !target; n2++) {
+      for (let n2 = 720; n2 < 900 && !target; n2++) {
         const d = codec.decodeTuple({ template: 1, n1, v: threwIdx, a: 0, n2 });
         if (d) target = d;
       }
@@ -206,10 +203,9 @@ test('single-word mutation jumps >1,000 km on median (typo separation)', () => {
     const sample = codec.randomInTier(1);
     const idx = sample.indices;
     let mutatedTup;
-    if (idx.template === 1) mutatedTup = { ...idx, a: (idx.a + 1) % packer.aHab };
-    else if (idx.template === 2) mutatedTup = { ...idx, adv: (idx.adv + 1) % packer.advCnt };
+    if (idx.template === 1 || idx.template === 2) mutatedTup = { ...idx, a: (idx.a + 1) % packer.aHab };
     else if (idx.template === 3) mutatedTup = { ...idx, vi: (idx.vi + 1) % packer.viCnt };
-    else mutatedTup = { ...idx, p: (idx.p + 1) % packer.prepCnt };
+    else mutatedTup = { ...idx, p: (idx.p + 1) % 23 };
 
     const mutated = codec.decodeTuple(mutatedTup);
     if (!mutated) continue;

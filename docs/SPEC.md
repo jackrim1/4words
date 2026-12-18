@@ -1,4 +1,4 @@
-# 4words Technical Specification (`v0.2-alpha` / Living Spec)
+# 4words Technical Specification (`v0.3-alpha` / Living Spec)
 
 This document is the canonical protocol specification synchronized to the reference implementation in [`src/core/`](../src/core/) and verified by [`tests/`](../tests/).
 
@@ -6,24 +6,25 @@ This document is the canonical protocol specification synchronized to the refere
 
 ## 1. Protocol Overview
 
-`4words` defines a deterministic, 100% offline bijection between every 4m × 4m WGS84 cell on Earth and one of **4 strictly POS-disjoint, high-imagery English 4-word templates**:
+`4words` defines a deterministic, 100% offline bijection between every 4m × 4m WGS84 cell on Earth and one of **5 adverb-free storybook English 4-word templates**:
 
 ```text
-T1 (SVO-Adj)      : Noun1 + TransitivePastVerb + Adj + Noun2          (e.g. cat.ate.large.tree)
-T2 (SVO-Adv)      : Noun1 + MannerAdv(-ly) + TransitivePastVerb + N2  (e.g. chicken.easily.picked.olive)
-T3 (Royal-Intr)   : Adj1(Size/Shape) + Adj2(Color/Mat) + Noun + Vi    (e.g. big.black.bear.fell)
-T4 (Spatial-Prep) : Adj + Noun1 + SpatialPrep + Noun2                 (e.g. pink.container.over.dumbbell)
+T1 (SVO-ObjAdj)  : Noun1 + TransitivePastVerb + Adj + Noun2          (e.g. cat.ate.large.apple)
+T2 (SubjAdj-SVO) : Adj + Noun1 + TransitivePastVerb + Noun2          (e.g. little.cat.ate.banana)
+T3 (Royal-Intr)  : Adj1(Size/Shape) + Adj2(Color/Mat) + Noun + Vi    (e.g. big.black.bear.fell)
+T4 (Spatial-L)   : Adj + Noun1 + SpatialPrep + Noun2                 (e.g. big.waterfall.into.dome)
+T5 (Spatial-R)   : Noun1 + SpatialPrep + Adj + Noun2                 (e.g. beehive.under.white.mural)
 ```
 
-Because the 4 templates have **pairwise-disjoint POS multisets** (`{N,N,V,Adj}`, `{N,N,V,Adv}`, `{Adj1,Adj2,N,Vi}`, `{Adj,Prep,N,N}`) across 6 disjoint, globally homophone-free wordlists, any scrambled 4-word input uniquely identifies its template without ambiguity.
+All 5 templates draw from **5 pairwise-disjoint, globally US+UK-RP homophone-free wordlists** (`Prep / Adj / Verb / VerbIntr / Noun`, with clunky `-ly` adverbs eliminated completely).
 
 End-to-end pipeline:
 
 ```text
 encode(lat, lon) -> (row, col) -> grid_id -> [Genesis Override?] -> (tier, tier_local_idx)
-                 -> Feistel scramble -> tier_phrase_offset -> 4-Template 3-Bit DP Packer -> tuple -> phrase
+                 -> Feistel scramble -> tier_phrase_offset -> 5-Template 4-Bit DP Packer -> tuple -> phrase
 
-decode(phrase)   -> Stage 5 speech parser -> tuple -> 4-Template 3-Bit DP Packer -> phrase_id
+decode(phrase)   -> Stage 5 speech parser -> tuple -> 5-Template 4-Bit DP Packer -> phrase_id
                  -> [Genesis Override / Retired?] -> Feistel unscramble -> (tier, tier_local_idx)
                  -> grid_id -> (row, col) -> (lat, lon, bbox)
 ```
@@ -69,60 +70,61 @@ Across all inhabited latitudes (`|lat| <= 75°`), cell width stays within `3.98m
 
 ---
 
-## 3. Vocabulary Budget, 6 Disjoint Slots & 3-Tier Geography
+## 3. Vocabulary Budget, 5 Disjoint Slots & 4-Tier Geography
 
 Reference: [`pipeline/build_lexicon.py`](../pipeline/build_lexicon.py), [`pipeline/semantic_classes.py`](../pipeline/semantic_classes.py), [`docs/WORDLIST_POLICY.md`](./WORDLIST_POLICY.md).
 
-### 6 Pairwise-Disjoint, Globally Homophone-Free Wordlists (10,290 Unique Words)
+### 5 Pairwise-Disjoint, Globally Homophone-Free Wordlists (10,006 Unique Words)
 
-All 6 lists are built sequentially with a shared US ARPAbet + UK RP coda-`R` phonetic reservation table (**0 homophone collisions within OR across all 6 slots**):
+All 5 lists are built sequentially with a shared US ARPAbet + UK RP coda-`R` phonetic reservation table (**0 homophone collisions within OR across all 5 slots**; `adv.txt` removed):
 
-- **`prep.txt`** (`26`): Crisp spatial prepositions (`above`, `across`, `beneath`, `inside`, `under`, …)
-- **`adv.txt`** (`84`): Strictly physical/visual/motion `-ly` manner adverbs (`slowly`, `gently`, `neatly`, `brightly`, `silently`, …; zero human-emotion/discourse adverbs)
-- **`adj.txt`** (`600`, **100% curated safe visual/sensory/mood/taste pools**; zero raw Brysbaert sweep):
-  - `0..199` (`200`): **Royal Order 1 Universal** (size/age/shape/state)
-  - `200..254` (`55`): **Royal Order 1 Animate-Mood** (`brave`, `happy`, `shy`, … → Animate `N` only)
-  - `255..489` (`235`): **Royal Order 2 Universal** (color/material/texture/weather)
-  - `490..519` (`30`): **Royal Order 2 Food-Taste** (`crispy`, `spicy`, `ripe`, … → Food/Plant `N` only)
-  - `520..599` (`80`): Tier 3 Wilderness/Ocean tail adjectives
-- **`verb.txt`** (`600`, transitive past verbs):
-  - `0..99` (`100`): **`V_PHYS`** strictly spatial/optical/physical contact verbs valid for inanimate OR agent subjects (`covered`, `framed`, `mirrored`, `shaded`, `bridged`, `ringed`, …)
-  - `100..479` (`380`): **`V_AGENT`** agentive action/craft/eating/movement verbs (**Animate & Force/Vehicle `N1 < 480` ONLY**)
-  - `480..599` (`120`): Tier 3 tail verbs
-- **`verb_intr.txt`** (`180`): Vivid drawable intransitive past verbs (`glowed`, `fell`, `vanished`, `creaked`, `sparkled`, …; animate-only & plant-only verbs hard-gated in `Q_nvi`)
-- **`noun.txt`** (`8,800`, 100% real Brysbaert English nouns; Tier 1A 100% CMUdict-verified):
-  - `0..299` (`300`): **Animate** creatures (`dog`, `cat`, `fox`, `bear`, `owl`, `otter`, …)
-  - `300..479` (`180`): **Natural Forces, Vehicles & Machines** (`boat`, `ship`, `train`, `lamp`, `bell`, `moon`, …)
-  - `480..839` (`360`): **Foods & Plants** (`apple`, `pie`, `peach`, `oak`, `fern`, …)
-  - `840..4,299` (`3,460`): **Tier 1A Core Concrete Objects/Places** (`N < 4,300`, `Conc.M >= 3.65`, CMUdict-verified)
-  - `4,300..7,499` (`3,200`): **Tier 1B Rural Concrete Nouns** (`N < 7,500`)
-  - `7,500..8,799` (`1,300`): **Tier 3 Deep Wilderness & Ocean Nouns**
+- **`prep.txt`** (`26`): Crisp spatial prepositions — `[0..22]` (`23`) strictly singular-grammatical Prime (`above`, `across`, `beneath`, `inside`, `under`, …); `[23..25]` (`3`: `amid`, `among`, `between`) demoted to Tier 2/3.
+- **`adj.txt`** (`600`, **100% curated safe visual/sensory/mood/taste pools**; scored core = `440`):
+  - `0..169` (`170`, Prime `0..114`): **Royal Order 1 Universal** (size/age/shape/state)
+  - `170..219` (`50`, Prime `170..204`): **Royal Order 1 Animate-Mood** (`brave`, `happy`, `shy`, … → Animate `N` only)
+  - `220..409` (`190`, Prime `220..339`): **Royal Order 2 Universal** (color/material/texture/weather)
+  - `410..439` (`30`, Prime `410..429`): **Royal Order 2 Food-Taste** (`crispy`, `spicy`, `ripe`, … → Food/Plant `N` only)
+  - `440..599` (`160`): Tier 4 Wilderness/Ocean tail adjectives
+- **`verb.txt`** (`600`, transitive past verbs; scored core = `440`, Prime `0..269`):
+  - `0..99` (`100`): **`V_PHYS`** strictly spatial/optical/physical contact verbs
+  - `100..439` (`340`): **`V_AGENT`** agentive verbs (**Animate `N1 < 275` ONLY** for `ANIMATE_ONLY_TRANS_VERBS`; active Forces/Vehicles `< 390` allowed only on physical/motion verbs)
+  - `440..599` (`160`): Tier 4 tail verbs
+- **`verb_intr.txt`** (`180`, Prime `0..149`): Vivid drawable intransitive past verbs (`glowed`, `fell`, `vanished`, `creaked`, `sparkled`, …; animate-only & plant-only verbs hard-gated in `Q_nvi`).
+- **`noun.txt`** (`8,600`, 100% real Brysbaert English nouns; scored core `N_CORE = 5,200`):
+  - `0..274` (`275`): **Animate** creatures (`dog`, `cat`, `fox`, `bear`, `owl`, `otter`, …)
+  - `275..389` (`115`): **Active Natural Forces & Moving Vehicles** (`boat`, `ship`, `train`, `moon`, `sun`, `comet`, …; stationary appliances purged)
+  - `390..709` (`320`): **Foods & Plants** (`apple`, `pie`, `peach`, `oak`, `fern`, …; non-edible plants blocked from eating verbs)
+  - `710..2,199` (Prime pool `N_T1_PRIME = 2,200` minus clinical/non-storybook exclusions): **Tier 1 Prime Concrete Storybook Objects**
+  - `2,200..3,599`: **Tier 2 Global Urban Concrete Nouns** (`N_T2_URBAN = 3,600`)
+  - `3,600..5,199`: **Tier 3 Rural Concrete Nouns** (`N_T3_RURAL = 5,200`)
+  - `5,200..8,599` (`3,400`): **Tier 4 Deep Wilderness & Ocean Nouns**
 
-### 3-Tier Geographic Capacities (C1)
+### 4-Tier Sharp 2 km Geographic Capacities (`v0.3`)
 
-| Tier | Geography | Exact Phrase Capacity | Actual Cells (`v0.2`) | Surplus / Headroom |
+| Tier | Geography | Exact Phrase Capacity | Actual Cells (`v0.3`) | Surplus / Headroom |
 |---|---|---:|---:|---:|
-| **Tier 1 (Tier 1A · Populated & Visited)** | Land + 4 km coast within **`≤ 30 km`** of Natural Earth 10m settlements (`pop_max ≥ 5,000`) `∪` NE 50m Urban polygons | **`1,239,309,012,624`** (`1.239T`) | **`1,134,093,664,256`** (`1.134T`) | **`+105.2B`** Genesis surplus |
-| **Tier 2 (Tier 1B · Rural Habited)** | Remaining Habited land + 4 km coast in **`30..75 km`** (Lake District, Zermatt, Cornwall, Machu Picchu, rural parks) | **`2,708,615,655,339`** (`2.709T`) | **`2,553,118,100,480`** (`2.553T`) | **`+155.5B`** surplus |
-| **Tier 3 (Tier 2 · Wilderness & Oceans)** | Open oceans + extreme wilderness (Antarctica, Sahara, Greenland interior, deep Amazon, Outback, far Siberia) | **`29,177,118,932,037`** (`29.177T`) | **`28,245,450,249,706`** (`28.245T`) | **`+931.7B`** headroom |
-| **Total** | Whole Earth | **`33,125,043,600,000`** (`33.125T`) | **`31,932,662,014,442`** (`31.933T`) | **`+1.192T`** global headroom |
+| **Tier 1 · Prime Populated** | 2 km OSM-Kontur populated Anglosphere + High-English urban + global megacity cores (`1.2%` waste, `474.7/km²` med) | **`70,468,034,815`** (`70.47B`) | **`67,699,212,288`** (`67.70B`) | **`+2.77B`** Genesis surplus |
+| **Tier 2 · Global Urban & Towns** | Remaining global urban cores, suburbs & towns (`1.9%` waste, `55.5%` of world pop) | **`617,363,380,862`** (`617.36B`) | **`587,746,770,944`** (`587.75B`) | **`+29.62B`** surplus |
+| **Tier 3 · Rural Habited** | Rural villages, farmland & inhabited parks (`18.0%` of world pop; `97.9%` of humanity in T1–T3) | **`1,436,639,148,076`** (`1.44T`) | **`1,291,707,482,112`** (`1.29T`) | **`+144.93B`** headroom |
+| **Tier 4 · Wilderness & Oceans** | Open oceans, deserts, Antarctica, Greenland, uninhabited steppes (incl. Mongolia `47.50, 101.31`) | **`53,502,744,316,247`** (`53.50T`) | **`29,985,508,549,098`** (`29.99T`) | **`+23.52T`** headroom |
+| **Total** | Whole Earth | **`55,627,214,880,000`** (`55.63T`) | **`31,932,662,014,442`** (`31.93T`) | **`+23.69T`** global headroom |
 
 ---
 
-## 4. Stage 2 — 3-Tier Spatial Mask (`FWMK` v3)
+## 4. Stage 2 — 4-Tier Sharp 2 km Spatial Mask (`FWMK` v4)
 
 Reference: [`pipeline/build_mask.py`](../pipeline/build_mask.py), [`src/core/mask.js`](../src/core/mask.js).
 
-Coarse tiles of `TILE_SIZE = 1,024 × 1,024` cells (~4.096 km × 4.096 km) across `N_BANDS = 4,884` latitude bands.
+Coarse tiles of `TILE_SIZE = 512 × 512` cells (~2.05 km × 2.05 km) across `N_BANDS = 9,768` latitude bands, with 1-tile coastal country dilation and 1-tile urban hole-closing.
 
-### Binary Format (`tier_mask.bin`, little-endian, `687.5 KB`, `283,584` runs)
+### Binary Format (`tier_mask.bin`, little-endian, `3,536.5 KB` raw / `1,427.8 KB` gz, `1,634,857` runs)
 
 | Section | Type / Size | Description |
 |---|---|---|
-| Header | 24 bytes | `magic = "FWMK"` (`4B`), `version = 3` (`u32`), `tile_size = 1024` (`u32`), `n_bands = 4884` (`u32`), `total_runs` (`u32`), `reserved = 0` (`u32`) |
-| `cum_counts` | `(n_bands + 1) × 3 × u64` | Exact cumulative cell counts before each band for Tier 1, Tier 2, Tier 3 |
+| Header | 24 bytes | `magic = "FWMK"` (`4B`), `version = 4` (`u32`), `tile_size = 512` (`u32`), `n_bands = 9768` (`u32`), `total_runs` (`u32`), `num_tiers = 4` (`u32`) |
+| `cum_counts` | `(n_bands + 1) × 4 × u64` | Exact cumulative cell counts before each band for Tiers 1, 2, 3, 4 |
 | `run_offsets` | `(n_bands + 1) × u32` | Start index in `runs` for each band |
-| `runs` | `total_runs × u16` | Top 2 bits = code (`2` = Tier 1 Populated, `1` = Tier 2 Rural Habited, `0` = Tier 3 Wilderness/Ocean); bottom 14 bits = run length in `[1, 16383]` coarse tiles |
+| `runs` | `total_runs × u16` | Top 2 bits = code (`3` = Tier 1 Prime, `2` = Tier 2 Global Urban, `1` = Tier 3 Rural Habited, `0` = Tier 4 Wilderness/Ocean); bottom 14 bits = run length in `[1, 16383]` coarse tiles |
 
 ---
 
@@ -130,35 +132,37 @@ Coarse tiles of `TILE_SIZE = 1,024 × 1,024` cells (~4.096 km × 4.096 km) acros
 
 Reference: [`src/core/feistel.js`](../src/core/feistel.js).
 
-Maps `tier_local_idx ∈ [0, M_t)` onto `tier_phrase_offset ∈ [0, M_t)` via an **8-round unbalanced cycle-walking Feistel network** using **SipHash-2-4** keyed by `DEFAULT_GENESIS_SEED = 'fourwords-v0.2-neural-4tmpl-2026'`. Minimal bit widths `(lBits, rBits)` with `2^(lBits+rBits) >= M_t` are derived dynamically from `packer.tierCapacities` (`Tier 1: 41 bits`, `Tier 2: 42 bits`, `Tier 3: 45 bits`).
+Maps `tier_local_idx ∈ [0, M_t)` onto `tier_phrase_offset ∈ [0, M_t)` via an **8-round unbalanced cycle-walking Feistel network** using **SipHash-2-4** keyed by `DEFAULT_GENESIS_SEED = 'fourwords-v0.3-storybook-4tier-5tmpl-2026'`. Minimal bit widths `(lBits, rBits)` with `2^(lBits+rBits) >= M_t` are derived dynamically from `packer.tierCapacities` (`Tier 1: 37 bits`, `Tier 2: 40 bits`, `Tier 3: 41 bits`, `Tier 4: 46 bits`).
 
 ---
 
-## 6. Stage 4 — 4-Template 3-Bit Neural + Mental Imagery DP Packer (`FWPK` v1)
+## 6. Stage 4 — 5-Template 4-Bit Storybook Neural + Mental Imagery DP Packer (`FWPK` v2)
 
 Reference: [`pipeline/build_neural_tables.py`](../pipeline/build_neural_tables.py), [`src/core/packer.js`](../src/core/packer.js).
 
-### Offline Pair Scoring & Hard Guardrails
+### Offline Chain-Rule Pair Scoring & Strict 4-Bit Tier-Gating
 
-7 shared 3-bit (`0..7`) compatibility matrices are precomputed offline using local GPT-2 exact multi-token continuation log-probabilities + `"A painting of …"` visual-scene prompts + symmetric PMI + Brysbaert concreteness/consensus/brevity bonuses, overlaid with **hard `0` guardrails**:
+6 shared 4-bit (`0..15`) compatibility matrices are precomputed offline over the scored core (`N_CORE = 5,200`, `V_CORE = 440`, `A_CORE = 440`, `VI = 180`, `PREP = 26`) using exact GPT-2 multi-token continuation log-probabilities + GPT-2 chain-rule left-word unigram fluency (`log P(a | "A")`, `log P(n1 | "The")`) + `"A vivid illustration of …"` visual-caption prompts + gentle column-only PMI + Brysbaert concreteness/consensus/brevity priors:
 
-1. **`Q_nv` `[7500 × 480]`**: `0` for inanimate `N1 >= 480` with agentive `V >= 100` (`0%` inanimate-agentive clashes!) and `0` for same-root noun/verb pairs.
-2. **`Q_vn` `[480 × 7500]`**: `0` for culinary verbs on non-food `N2`, craft verbs on animals, and same-root pairs.
-3. **`Q_an` `[520 × 7500]`**: `0` for Mood adjectives on non-animals and Taste adjectives on non-foods (shared by T1, T3, T4).
-4. **`Q_adv_v` `[84 × 480]`**: Physical manner adverb → transitive verb compatibility (T2).
-5. **`Q_nvi` `[7500 × 180]`**: `0` for animate-only intransitives on non-animals, plant-only intransitives on non-plants, and same-root pairs (T3).
-6. **`Q_n1p` `[7500 × 26]` & `Q_pn2` `[26 × 7500]`**: Spatial preposition head & landmark visual compatibility (T4).
+1. **`Q_nv` `[5200 × 440]`**: `0` for inanimate `N1 >= 390` with `V >= 100`, `0` for active Force/Vehicle `[275..390)` with `ANIMATE_ONLY_TRANS_VERBS`, `0` for stem echoes; Prime `9..15` restricted strictly to `N1 < 390` agents & `V < 270`.
+2. **`Q_vn` `[440 × 5200]`**: `0` for culinary verbs on non-edible objects/plants, craft verbs on animals, and stem echoes.
+3. **`Q_an` `[440 × 5200]`**: `0` for Mood adjectives on non-animals and Taste adjectives on non-foods (shared by all 5 templates).
+4. **`Q_nvi` `[5200 × 180]`**: `0` for animate-only intransitives on non-animals, plant-only intransitives on non-plants, and stem echoes (T3).
+5. **`Q_n1p` `[5200 × 26]` & `Q_pn2` `[26 × 5200]`**: Spatial preposition visual compatibility; plural-only prepositions (`amid/among/between`, indices `23..25`) capped out of Prime (T4, T5).
 
-### Exact 3-Tier Partition & `O(log N)` Packing
+**Strict Tier-Gating Invariant**: Prime entries quantize to `9..15`, Tier 2 entries cap at `2..3`, Tier 3 entries cap at `1`. Any tuple containing even one non-Prime word, plural-only preposition, or inanimate verb subject has max sum `15 + 15 + 3 = 33 < 34`, so with `t1Thresh >= 34` it is **mathematically impossible** for non-Prime leaks to enter Tier 1!
 
-- **Tier 1 (Tier 1A Populated)**: `N < 4,300`, all 3 pair scores `> 0`, and `s1 + s2 + s3 >= t1aThresh[template - 1]` (`T1 >= 9`, `T2 >= 9`, `T3 >= 6`, `T4 >= 6`; shares: `T1 69.7%`, `T2 12.8%`, `T3 1.4%`, `T4 16.0%`).
-- **Tier 2 (Tier 1B Rural Habited)**: Remaining valid guardrailed tuples inside `N < 7,500` (`s1, s2, s3 > 0`).
-- **Tier 3 (Wilderness & Oceans)**: Exact disjoint complement = `4` Core-Zero segments (`s1*s2*s3 === 0` inside `N < 7,500`) + `12` rectangular 4D Outer boxes covering tail adjectives, tail verbs, and deep nouns `[7500..8800)`.
+### Exact 4-Tier Partition & `O(log N)` Packing
 
-### Binary Format (`neural_tables.bin`, little-endian, `6.14 MB` raw / `3.03 MB` gz)
+- **Tier 1 (Prime Populated)**: `s1 + s2 + s3 >= t1Thresh` (`T1 >= 34`, `T2 >= 34`, `T3 >= 36`, `T4 >= 34`, `T5 >= 35`; shares: `T1 32.0%`, `T2 34.6%`, `T3 1.3%`, `T4 17.1%`, `T5 15.0%`).
+- **Tier 2 (Global Urban & Towns)**: `t2Thresh <= s1 + s2 + s3 < t1Thresh` (`[18..33]`, `[17..33]`, `[27..35]`, `[17..33]`, `[17..34]`).
+- **Tier 3 (Rural Habited)**: `3 <= s1 + s2 + s3 < t2Thresh` (all remaining valid core tuples).
+- **Tier 4 (Wilderness & Oceans)**: Exact disjoint complement = `5` Core-Rejected segments (`s1*s2*s3 === 0` inside `N_CORE`) + `17` rectangular 4D Outer boxes covering tail adjectives, tail verbs, and deep nouns `[5200..8600)`.
 
-- **Header (156 bytes, `<4s13I8B3Q4Q4QI`)**: `magic = "FWPK"`, `version = 1`, exact dimensions `(n_t1a, n_t1b, n_total, a_r1, a_hab, a_total, v_phys, v_hab, v_total, adv_cnt, vi_cnt, prep_cnt)`, `t1a_thresh[4]`, `t1b_thresh[4]`, exact `u64` `tier_caps[3]`, `tmpl_t1_caps[4]`, `tmpl_t2_caps[4]`, reserved `u32`.
-- **Payload**: All 7 matrices row-major, 4-bit nibble-packed (2 scores per byte, low nibble first). `NeuralFourTemplatePacker` rebuilds flat typed suffix/prefix count tables at startup (~0.5s) and asserts **bit-for-bit capacity equality** against the header.
+### Binary Format (`neural_tables.bin`, little-endian, `3.85 MB` raw / `1.09 MB` gz)
+
+- **Header (216 bytes, `<4sIIIIIIIIIII5B5B5BB4Q5Q5Q5Q`)**: `magic = "FWPK"`, `version = 2`, exact dimensions `(n_core, n_total, a_r1, a_core, a_total, v_phys, v_core, v_total, vi_cnt, prep_cnt)`, `t1_thresh[5]`, `t2_thresh[5]`, `t3_thresh[5]`, `pad`, exact `u64` `tier_caps[4]`, `tmpl_t1_caps[5]`, `tmpl_t2_caps[5]`, `tmpl_t3_caps[5]`.
+- **Payload**: All 6 matrices row-major, 4-bit nibble-packed (2 scores per byte, low nibble first). `NeuralStorybookPacker` rebuilds flat typed prefix tables at startup (~0.3s) and asserts **bit-for-bit capacity equality** against the header.
 
 ---
 
@@ -166,15 +170,15 @@ Reference: [`pipeline/build_neural_tables.py`](../pipeline/build_neural_tables.p
 
 Reference: [`src/core/overrides.js`](../src/core/overrides.js).
 
-Unchanged from `v0.1`: sorted `(uint48 grid_id, uint48 phrase_id)` overrides + retired original `phrase_id`s drawing from Tier 1A's **`105.2B` surplus pool** (Case A) or symmetric swaps (Case B), with zero bystander displacement.
+Unchanged from `v0.1`: sorted `(uint48 grid_id, uint48 phrase_id)` overrides + retired original `phrase_id`s drawing from Tier 1 Prime's **`2.77B` surplus pool** (Case A) or symmetric swaps (Case B), with zero bystander displacement.
 
 ---
 
-## 8. Stage 5 — Speech-Resilient 4-Template Parser
+## 8. Stage 5 — Speech-Resilient 5-Template Parser
 
 Reference: [`src/core/parser.js`](../src/core/parser.js), [`data/generated/phonemes.tsv`](../data/generated/phonemes.tsv).
 
 1. **Spoken-Article Stripping**: If normalized input has `5–7` words and removing `{"the", "a", "an"}` yields 4 words, parses seamlessly (`status: 'repaired_spoken_articles'`).
-2. **Zero-Ambiguity 4-Template Transposition Repair**: Because all 4 templates have unique POS multisets across 6 disjoint slots, scrambled inputs map unambiguously to their template (with Haversine-ranked `N1/N2` swap for T1/T2/T4 and zero-ambiguity Royal Order auto-repair for T3).
+2. **5-Template Transposition Repair**: Evaluates every grammatical template matching the 4-word POS multiset (e.g. `T1/T2` for `{Adj, V, N, N}` and `T4/T5` for `{Adj, Prep, N, N}`), ranking candidates by minimum inversion distance to the user's typed order and Haversine distance to `focusCoord`.
 3. **Orthographic + 1-Phoneme Speech Recovery**: Runs both Damerau-Levenshtein `<= 1` and **ARPAbet 1-phoneme edit distance `<= 1`** (using `phonemes.tsv`, catching acoustic confusions like `threw` ↔ `drew` or `flew` ↔ `blew` that are 2 letters apart), ranked by Haversine distance to `focusCoord`.
 4. **Strict Dotted Search**: Explicit `a.b.c.d` queries never fall through to external place geocoders.
