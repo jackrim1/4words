@@ -19,8 +19,8 @@
       </a>
       <nav class="nav-links">
         <a href="#how">How it works</a>
-        <a href="#principles">Principles</a>
-        <a href="#roadmap">Roadmap</a>
+        <a href="#stack">Tech stack</a>
+        <a href="#principles">Open &amp; Free</a>
         <a class="cta-sm" href="https://4words.app">Open Map →</a>
       </nav>
     </div>
@@ -75,10 +75,10 @@
 
     <section class="stats">
       <div class="wrap stats-grid">
-        <div class="stat"><strong>4m × 4m</strong><span>WGS84 zoned global grid</span></div>
-        <div class="stat"><strong>5 Templates</strong><span>Adverb-free storybook scenes</span></div>
-        <div class="stat"><strong>99.6% Vivid</strong><span>Prime mental imagery score 94.6/100</span></div>
-        <div class="stat"><strong>0 API calls</strong><span>Deterministic local encode &amp; decode</span></div>
+        <div class="stat"><strong>4m × 4m</strong><span>Size of a parked car or doorway</span></div>
+        <div class="stat"><strong>4 words</strong><span>Mini-scenes you can picture</span></div>
+        <div class="stat"><strong>~2,300 nouns</strong><span>Simple words a 10-year-old knows</span></div>
+        <div class="stat"><strong>0 API calls</strong><span>Runs locally inside your app</span></div>
       </div>
     </section>
 
@@ -86,61 +86,114 @@
       <div class="wrap">
         <h2>Why 4 words instead of 3?</h2>
         <p class="section-intro">
-          Proprietary 3-word grids need ~40,000 words per slot, forcing abstract terms, plurals, homophones,
-          and disconnected triplets. Moving to a syntactically locked 4-word storybook phrase over a sharp 2 km
-          populated footprint shrinks the prime vocabulary to <strong>~2,200 vivid concrete nouns</strong> while
-          making every address a single, drawable visual scene.
+          A 3-word map has to fit the whole planet into three slots, so it needs ~40,000 words per slot —
+          which forces obscure words, plurals, and random triplets that are hard to remember.
+          Using 4 words in short mini-scenes like <code>tortoise.hauled.icy.desk</code> or
+          <code>fox.under.red.bridge</code> lets us stick to simple everyday words you can picture in your head straight away.
         </p>
 
         <div class="cards">
           <article class="card">
-            <h3>4-Tier Sharp 2 km Geography</h3>
+            <h3>Fixes typos, speech &amp; mixed-up words</h3>
             <p>
-              Built from OpenStreetMap-fused Kontur H3 population hexes and GeoNames settlements at 2 km resolution:
-              <strong>Tier 1 Prime</strong> (<code>67.7B</code> cells, <code>1.2%</code> waste) focuses on populated
-              Anglosphere &amp; global urban cores; <strong>Tier 2 Global Urban</strong> &amp; <strong>Tier 3 Rural</strong>
-              cover <code>97.9%</code> of humanity; <strong>Tier 4</strong> covers oceans &amp; wilderness.
+              Because each word has a clear role (thing, action, colour/size, place), 4words can recover from common mistakes automatically:
+            </p>
+            <ul class="card-examples">
+              <li>Wrong order: <code>icy.desk.tortoise.hauled</code> → <strong>tortoise.hauled.icy.desk</strong></li>
+              <li>Spoken naturally: <code>"a tortoise hauled the icy desk"</code> → ignores <code>a</code> / <code>the</code></li>
+              <li>Typos &amp; misheard words: <code>drew</code> ↔ <code>threw</code> → suggests the closest match nearby</li>
+            </ul>
+          </article>
+          <article class="card">
+            <h3>Best words saved for where people live</h3>
+            <p>
+              Most of Earth is ocean, desert, and wilderness. Instead of wasting great words on empty sea,
+              4words gives its shortest, easiest words (like <code>cabin</code>, <code>robin</code>, <code>lantern</code>)
+              to cities, towns, and roads first — while still covering every square on the planet.
             </p>
           </article>
           <article class="card">
-            <h3>Straight 4m Square Grids</h3>
+            <h3>No confusing sound-alikes</h3>
             <p>
-              Column counts are held constant across 4,096-row (~16.4 km) WGS84 latitude zones, giving crisp
-              straight grids on maps with only <code>0.00003%</code> overhead over exact ellipsoidal tiling.
+              Words that sound the same over a noisy phone call — like <code>sea</code> / <code>see</code>,
+              <code>flower</code> / <code>flour</code>, or <code>night</code> / <code>knight</code> — are never both included.
+              We also leave out UK/US spelling splits (like <code>colour</code> / <code>color</code>) and awkward words.
             </p>
           </article>
           <article class="card">
-            <h3>Speech &amp; Error-Resilient</h3>
+            <h3>Clean 4m × 4m squares</h3>
             <p>
-              5 pairwise-disjoint slots enable automatic word-order repair across all 5 templates, optional
-              spoken article stripping (<code>the/a/an</code>), 1-character typo recovery, and 1-phoneme speech
-              recovery (e.g. <code>threw</code> ↔ <code>drew</code>).
-            </p>
-          </article>
-          <article class="card">
-            <h3>Strict Safety &amp; Zero Homophones</h3>
-            <p>
-              Zero humans or protected roles, zero body parts or medical procedures, zero weapons or gross verbs,
-              zero UK/US spelling splits, and zero global US/UK-RP homophone collisions across all 5 slots.
+              The whole world is split into neat 4m × 4m squares — roughly the size of a parked car or a shop entrance —
+              so you can guide someone to an exact door, park bench, or trailhead instead of a whole street.
             </p>
           </article>
         </div>
       </div>
     </section>
 
-    <section id="principles" class="section alt">
+    <section id="stack" class="section alt">
       <div class="wrap">
-        <h2>Open Governance &amp; Immutability Pledge</h2>
+        <h2>How it works under the hood</h2>
+        <p class="section-intro">
+          There is no database to host and no paid API key. Turning coordinates into 4 words (and back again)
+          happens locally with plain math and a few small static files (~7.7 MB total, cached once by the browser).
+        </p>
+
+        <div class="stack-grid">
+          <div class="stack-steps">
+            <div class="stack-item">
+              <span class="step-num">1</span>
+              <div>
+                <h3>Turn lat/lon into one grid number</h3>
+                <p>Just like turning an <code>(x, y)</code> pixel into an array index, simple math maps any GPS coordinate to a single permanent square ID.</p>
+              </div>
+            </div>
+            <div class="stack-item">
+              <span class="step-num">2</span>
+              <div>
+                <h3>Convert that ID to 4 words locally</h3>
+                <p>A lightweight JavaScript module reads static text/binary wordlists to turn that ID into 4 words — or turn 4 words back into lat/lon — in under a millisecond, with zero server calls.</p>
+              </div>
+            </div>
+            <div class="stack-item">
+              <span class="step-num">3</span>
+              <div>
+                <h3>Plain static frontend + free open maps</h3>
+                <p>The web app at <a href="https://4words.app">4words.app</a> is vanilla HTML, CSS, and JS with zero runtime npm dependencies, hosted on Cloudflare Pages using free OpenStreetMap tiles and routing.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="code-card" aria-label="Example encode and decode usage">
+            <div class="code-header">
+              <span>JavaScript · Runs 100% offline</span>
+            </div>
+            <pre><code><span class="cm">// Turn GPS coordinates into 4 words</span>
+codec.encode(38.89815, -77.03652)
+<span class="cm">// =&gt; "tortoise.hauled.icy.desk"</span>
+
+<span class="cm">// Turn 4 words back into coordinates</span>
+codec.decode("tortoise.hauled.icy.desk")
+<span class="cm">// =&gt; { lat: 38.89815, lon: -77.03652 }</span></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="principles" class="section">
+      <div class="wrap">
+        <h2>Free &amp; open forever</h2>
         <ul class="pledge-list">
-          <li><strong>Dual-Licensed Code (MIT / Apache-2.0):</strong> Free to embed in commercial, government, emergency, and open-source software forever.</li>
-          <li><strong>Public-Domain Data (CC0 / CC-BY-4.0):</strong> Canonical wordlists, 4-tier 2 km spatial mask, precomputed 4-bit neural tables, and protocol specification are open and auditable.</li>
-          <li><strong>Zero Post-v1.0 Mutations:</strong> Once the <code>v1.0.0</code> Genesis Root SHA-256 hash is published, Layer-1 coordinate mappings never change.</li>
-          <li><strong>Zero-Displacement Funding:</strong> Pre-freeze Genesis pinning draws strictly from the 2.77B Tier 1 Prime Surplus Pool so no bystander's address is ever displaced.</li>
+          <li><strong>Free for any project (MIT / Apache-2.0):</strong> Use 4words in commercial apps, side projects, charities, or emergency tools with zero licensing fees — forever.</li>
+          <li><strong>Public wordlists &amp; data (CC0 / CC-BY-4.0):</strong> Every wordlist and lookup file is open to inspect, audit, and self-host on your own CDN or app bundle.</li>
+          <li><strong>Addresses won't change underneath you:</strong> Once <code>v1.0</code> is finalised, every square's 4-word address is locked permanently.</li>
+          <li><strong>No API lock-in:</strong> Because encode and decode run locally in your own code, nobody can ever rate-limit or paywall your users' addresses.</li>
         </ul>
       </div>
     </section>
 
-    <section id="roadmap" class="section">
+    <!-- Roadmap temporarily hidden while keeping the page simple
+    <section id="roadmap" class="section alt">
       <div class="wrap">
         <h2>Roadmap to Genesis Freeze (<code>v1.0.0</code>)</h2>
         <ol class="roadmap">
@@ -151,11 +204,12 @@
         </ol>
       </div>
     </section>
+    -->
   </main>
 
   <footer class="footer">
     <div class="wrap footer-inner">
-      <span>4words Foundation · Pre-Genesis Testnet v0.3-alpha</span>
+      <span>4words Foundation · Free, open-source &amp; offline-first</span>
       <div class="footer-links">
         <a href="https://4words.app">Map Explorer</a>
         <span>·</span>
