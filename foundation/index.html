@@ -4,7 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>4words Foundation — Open, Offline Geo-Addressing</title>
-  <meta name="description" content="Stewarding the open-source, offline-first 4-word memorable geo-addressing standard over a 4m × 4m global grid." />
+  <meta name="description" content="Free forever, open-source, 100% offline 4-word memorable geo-addressing over a 4m × 4m global grid." />
+  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
   <link rel="stylesheet" href="/style.css" />
 </head>
 <body>
@@ -28,25 +29,47 @@
   <main>
     <section class="hero">
       <div class="wrap">
-        <span class="badge">Testnet v0.3-alpha · Open Standard</span>
-        <h1>Human-memorable addressing for every 4m square on Earth.</h1>
-        <p class="lead">
-          <strong>4words</strong> is an open-source, 100% offline geo-addressing protocol built for hikers,
-          rural communities, emergency services, and developers — turning any WGS84 coordinate into a vivid,
-          adverb-free storybook mental image, with zero API lock-in.
-        </p>
+        <span class="badge">Open Standard · Free Forever</span>
+        <h1>Every 4m square on Earth, in 4 memorable words.</h1>
 
-        <div class="example-card">
-          <div class="example-phrase">beehive under white mural</div>
-          <div class="example-grammar">
-            <span>5 Adverb-Free Storybook Templates</span> · <span>0 Cross-Slot Homophones</span> · <span>N1 ≠ N2</span>
-          </div>
-        </div>
+        <ul class="hero-bullets" aria-label="Key benefits">
+          <li>Free forever</li>
+          <li>Memorable phrases</li>
+          <li>4m × 4m precision</li>
+          <li>Works 100% offline</li>
+          <li>Open-source</li>
+        </ul>
 
         <div class="hero-actions">
           <a class="btn primary" href="https://4words.app">Explore 4words.app</a>
-          <a class="btn" href="#how">Read the Protocol</a>
+          <a class="btn" href="#how">How it works</a>
         </div>
+
+        <figure class="demo-figure">
+          <div class="demo-frame">
+            <video
+              id="demo-video"
+              class="demo-video"
+              controls
+              autoplay
+              muted
+              loop
+              playsinline
+              preload="metadata"
+              poster="/4words-demo-poster.jpg"
+              aria-label="4words 30-second product demo"
+            >
+              <source src="/4words-demo.mp4" type="video/mp4" />
+              Your browser does not support HTML5 video.
+              <a href="/4words-demo.mp4">Download the 4words demo video</a>.
+            </video>
+          </div>
+          <figcaption class="demo-caption">
+            <span>30s demo · unmute in player for audio</span>
+            <span class="sep">·</span>
+            <a href="https://4words.app/tortoise.hauled.icy.desk">Try tortoise.hauled.icy.desk →</a>
+          </figcaption>
+        </figure>
       </div>
     </section>
 
@@ -119,12 +142,12 @@
 
     <section id="roadmap" class="section">
       <div class="wrap">
-        <h2>Roadmap to Genesis Freeze (`v1.0.0`)</h2>
+        <h2>Roadmap to Genesis Freeze (<code>v1.0.0</code>)</h2>
         <ol class="roadmap">
           <li class="done"><strong>Phase 0 — Testnet v0.3-alpha (Live):</strong> Reference ES-module engine, 4-tier 2 km OSM-Kontur English-first mask, 5-template adverb-free 4-bit Neural + Imagery DP packer, keyless directions with 1-click Google Maps, Stage 5 speech recovery, and interactive explorer at <a href="https://4words.app">4words.app</a>.</li>
-          <li><strong>Phase 1 — Wordlist Red-Team &amp; Rust Core:</strong> Community + LLM safety triage of all 10,006 words, `no_std` Rust core, WASM/Python/C-ABI bindings, and 10,000 shared golden test vectors.</li>
-          <li><strong>Phase 2 — Public Release Candidate:</strong> Open community audit window (`v1.0.0-rc1`) to lock wordlists and coastlines.</li>
-          <li><strong>Phase 3 — Bounded Genesis Window &amp; Freeze:</strong> Publish public randomness beacon (`GENESIS_SEED`), freeze all artifacts, and publish the canonical Genesis Root SHA-256 hash.</li>
+          <li><strong>Phase 1 — Wordlist Red-Team &amp; Rust Core:</strong> Community + LLM safety triage of all 10,006 words, <code>no_std</code> Rust core, WASM/Python/C-ABI bindings, and 10,000 shared golden test vectors.</li>
+          <li><strong>Phase 2 — Public Release Candidate:</strong> Open community audit window (<code>v1.0.0-rc1</code>) to lock wordlists and coastlines.</li>
+          <li><strong>Phase 3 — Bounded Genesis Window &amp; Freeze:</strong> Publish public randomness beacon (<code>GENESIS_SEED</code>), freeze all artifacts, and publish the canonical Genesis Root SHA-256 hash.</li>
         </ol>
       </div>
     </section>
@@ -140,5 +163,12 @@
       </div>
     </div>
   </footer>
+
+  <script>
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const v = document.getElementById('demo-video');
+      if (v) { v.removeAttribute('autoplay'); v.pause(); }
+    }
+  </script>
 </body>
 </html>

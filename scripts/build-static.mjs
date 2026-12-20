@@ -112,11 +112,29 @@ fs.writeFileSync(path.join(DIST_CODES, '_headers'), codesHeaders, 'utf8');
 // 2. Build dist/foundation (4words.foundation)
 cleanDir(DIST_FOUNDATION);
 copyDir(path.join(ROOT, 'foundation'), DIST_FOUNDATION);
+const fCssHash = shortHash([path.join(DIST_FOUNDATION, 'style.css')]);
+const fVideoPath = path.join(DIST_FOUNDATION, '4words-demo.mp4');
+const fVideoHash = fs.existsSync(fVideoPath) ? shortHash([fVideoPath]) : '';
+const fIndexPath = path.join(DIST_FOUNDATION, 'index.html');
+let fIndexContent = fs
+  .readFileSync(fIndexPath, 'utf8')
+  .replace('href="/style.css"', `href="/style.css?v=${fCssHash}"`);
+if (fVideoHash) {
+  fIndexContent = fIndexContent.replace(/\/4words-demo\.mp4/g, `/4words-demo.mp4?v=${fVideoHash}`);
+}
+fs.writeFileSync(fIndexPath, fIndexContent, 'utf8');
+
 const foundationHeaders = `/*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Cache-Control: public, max-age=3600, stale-while-revalidate=86400
+
+/style.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/4words-demo.mp4
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
 `;
 fs.writeFileSync(path.join(DIST_FOUNDATION, '_headers'), foundationHeaders, 'utf8');
 
