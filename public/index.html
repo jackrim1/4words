@@ -200,16 +200,7 @@
 
     <div id="repair-banner" class="repair-banner hidden"></div>
 
-    <div class="inspector-main">
-      <!-- Local-dev opt-in experimental AI scene thumbnail -->
-      <div id="icon-frame" class="icon-frame hidden" title="Experimental AI scene preview — click to enlarge">
-        <img id="scene-icon" class="scene-icon hidden" alt="4words scene illustration" />
-        <div id="icon-loader" class="icon-loader">
-          <span class="spinner"></span>
-        </div>
-        <button type="button" id="icon-regen" class="icon-regen" title="Generate alternate">↻</button>
-      </div>
-
+    <div class="inspector-grid">
       <div class="inspector-body">
         <div class="phrase-row">
           <h1 id="phrase-text" class="phrase-text">Loading offline engine…</h1>
@@ -224,31 +215,61 @@
           <span class="sep">·</span>
           <span id="meta-grid" title="Grid ID">—</span>
         </div>
+      </div>
 
-        <div class="action-row">
-          <button type="button" id="copy-btn" class="action-btn primary">Copy</button>
-          <button type="button" id="directions-btn" class="action-btn dir-btn" title="Get directions to this square">
-            <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
-              <path fill="currentColor" d="M21.71 11.29l-9-9a1 1 0 0 0-1.42 0l-9 9a1 1 0 0 0 0 1.42l9 9a1 1 0 0 0 1.42 0l9-9a1 1 0 0 0 0-1.42zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/>
-            </svg>
-            <span>Directions</span>
-          </button>
-          <button type="button" id="share-btn" class="action-btn hidden">Share</button>
-          <button type="button" id="zoom-cell-btn" class="action-btn">Zoom 4m</button>
-          <button type="button" id="illustrate-btn" class="action-btn subtle hidden" title="Local experimental test: generate an AI icon">
-            Illustrate <span class="exp-tag">test</span>
-          </button>
+      <div class="action-row">
+        <button type="button" id="copy-btn" class="action-btn primary">Copy</button>
+        <button type="button" id="directions-btn" class="action-btn dir-btn" title="Get directions to this square">
+          <svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true">
+            <path fill="currentColor" d="M21.71 11.29l-9-9a1 1 0 0 0-1.42 0l-9 9a1 1 0 0 0 0 1.42l9 9a1 1 0 0 0 1.42 0l9-9a1 1 0 0 0 0-1.42zM14 14.5V12h-4v3H8v-4a1 1 0 0 1 1-1h5V7.5l3.5 3.5-3.5 3.5z"/>
+          </svg>
+          <span>Directions</span>
+        </button>
+        <button type="button" id="share-btn" class="action-btn hidden">Share</button>
+        <button type="button" id="zoom-cell-btn" class="action-btn">Zoom 4m</button>
+      </div>
+
+      <!-- Right-side on-demand iconic 4words cartoon panel (create, preview & redraw) -->
+      <div id="cartoon-panel" class="cartoon-panel">
+        <button type="button" id="illustrate-btn" class="cartoon-create-btn" title="Draw a cartoon of these 4 words">
+          <svg class="cartoon-create-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+            <path fill="currentColor" d="M19 5v14H5V5h14m0-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-4.86 8.86-3 3.87L9 13.14 6 17h12l-3.86-5.14z"/>
+          </svg>
+          <span id="illustrate-label" class="cartoon-create-label">Cartoon</span>
+        </button>
+
+        <div id="icon-frame" class="icon-frame hidden" role="button" tabindex="0" aria-label="4words cartoon preview — tap to enlarge" title="4words cartoon — tap to enlarge">
+          <img id="scene-icon" class="scene-icon hidden" alt="4words cartoon illustration" />
+          <div id="icon-loader" class="icon-loader">
+            <span class="spinner"></span>
+            <span class="icon-loader-text">Drawing…</span>
+          </div>
         </div>
+
+        <button type="button" id="icon-regen" class="cartoon-redraw-btn hidden" aria-label="Draw alternate cartoon" title="Draw an alternate cartoon">
+          <span class="redraw-glyph" aria-hidden="true">↻</span>
+          <span id="icon-regen-label">Redraw</span>
+        </button>
       </div>
     </div>
   </section>
 
-  <!-- Enlarged Experimental Icon Lightbox -->
-  <div id="icon-modal" class="icon-modal hidden" role="dialog" aria-modal="true">
-    <div class="icon-modal-card">
-      <img id="modal-img" alt="4words scene illustration" />
+  <!-- Enlarged Cartoon Lightbox -->
+  <div id="icon-modal" class="icon-modal hidden" role="dialog" aria-modal="true" aria-label="4words cartoon preview">
+    <div id="icon-modal-card" class="icon-modal-card">
+      <div class="modal-img-wrap">
+        <img id="modal-img" alt="4words cartoon illustration" />
+        <div id="modal-loader" class="modal-loader hidden">
+          <span class="spinner"></span>
+        </div>
+      </div>
       <div id="modal-caption" class="modal-caption"></div>
-      <div class="modal-sub">Experimental AI icon test · Tap anywhere to close</div>
+      <div class="modal-actions">
+        <button type="button" id="modal-regen-btn" class="action-btn">↻ Redraw</button>
+        <a id="modal-save-btn" class="action-btn primary" download="4words-cartoon.webp" href="#">Save</a>
+        <button type="button" id="modal-close-btn" class="action-btn">Close</button>
+      </div>
+      <div id="modal-sub" class="modal-sub">Tap outside to close</div>
     </div>
   </div>
 

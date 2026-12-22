@@ -65,19 +65,23 @@ const dirStepsToggle = document.getElementById('dir-steps-toggle');
 const dirStepsList = document.getElementById('dir-steps-list');
 const dirModeBtns = document.querySelectorAll('.dir-mode-btn');
 
-// Local-dev opt-in experimental AI illustration refs
-const isLocalDev = location.hostname === '127.0.0.1' || location.hostname === 'localhost';
+// Opt-in iconic cartoon illustration refs (right-side create/preview/redraw panel)
+const illustrateLabel = document.getElementById('illustrate-label');
 const iconFrame = document.getElementById('icon-frame');
 const sceneIcon = document.getElementById('scene-icon');
 const iconLoader = document.getElementById('icon-loader');
 const iconRegen = document.getElementById('icon-regen');
+const iconRegenLabel = document.getElementById('icon-regen-label');
 const iconModal = document.getElementById('icon-modal');
+const iconModalCard = document.getElementById('icon-modal-card');
 const modalImg = document.getElementById('modal-img');
+const modalLoader = document.getElementById('modal-loader');
 const modalCaption = document.getElementById('modal-caption');
+const modalSub = document.getElementById('modal-sub');
+const modalRegenBtn = document.getElementById('modal-regen-btn');
+const modalSaveBtn = document.getElementById('modal-save-btn');
+const modalCloseBtn = document.getElementById('modal-close-btn');
 
-if (isLocalDev) {
-  illustrateBtn.classList.remove('hidden');
-}
 if (typeof navigator.share === 'function') {
   shareBtn.classList.remove('hidden');
 }
@@ -90,7 +94,9 @@ let searchMarkers = [];
 let activePopup = null;
 let iconAbort = null;
 let currentIconVariant = 0;
-let currentIconBlobUrl = null;
+let currentIconEntry = null;
+const iconCache = new Map(); // key ("phrase|t|v") -> { blobUrl, provider, mime }
+const MAX_ICON_CACHE = 24;
 let toastTimer = null;
 
 // Geolocation state
@@ -693,18 +699,86 @@ function refreshRouteSources() {
   map.getSource('fourword-route-endpoints')?.setData(routeData.endpoints);
 }
 
-function resetExperimentalIcon() {
+function iconCacheKey(addr, variant = 0) {
+  return `${addr.phrase}|${addr.template || 1}|${variant}`;
+}
+
+function setIconCacheEntry(key, entry) {
+  if (iconCache.has(key)) iconCache.delete(key);
+  iconCache.set(key, entry);
+  while (iconCache.size > MAX_ICON_CACHE) {
+    const oldestKey = iconCache.keys().next().value;
+    const oldest = iconCache.get(oldestKey);
+    iconCache.delete(oldestKey);
+    if (oldest?.blobUrl && oldest !== currentIconEntry) {
+      URL.revokeObjectURL(oldest.blobUrl);
+    }
+  }
+}
+
+function applyIconEntry(entry, addr) {
+  currentIconEntry = entry;
+  illustrateBtn.classList.add('hidden');
+  illustrateBtn.disabled = false;
+  iconFrame.classList.remove('hidden', 'loading');
+  sceneIcon.src = entry.blobUrl;
+  sceneIcon.classList.remove('hidden');
+  iconLoader.classList.add('hidden');
+  iconRegen.classList.remove('hidden');
+  iconRegen.disabled = false;
+  iconRegenLabel.textContent = 'Redraw';
+  if (!iconModal.classList.contains('hidden')) {
+    syncModalIcon(entry, addr);
+  }
+  requestAnimationFrame(syncSheetHeightVar);
+}
+
+function syncModalIcon(entry, addr) {
+  if (!entry || !addr) return;
+  modalImg.src = entry.blobUrl;
+  modalLoader.classList.add('hidden');
+  modalRegenBtn.disabled = false;
+  const dotPhrase = formatDotPhrase(addr);
+  modalCaption.textContent = dotPhrase;
+  const ext = entry.mime?.includes('png') ? 'png' : entry.mime?.includes('jpeg') ? 'jpg' : 'webp';
+  modalSaveBtn.href = entry.blobUrl;
+  modalSaveBtn.download = `${dotPhrase}.${ext}`;
+  modalSub.textContent = entry.provider
+    ? `4words iconic cartoon · ${entry.provider} · Tap outside to close`
+    : '4words iconic cartoon · Tap outside to close';
+}
+
+function resetExperimentalIcon(addr = null) {
   if (iconAbort) {
     iconAbort.abort();
     iconAbort = null;
   }
   currentIconVariant = 0;
+  currentIconEntry = null;
+  iconModal.classList.add('hidden');
+  modalLoader.classList.add('hidden');
+  modalRegenBtn.disabled = false;
+
+  // Instant 0ms restore if the user already generated this square's cartoon in this session
+  if (addr) {
+    const cached = iconCache.get(iconCacheKey(addr, 0));
+    if (cached) {
+      applyIconEntry(cached, addr);
+      return;
+    }
+  }
+
   iconFrame.classList.add('hidden');
   iconFrame.classList.remove('loading');
   sceneIcon.classList.add('hidden');
   iconLoader.classList.add('hidden');
+  iconRegen.classList.add('hidden');
+  iconRegen.disabled = false;
+  iconRegenLabel.textContent = 'Redraw';
+  illustrateBtn.classList.remove('hidden');
   illustrateBtn.disabled = false;
-  illustrateBtn.innerHTML = 'Illustrate <span class="exp-tag">test</span>';
+  illustrateLabel.textContent = 'Cartoon';
+  requestAnimationFrame(syncSheetHeightVar);
 }
 
 function showSelectedCell(
@@ -757,7 +831,7 @@ function showSelectedCell(
     history.replaceState(null, '', targetPath);
   }
 
-  if (changedPhrase) resetExperimentalIcon();
+  if (changedPhrase) resetExperimentalIcon(addr);
 }
 
 function formatLocationCaption(accuracy) {
@@ -1845,67 +1919,135 @@ directionsForm.addEventListener('submit', async (e) => {
 });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape' && directionsOpen) {
-    closeDirections();
+  if (e.key === 'Escape') {
+    if (!iconModal.classList.contains('hidden')) {
+      iconModal.classList.add('hidden');
+      return;
+    }
+    if (directionsOpen) {
+      closeDirections();
+    }
   }
 });
 
-// [LOCAL EXPERIMENTAL TEST] Opt-in AI scene illustration
-async function fetchExperimentalIcon(phrase, variant = 0) {
+// Opt-in iconic cartoon scene generator (never auto-invoked on place load; appears to the right on click)
+async function fetchExperimentalIcon(addr, variant = 0) {
+  if (!addr?.phrase) return;
+  const key = iconCacheKey(addr, variant);
+  const cached = iconCache.get(key);
+  if (cached) {
+    applyIconEntry(cached, addr);
+    return;
+  }
+
   if (iconAbort) iconAbort.abort();
   const controller = new AbortController();
   iconAbort = controller;
 
+  const hadPrevious = Boolean(currentIconEntry && !sceneIcon.classList.contains('hidden'));
+  illustrateBtn.classList.add('hidden');
+  illustrateBtn.disabled = true;
   iconFrame.classList.remove('hidden');
   iconFrame.classList.add('loading');
-  sceneIcon.classList.add('hidden');
+  if (!hadPrevious) sceneIcon.classList.add('hidden');
   iconLoader.classList.remove('hidden');
-  illustrateBtn.disabled = true;
-  illustrateBtn.textContent = 'Drawing…';
+  if (hadPrevious) {
+    iconRegen.classList.remove('hidden');
+    iconRegen.disabled = true;
+    iconRegenLabel.textContent = 'Drawing…';
+  } else {
+    iconRegen.classList.add('hidden');
+  }
+  if (!iconModal.classList.contains('hidden')) {
+    modalLoader.classList.remove('hidden');
+    modalRegenBtn.disabled = true;
+  }
+  requestAnimationFrame(syncSheetHeightVar);
 
   try {
-    const resp = await fetch(`/api/illustrate?phrase=${encodeURIComponent(phrase)}&v=${variant}`, {
-      signal: controller.signal,
-    });
-    if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+    const t = addr.template || 1;
+    const resp = await fetch(
+      `/api/illustrate?phrase=${encodeURIComponent(addr.phrase)}&t=${t}&v=${variant}`,
+      { signal: controller.signal }
+    );
+    if (!resp.ok) {
+      let msg = `HTTP ${resp.status}`;
+      try {
+        const errData = await resp.json();
+        if (errData?.retryAfterSec) {
+          msg = `Cartoon generators are busy — try again in ~${errData.retryAfterSec}s`;
+        } else if (errData?.error) {
+          msg = errData.error;
+        }
+      } catch {
+        // Non-JSON error
+      }
+      throw new Error(msg);
+    }
     const blob = await resp.blob();
     if (controller.signal.aborted) return;
 
-    if (currentIconBlobUrl) URL.revokeObjectURL(currentIconBlobUrl);
-    currentIconBlobUrl = URL.createObjectURL(blob);
-    sceneIcon.src = currentIconBlobUrl;
-    sceneIcon.classList.remove('hidden');
-    iconLoader.classList.add('hidden');
-    iconFrame.classList.remove('loading');
-    illustrateBtn.disabled = false;
-    illustrateBtn.innerHTML = 'Redraw <span class="exp-tag">test</span>';
+    const entry = {
+      blobUrl: URL.createObjectURL(blob),
+      provider: resp.headers.get('x-icon-provider') || '',
+      mime: blob.type || resp.headers.get('content-type') || 'image/webp',
+    };
+    setIconCacheEntry(key, entry);
+    applyIconEntry(entry, addr);
   } catch (err) {
     if (err.name === 'AbortError') return;
-    iconFrame.classList.add('hidden');
     iconFrame.classList.remove('loading');
+    iconLoader.classList.add('hidden');
+    modalLoader.classList.add('hidden');
+    modalRegenBtn.disabled = false;
     illustrateBtn.disabled = false;
-    illustrateBtn.innerHTML = 'Retry icon <span class="exp-tag">test</span>';
+    if (hadPrevious && currentIconEntry) {
+      // Preserve the existing cartoon if a redraw failed
+      sceneIcon.classList.remove('hidden');
+      iconRegen.classList.remove('hidden');
+      iconRegen.disabled = false;
+      iconRegenLabel.textContent = 'Redraw';
+    } else {
+      iconFrame.classList.add('hidden');
+      iconRegen.classList.add('hidden');
+      illustrateBtn.classList.remove('hidden');
+      illustrateLabel.textContent = 'Retry';
+    }
+    showToast(err.message || 'Free cartoon service is temporarily busy — tap Retry.', 4200);
+    requestAnimationFrame(syncSheetHeightVar);
   }
 }
 
 illustrateBtn.addEventListener('click', () => {
   if (!currentAddress) return;
-  if (!sceneIcon.classList.contains('hidden')) currentIconVariant = (currentIconVariant + 1) % 20;
-  fetchExperimentalIcon(currentAddress.phrase, currentIconVariant);
+  fetchExperimentalIcon(currentAddress, currentIconVariant);
 });
 iconRegen.addEventListener('click', (e) => {
   e.stopPropagation();
   if (!currentAddress) return;
   currentIconVariant = (currentIconVariant + 1) % 20;
-  fetchExperimentalIcon(currentAddress.phrase, currentIconVariant);
+  fetchExperimentalIcon(currentAddress, currentIconVariant);
 });
-iconFrame.addEventListener('click', () => {
-  if (!currentIconBlobUrl || sceneIcon.classList.contains('hidden') || !currentAddress) return;
-  modalImg.src = currentIconBlobUrl;
-  modalCaption.textContent = formatDotPhrase(currentAddress);
+function activateIconFrame() {
+  if (!currentIconEntry || sceneIcon.classList.contains('hidden') || !currentAddress) return;
+  syncModalIcon(currentIconEntry, currentAddress);
   iconModal.classList.remove('hidden');
+}
+iconFrame.addEventListener('click', activateIconFrame);
+iconFrame.addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' || e.key === ' ') {
+    e.preventDefault();
+    activateIconFrame();
+  }
 });
+iconModalCard.addEventListener('click', (e) => e.stopPropagation());
 iconModal.addEventListener('click', () => iconModal.classList.add('hidden'));
+modalCloseBtn.addEventListener('click', () => iconModal.classList.add('hidden'));
+modalRegenBtn.addEventListener('click', () => {
+  if (!currentAddress) return;
+  currentIconVariant = (currentIconVariant + 1) % 20;
+  fetchExperimentalIcon(currentAddress, currentIconVariant);
+});
 
 // Bootstrap: mount map IMMEDIATELY while codec loads in parallel + request current location on first open
 async function init() {

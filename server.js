@@ -20,11 +20,20 @@ import { NeuralStorybookPacker } from './src/core/packer.js';
 import { parsePhrase } from './src/core/parser.js';
 import { failsafeGeocode } from './src/search_failsafe.js';
 import { failsafeRoute, normalizeMode } from './src/route_failsafe.js';
+import {
+  CARTOON_STYLE_VERSION,
+  buildScenePrompt,
+  detectImageMime,
+  extForMime,
+  generateCartoonFailsafe,
+} from './src/illustrate.js';
+
+export { buildScenePrompt };
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const GEN_DIR = path.join(__dirname, 'data/generated');
 const CORE_DIR = path.join(__dirname, 'src/core');
-const ICON_CACHE_DIR = path.join(__dirname, 'data/cache/icons');
+const ICON_CACHE_DIR = path.join(__dirname, 'data/cache/icons', CARTOON_STYLE_VERSION);
 const PUBLIC_DIR = path.join(__dirname, 'public');
 
 const MIME_TYPES = {
@@ -84,181 +93,67 @@ function tryParseLatLon(q) {
   return { lat, lon };
 }
 
-function sendJson(res, status, payload) {
+function sendJson(res, status, payload, extraHeaders = {}) {
   const body = JSON.stringify(payload);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
+    ...extraHeaders,
   });
   res.end(body);
 }
 
-function articleFor(word) {
-  return /^[aeiou]/i.test(word) ? 'an' : 'a';
-}
-
-export function buildScenePrompt(words, template = 1) {
-  const [w0, w1, w2, w3] = words;
-  let scene;
-  if (template === 2) {
-    scene = `${articleFor(w0)} ${w0} ${w1} ${w2} ${articleFor(w3)} ${w3}`;
-  } else if (template === 3) {
-    scene = `${articleFor(w0)} ${w0} ${w1} ${w2} that ${w3}`;
-  } else if (template === 4) {
-    scene = `${articleFor(w0)} ${w0} ${w1} ${w2} ${articleFor(w3)} ${w3}`;
-  } else if (template === 5) {
-    scene = `${articleFor(w0)} ${w0} ${w1} ${articleFor(w2)} ${w2} ${w3}`;
-  } else {
-    scene = `${articleFor(w0)} ${w0} ${w1} ${articleFor(w2)} ${w2} ${w3}`;
-  }
-  return (
-    `minimalist flat editorial spot icon illustration of ${scene}, ` +
-    `muted earthy pastel colors, soft warm cream background, clean simple shapes, ` +
-    `charming storybook badge style, centered composition, no text, no letters, no watermark`
-  );
-}
-
-function deterministicSeed(str) {
-  let h = 2166136261 >>> 0;
-  for (let i = 0; i < str.length; i++) {
-    h ^= str.charCodeAt(i);
-    h = Math.imul(h, 16777619) >>> 0;
-  }
-  return h & 0x7fffffff;
-}
-
 const inFlightIcons = new Map();
+const CACHED_EXTS = ['.webp', '.png', '.jpg', '.gif'];
 
-async function generateViaFluxSpace(prompt, seed) {
-  const callResp = await fetch('https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/call/infer', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ data: [prompt, seed, false, 512, 512, 4] }),
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!callResp.ok) {
-    throw new Error(`FLUX Space submit HTTP ${callResp.status}`);
-  }
-  const { event_id: eventId } = await callResp.json();
-  if (!eventId) throw new Error('FLUX Space returned no event_id');
-
-  const sseResp = await fetch(
-    `https://black-forest-labs-flux-1-schnell.hf.space/gradio_api/call/infer/${encodeURIComponent(eventId)}`,
-    { signal: AbortSignal.timeout(30000) }
-  );
-  if (!sseResp.ok) {
-    throw new Error(`FLUX Space stream HTTP ${sseResp.status}`);
-  }
-  const sseText = await sseResp.text();
-  if (sseText.includes('event: error')) {
-    throw new Error('FLUX Space quota or inference error');
-  }
-  const dataMatch = sseText.match(/event:\s*complete[\s\S]*?data:\s*(\[[\s\S]*?\])\s*(?:\n|$)/);
-  if (!dataMatch) {
-    throw new Error('FLUX Space did not return a complete image payload');
-  }
-  const payload = JSON.parse(dataMatch[1]);
-  const fileUrl = payload?.[0]?.url;
-  if (!fileUrl) throw new Error('FLUX Space payload missing image URL');
-
-  const imgResp = await fetch(fileUrl, { signal: AbortSignal.timeout(15000) });
-  if (!imgResp.ok) throw new Error(`FLUX image download HTTP ${imgResp.status}`);
-  const bytes = Buffer.from(await imgResp.arrayBuffer());
-  const contentType = imgResp.headers.get('content-type') || 'image/webp';
-  return { bytes, contentType, provider: 'FLUX.1-schnell' };
-}
-
-async function generateViaAiHorde(prompt, seed) {
-  const submitResp = await fetch('https://aihorde.net/api/v2/generate/async', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: '0000000000',
-      'Client-Agent': 'FourWordsGeoPrototype:0.1:local',
-    },
-    body: JSON.stringify({
-      prompt,
-      models: ['Quiet Goodnight XL', 'DreamShaper XL', 'ZavyChromaXL'],
-      params: {
-        width: 512,
-        height: 512,
-        steps: 20,
-        sampler_name: 'k_euler_a',
-        cfg_scale: 7,
-        seed: String(seed),
-      },
-    }),
-    signal: AbortSignal.timeout(12000),
-  });
-  if (!submitResp.ok) throw new Error(`AI Horde submit HTTP ${submitResp.status}`);
-  const { id } = await submitResp.json();
-  if (!id) throw new Error('AI Horde returned no job id');
-
-  for (let attempt = 0; attempt < 22; attempt++) {
-    await new Promise((r) => setTimeout(r, 1500));
-    const stResp = await fetch(`https://aihorde.net/api/v2/generate/status/${encodeURIComponent(id)}`, {
-      signal: AbortSignal.timeout(10000),
-    });
-    if (!stResp.ok) continue;
-    const st = await stResp.json();
-    if (st.faulted) throw new Error('AI Horde job faulted');
-    if (st.done && st.generations?.[0]?.img) {
-      const imgField = st.generations[0].img;
-      if (imgField.startsWith('http')) {
-        const dl = await fetch(imgField, { signal: AbortSignal.timeout(15000) });
-        if (!dl.ok) throw new Error(`AI Horde image download HTTP ${dl.status}`);
-        return {
-          bytes: Buffer.from(await dl.arrayBuffer()),
-          contentType: dl.headers.get('content-type') || 'image/webp',
-          provider: 'AI Horde',
-        };
+function readCachedIcon(slug) {
+  for (const ext of CACHED_EXTS) {
+    const fp = path.join(ICON_CACHE_DIR, `${slug}${ext}`);
+    if (!fs.existsSync(fp)) continue;
+    try {
+      const bytes = fs.readFileSync(fp);
+      const mime = detectImageMime(bytes);
+      if (mime) {
+        return { bytes, contentType: mime, provider: 'cache', cacheHit: true };
       }
-      return {
-        bytes: Buffer.from(imgField, 'base64'),
-        contentType: 'image/webp',
-        provider: 'AI Horde',
-      };
+    } catch {
+      // Ignore corrupt or unreadable cache entry
     }
   }
-  throw new Error('AI Horde timed out');
+  return null;
 }
 
-async function generateIllustrationDefault(words, variant = 0) {
-  const slug = words.join('-') + (variant ? `-v${variant}` : '');
+async function generateIllustrationDefault(words, variant = 0, { template = 1 } = {}) {
+  const safeTemplate = template >= 1 && template <= 5 ? Math.trunc(template) : 1;
+  const slug = `${words.join('-')}-t${safeTemplate}${variant ? `-v${variant}` : ''}`;
   fs.mkdirSync(ICON_CACHE_DIR, { recursive: true });
-  const cachePath = path.join(ICON_CACHE_DIR, `${slug}.webp`);
-  if (fs.existsSync(cachePath)) {
-    return {
-      bytes: fs.readFileSync(cachePath),
-      contentType: 'image/webp',
-      provider: 'cache',
-    };
-  }
+
+  const cached = readCachedIcon(slug);
+  if (cached) return cached;
 
   if (inFlightIcons.has(slug)) {
     return inFlightIcons.get(slug);
   }
 
-  const prompt = buildScenePrompt(words);
-  const seed = deterministicSeed(`${slug}:fourwords-icon`);
-
   const job = (async () => {
-    let result;
+    const result = await generateCartoonFailsafe(words, {
+      template: safeTemplate,
+      variant,
+      env: process.env,
+    });
+    const outBytes = Buffer.from(result.bytes);
+    const cachePath = path.join(ICON_CACHE_DIR, `${slug}${extForMime(result.contentType)}`);
     try {
-      result = await generateViaFluxSpace(prompt, seed);
-    } catch (fluxErr) {
-      try {
-        result = await generateViaAiHorde(prompt, seed);
-      } catch (hordeErr) {
-        throw new Error(`Free generators busy (${fluxErr.message}; ${hordeErr.message})`);
-      }
-    }
-    try {
-      fs.writeFileSync(cachePath, result.bytes);
+      fs.writeFileSync(cachePath, outBytes);
     } catch {
       // Ignore cache write errors
     }
-    return result;
+    return {
+      bytes: outBytes,
+      contentType: result.contentType,
+      provider: result.provider,
+      cacheHit: false,
+    };
   })();
 
   inFlightIcons.set(slug, job);
@@ -374,10 +269,10 @@ export function createAppServer(
         return sendJson(res, 200, serializeAddress(codec.randomInTier(tier)));
       }
 
-      // [EXPERIMENTAL TEST FEATURE] Opt-in AI scene icon generator (not called automatically by UI)
+      // Opt-in iconic cartoon scene illustration (never auto-invoked on map clicks)
       if (pathname === '/api/illustrate') {
         const raw = (reqUrl.searchParams.get('phrase') || '').trim();
-        const variant = Math.max(0, Math.min(99, Number(reqUrl.searchParams.get('v') || '0') || 0));
+        const variant = Math.max(0, Math.min(19, Math.trunc(Number(reqUrl.searchParams.get('v') || '0') || 0)));
         const words = raw
           .toLowerCase()
           .split(/[^a-z]+/)
@@ -385,17 +280,31 @@ export function createAppServer(
         if (words.length !== 4 || !words.every((w) => /^[a-z]{3,12}$/.test(w))) {
           return sendJson(res, 400, { error: 'Expected 4 valid lowercase words in phrase' });
         }
+        const rawT = Number(reqUrl.searchParams.get('t') || '0');
+        let template = rawT >= 1 && rawT <= 5 ? Math.trunc(rawT) : 0;
+        if (!template) {
+          const parsed = parsePhrase(codec, words.join(' '));
+          template = parsed?.primary?.template || 1;
+        }
         try {
-          const { bytes, contentType, provider } = await generateIllustration(words, variant);
+          const { bytes, contentType, provider, cacheHit } = await generateIllustration(words, variant, { template });
           res.writeHead(200, {
             'Content-Type': contentType,
-            'Cache-Control': 'public, max-age=86400',
+            'Cache-Control': 'public, max-age=2592000, stale-while-revalidate=604800',
             'X-Icon-Provider': provider,
+            'X-Icon-Style': CARTOON_STYLE_VERSION,
+            'X-Icon-Cache': cacheHit ? 'HIT' : 'MISS',
           });
           res.end(bytes);
           return;
         } catch (err) {
-          return sendJson(res, 503, { error: err.message || 'Illustration service unavailable' });
+          const retryAfterSec = Math.max(5, Number(err.retryAfterSec) || 30);
+          return sendJson(
+            res,
+            503,
+            { error: err.message || 'Illustration service temporarily busy', retryAfterSec },
+            { 'Retry-After': String(retryAfterSec) }
+          );
         }
       }
 

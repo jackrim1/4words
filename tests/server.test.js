@@ -124,11 +124,11 @@ test('server API endpoints (/health, /encode, /decode, /grid, /random, /search) 
       assert.equal(rand.words.length, 4);
     }
 
-    // 8. Scene illustration endpoint + prompt grammar (a/an) across storybook templates
-    const prompt = buildScenePrompt(['owl', 'balanced', 'amber', 'anvil']);
-    assert.ok(prompt.includes('an owl balanced an amber anvil'));
-    assert.ok(prompt.includes('muted'));
-    assert.ok(prompt.includes('icon'));
+    // 8. Scene illustration endpoint + bold-outline cartoon prompt grammar (a/an) across storybook templates
+    const prompt = buildScenePrompt(['owl', 'balanced', 'amber', 'anvil'], 1);
+    assert.ok(prompt.includes('an owl balancing an amber anvil'));
+    assert.ok(/bold/i.test(prompt) && /black ink outlines/i.test(prompt));
+    assert.ok(/cartoon/i.test(prompt));
 
     const iconResp = await fetch(`${base}/api/illustrate?phrase=${encodeURIComponent(enc.phrase)}`);
     assert.equal(iconResp.status, 200);
@@ -156,6 +156,7 @@ test('server API endpoints (/health, /encode, /decode, /grid, /random, /search) 
     assert.ok(
       html.includes('4words') &&
         html.includes('maplibre-gl') &&
+        html.includes('icon-frame') &&
         html.includes('illustrate-btn') &&
         html.includes('dir-gmaps-link')
     );

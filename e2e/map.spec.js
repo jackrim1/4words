@@ -429,4 +429,109 @@ test.describe('4words map & layout regression suite', () => {
 
     expect(pageErrors).toEqual([]);
   });
+
+  test('opt-in Cartoon button draws to the right of the 4 words section, enlarges, redraws, and handles errors', async ({
+    page,
+  }, testInfo) => {
+    const pageErrors = [];
+    page.on('pageerror', (err) => pageErrors.push(err.message));
+
+    await stubExternalApis(page);
+
+    const TINY_PNG = Buffer.from(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+      'base64'
+    );
+    const requestedUrls = [];
+    let failNext = false;
+    await page.route('**/api/illustrate*', async (route) => {
+      const reqUrl = route.request().url();
+      requestedUrls.push(reqUrl);
+      if (failNext) {
+        failNext = false;
+        return route.fulfill({
+          status: 503,
+          contentType: 'application/json',
+          body: JSON.stringify({ error: 'Busy', retryAfterSec: 15 }),
+        });
+      }
+      return route.fulfill({
+        status: 200,
+        contentType: 'image/png',
+        headers: { 'X-Icon-Provider': 'cf-flux-2-klein' },
+        body: TINY_PNG,
+      });
+    });
+
+    await page.goto('/');
+    const phraseEl = page.locator('#phrase-text');
+    await expect(phraseEl).toHaveText(/^[a-z]+\.[a-z]+\.[a-z]+\.[a-z]+$/);
+    const initialPhrase = (await phraseEl.textContent()).trim();
+    const isMobile = testInfo.project.name.startsWith('mobile');
+
+    // 1. Strictly on-demand: never auto-invoked on place load, and create button sits on the RIGHT
+    expect(requestedUrls).toHaveLength(0);
+    await expect(page.locator('#icon-frame')).toBeHidden();
+    await expect(page.locator('#icon-regen')).toBeHidden();
+    await expect(page.locator('#illustrate-btn')).toBeVisible();
+
+    const bodyBoxBefore = await page.locator('.inspector-body').boundingBox();
+    const createBtnBox = await page.locator('#illustrate-btn').boundingBox();
+    expect(createBtnBox.x).toBeGreaterThanOrEqual(bodyBoxBefore.x + bodyBoxBefore.width - 1);
+    assertNoOverlap(bodyBoxBefore, createBtnBox, 'inspector-body', 'illustrate-btn');
+
+    // 2. Click Cartoon -> draws v=0 and shows thumbnail + Redraw button on the RIGHT of the 4 words section
+    await page.locator('#illustrate-btn').click();
+    await expect(page.locator('#illustrate-btn')).toBeHidden();
+    await expect(page.locator('#icon-frame')).toBeVisible();
+    await expect(page.locator('#scene-icon')).toBeVisible();
+    await expect(page.locator('#icon-regen')).toBeVisible();
+    await expect(page.locator('#icon-regen-label')).toHaveText('Redraw');
+    expect(requestedUrls).toHaveLength(1);
+    const u0 = new URL(requestedUrls[0]);
+    expect(u0.searchParams.get('v')).toBe('0');
+    expect(Number(u0.searchParams.get('t'))).toBeGreaterThanOrEqual(1);
+    expect(Number(u0.searchParams.get('t'))).toBeLessThanOrEqual(5);
+
+    const bodyBox = await page.locator('.inspector-body').boundingBox();
+    const iconBox = await page.locator('#icon-frame').boundingBox();
+    const regenBox = await page.locator('#icon-regen').boundingBox();
+    expect(iconBox.x).toBeGreaterThanOrEqual(bodyBox.x + bodyBox.width - 1);
+    expect(regenBox.x).toBeGreaterThanOrEqual(bodyBox.x + bodyBox.width - 1);
+    assertNoOverlap(bodyBox, iconBox, 'inspector-body', 'icon-frame');
+    assertNoOverlap(bodyBox, regenBox, 'inspector-body', 'icon-regen');
+    assertNoOverlap(iconBox, regenBox, 'icon-frame', 'icon-regen');
+
+    if (isMobile) {
+      await page.waitForTimeout(100);
+      assertNoOverlap(
+        await page.locator('#map-fabs').boundingBox(),
+        await page.locator('#inspector').boundingBox(),
+        'map-fabs (with cartoon)',
+        'inspector (with cartoon)'
+      );
+    }
+
+    // 3. Click right-side Redraw button -> requests v=1 cleanly
+    await page.locator('#icon-regen').click();
+    await expect.poll(() => requestedUrls.length).toBe(2);
+    expect(new URL(requestedUrls[1]).searchParams.get('v')).toBe('1');
+
+    // 4. Tap thumbnail to open lightbox modal, test redraw failure + Escape close
+    await page.locator('#icon-frame').click();
+    await expect(page.locator('#icon-modal')).toBeVisible();
+    await expect(page.locator('#modal-caption')).toHaveText(initialPhrase);
+    await expect(page.locator('#modal-sub')).toContainText('cf-flux-2-klein');
+
+    failNext = true;
+    await page.locator('#modal-regen-btn').click();
+    await expect(page.locator('#failover-toast')).toBeVisible();
+    await expect(page.locator('#failover-toast')).toContainText('15s');
+    await expect(page.locator('#scene-icon')).toBeVisible();
+
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#icon-modal')).toBeHidden();
+
+    expect(pageErrors).toEqual([]);
+  });
 });

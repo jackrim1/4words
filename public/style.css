@@ -755,7 +755,7 @@ body.directions-open .explore-pills {
   bottom: 18px;
   left: 14px;
   z-index: 1000;
-  width: min(410px, calc(100vw - 28px));
+  width: min(444px, calc(100vw - 28px));
   background: var(--surface);
   border-radius: 16px;
   box-shadow: var(--shadow-lg);
@@ -778,14 +778,18 @@ body.directions-open .explore-pills {
   color: #b06000;
 }
 
-.inspector-main {
-  display: flex;
+.inspector-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto auto;
+  column-gap: 14px;
+  row-gap: 10px;
   align-items: center;
-  gap: 12px;
 }
 
 .inspector-body {
-  flex: 1;
+  grid-column: 1;
+  grid-row: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -832,11 +836,13 @@ body.directions-open .explore-pills {
 }
 
 .action-row {
+  grid-column: 1 / -1;
+  grid-row: 2;
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 7px;
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 .action-btn {
@@ -884,39 +890,94 @@ body.directions-open .explore-pills {
   background: #d2e3fc;
 }
 
-.action-btn.subtle {
+.action-btn:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+/* Right-side On-Demand Iconic Cartoon Panel (create, preview & redraw) */
+.cartoon-panel {
+  grid-column: 2;
+  grid-row: 1;
+  width: 88px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.cartoon-create-btn {
+  width: 88px;
+  height: 88px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-muted);
   color: var(--ink-secondary);
-  border-style: dashed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 6px;
+  cursor: pointer;
+  transition: background 0.12s, border-color 0.12s, color 0.12s, transform 0.1s;
 }
 
-.exp-tag {
-  font-size: 9.5px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.cartoon-create-btn:hover {
+  border-color: #d2e3fc;
+  background: var(--blue-soft);
+  color: var(--blue);
+}
+
+.cartoon-create-btn:active {
+  transform: scale(0.98);
+}
+
+.cartoon-create-icon {
   color: var(--ink-muted);
-  background: var(--surface-hover);
-  padding: 1px 4px;
-  border-radius: 4px;
+  flex-shrink: 0;
+  transition: color 0.12s;
 }
 
-/* Opt-in Experimental AI Icon Frame */
+.cartoon-create-btn:hover .cartoon-create-icon {
+  color: var(--blue);
+}
+
+.cartoon-create-label {
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+  line-height: 1.1;
+}
+
 .icon-frame {
   position: relative;
-  width: 76px;
-  height: 76px;
+  width: 88px;
+  height: 88px;
   flex-shrink: 0;
   border-radius: 10px;
   overflow: hidden;
-  background: #f5efe6;
-  border: 1px solid var(--border-subtle);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  box-shadow: 0 1px 3px rgba(60, 64, 67, 0.14);
+  transition: box-shadow 0.14s, border-color 0.14s;
+}
+
+.icon-frame:hover:not(.loading) {
+  border-color: #bdc1c6;
+  box-shadow: 0 2px 8px rgba(60, 64, 67, 0.18);
 }
 
 .icon-frame.loading {
-  background: var(--surface-hover);
+  background: var(--surface-muted);
+  border-color: var(--border-subtle);
+  box-shadow: none;
   cursor: default;
 }
 
@@ -928,14 +989,25 @@ body.directions-open .explore-pills {
 }
 
 .icon-loader {
+  position: absolute;
+  inset: 0;
+  background: rgba(248, 249, 250, 0.86);
   display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 6px;
+}
+
+.icon-loader-text {
+  font-size: 10.5px;
+  font-weight: 500;
+  color: var(--ink-secondary);
 }
 
 .spinner {
-  width: 18px;
-  height: 18px;
+  width: 17px;
+  height: 17px;
   border: 2px solid var(--border);
   border-top-color: var(--blue);
   border-radius: 50%;
@@ -948,28 +1020,41 @@ body.directions-open .explore-pills {
   }
 }
 
-.icon-regen {
-  position: absolute;
-  top: 3px;
-  right: 3px;
-  width: 22px;
-  height: 22px;
-  border-radius: 5px;
-  border: none;
-  background: rgba(32, 33, 36, 0.72);
-  color: #ffffff;
+.cartoon-redraw-btn {
+  width: 100%;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-secondary);
   font-size: 11px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.12s;
+  transition: background 0.12s, border-color 0.12s, color 0.12s, transform 0.1s;
 }
 
-.icon-frame:hover .icon-regen {
-  opacity: 1;
+.cartoon-redraw-btn:hover:not(:disabled) {
+  background: var(--surface-hover);
+  color: var(--ink);
 }
 
-.icon-frame.loading .icon-regen {
-  display: none;
+.cartoon-redraw-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.cartoon-redraw-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.redraw-glyph {
+  font-size: 11.5px;
+  line-height: 1;
 }
 
 /* Lightbox Modal */
@@ -988,21 +1073,54 @@ body.directions-open .explore-pills {
 
 .icon-modal-card {
   background: var(--surface);
-  border-radius: 16px;
+  border-radius: 18px;
   padding: 16px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
-  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+  gap: 10px;
+  cursor: default;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.32);
+}
+
+.modal-img-wrap {
+  position: relative;
+  width: min(340px, 82vw);
+  height: min(340px, 82vw);
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .icon-modal-card img {
-  width: min(320px, 80vw);
-  height: min(320px, 80vw);
-  border-radius: 10px;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  background: #f5efe6;
+  display: block;
+  background: var(--surface-muted);
+}
+
+.modal-loader {
+  position: absolute;
+  inset: 0;
+  background: rgba(248, 249, 250, 0.84);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.modal-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.modal-actions a.action-btn {
+  text-decoration: none;
 }
 
 .modal-caption {
@@ -1219,8 +1337,43 @@ body.directions-open .explore-pills {
     font-size: 12px;
   }
 
+  .inspector-grid {
+    column-gap: 12px;
+    row-gap: 10px;
+  }
+
+  .cartoon-panel {
+    grid-column: 2;
+    grid-row: 1;
+    width: 78px;
+    gap: 4px;
+  }
+
+  .cartoon-create-btn,
+  .icon-frame {
+    width: 78px;
+    height: 78px;
+    border-radius: 10px;
+  }
+
+  .cartoon-create-icon {
+    width: 20px;
+    height: 20px;
+  }
+
+  .cartoon-create-label {
+    font-size: 11px;
+  }
+
+  .cartoon-redraw-btn {
+    height: 24px;
+    font-size: 10.5px;
+  }
+
   .action-row {
-    margin-top: 8px;
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 0;
     gap: 6px;
     flex-wrap: wrap;
   }
@@ -1236,21 +1389,12 @@ body.directions-open .explore-pills {
     white-space: nowrap;
   }
 
-  .icon-frame {
-    width: 68px;
-    height: 68px;
-  }
-
-  .icon-regen {
-    opacity: 1;
-  }
-
   /* Collapsed mini-bar state for maximum map view */
   .inspector-card.collapsed .repair-banner,
   .inspector-card.collapsed .place-caption,
   .inspector-card.collapsed .meta-line,
   .inspector-card.collapsed .action-row,
-  .inspector-card.collapsed .icon-frame {
+  .inspector-card.collapsed .cartoon-panel {
     display: none !important;
   }
 

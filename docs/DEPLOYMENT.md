@@ -59,6 +59,7 @@ Or connect a second Cloudflare Pages project to the same repo with:
 | **Clean path URLs (`/a.b.c.d`)** | Cloudflare Pages native SPA fallback (`index.html`) | Zero Worker invocations; legacy `/#a.b.c.d` links redirect cleanly | `$0` |
 | **Map Tiles** ([`public/tiles.js`](../public/tiles.js)) | **OpenFreeMap Liberty** (vector, keyless) | Auto-switches on timeout or `≥ 4` errors: **OpenFreeMap Bright** → **OSM Raster** → **Esri Street** | `$0` |
 | **Place Search** ([`functions/api/search.js`](../functions/api/search.js)) | **Cloudflare Edge Cache (24h)** → **Komoot Photon** | Auto-failover to **OSM Nominatim** → client-side **offline landmarks**; explicit dotted `a.b.c.d` queries never hit external geocoders | `$0` free tier (`$5/mo` for 10M Worker reqs) |
+| **Iconic Cartoons** ([`functions/api/illustrate.js`](../functions/api/illustrate.js)) | **Cloudflare Edge Cache (30d)** → **Workers AI** (`[ai]` binding: `flux-2-klein-4b` → `flux-1-schnell`, `10,000` free Neurons/day) | Circuit-broken auto-failover to **HF Gradio Spaces** (`Z-Image-Turbo`, `FLUX.1-schnell`, `FLUX.2-klein-4B`) → **Pollinations** → **Dynamic AI Horde**; strictly on-demand + session LRU cache | `$0` free tier (hard-caps at daily Neurons) |
 
 ### Optional Upgrade: Self-Hosted Protomaps Tiles on Cloudflare R2 (`~$1.50/mo`)
 

@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
+    "dev:pages": "npx -y wrangler pages dev dist/codes --port 8788",
     "build": "node scripts/build-static.mjs",
     "build:control:habited": "node scripts/build_habited_control_group.mjs",
     "eval:sentences": "${FOURWORDS_PYTHON:-/Users/j/code/paint-outline/.venv/bin/python} scripts/eval_habited_sentences.py",

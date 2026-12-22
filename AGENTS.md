@@ -16,6 +16,7 @@ src/core/                 Pure ES modules (ZERO external deps; Node 22+ & browse
 src/eval/                 Zero-dependency evaluation library
   sentence_metrics.js     Mental Imagery (0-100), Speech Clarity (0-100), clash diagnostics & exact 5-template Top/Bottom 1,000
 src/directions.js         Keyless FOSSGIS OSM-DE -> OSRM failover router + 1-click Google Maps deep link builder
+src/illustrate.js         Shared free iconic cartoon generator (CF Workers AI -> HF Spaces -> Pollinations -> Dynamic AI Horde)
 src/search_failsafe.js    Keyless Photon -> Nominatim failover geocoder
 pipeline/                 Python 3 data curation, spatial audit, mask & offline GPT-2 table builders
   word_filters.py         Orthography, grammar, UK/US parity, global US+UK-RP homophones, safety & medical-suffix bans
@@ -38,7 +39,7 @@ data/generated/           Generated 5 wordlists (prep/adj/verb/verb_intr/noun.tx
 data/eval/                Locked control groups (habited_control_1000.json, legacy control_group.json), baseline_v01_snapshot.json, spatial & GPT-2 benchmarks
 public/                   Mobile-native PWA map UI (index.html, style.css, app.js, tiles.js, offline_places.js, manifest.webmanifest, icon.svg)
 foundation/               Static 4words.foundation landing site
-functions/api/            Cloudflare Pages Functions: edge-cached search.js (Photon->Nominatim) & route.js (OSM-DE->OSRM)
+functions/api/            Cloudflare Pages Functions: edge-cached search.js, route.js, & illustrate.js (Workers AI + failover)
 e2e/                      Playwright desktop + mobile (375x667 SE & 412x915 modern) browser regression suite
 scripts/
   build-static.mjs              Builds dist/codes & dist/foundation with automatic SHA-256 cache-busting hashes
@@ -113,8 +114,8 @@ Never break any of the following without updating `docs/SPEC.md`, `docs/DECISION
 
 ## Known Gotchas
 
-- **Deploy from repo root**: Always run `npx wrangler pages deploy dist/codes ...` from `/Users/j/code/fourwords` so Cloudflare Pages auto-bundles `functions/api/search.js` and `functions/api/route.js`.
+- **Deploy from repo root**: Always run `npx wrangler pages deploy dist/codes ...` from `/Users/j/code/fourwords` so Cloudflare Pages auto-bundles `functions/api/search.js`, `functions/api/route.js`, and `functions/api/illustrate.js` (along with the `[ai] binding = "AI"` in `wrangler.toml`).
 - **Automatic cache busting**: Always run `npm run build` before deploying — `scripts/build-static.mjs` stamps SHA-256 content hashes onto `style.css`, `app.js`, `/core/*.js` imports, and `DATA_VERSION` for all 8 files in `/data/*`.
 - **Raw GPT-2 pair & unigram cache**: `pipeline/build_neural_tables.py` caches raw GPT-2 float32 score matrices and unigram vectors in `data/cache/` (gitignored) keyed by wordlist SHA-256, making threshold/quantization/guardrail re-runs take **~1.8 seconds**.
-- **`/api/illustrate` is an opt-in experimental test**: Do not auto-invoke it on map clicks.
+- **`/api/illustrate` is strictly on-demand**: Never auto-invoke it on map clicks; users trigger it via the **Cartoon** button and the cartoon renders to the right of the 4 words main section (30-day Cloudflare Edge Cache + session LRU cache).
 - **Basemaps must be keyless**: Do not default to CARTO (`basemaps.cartocdn.com` stamps `API KEY REQUIRED`).
